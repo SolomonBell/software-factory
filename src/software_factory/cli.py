@@ -5,13 +5,15 @@ import json
 import sys
 import textwrap
 import tomllib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from importlib import metadata
 from pathlib import Path
 
 from software_factory import (
     benchmark,
     changes,
+    dashboard,
+    doctor,
     git,
     history,
     init,
@@ -101,6 +103,8 @@ def _parser() -> argparse.ArgumentParser:
 
     add_root(add("check", _check, "validate a project's factory.toml"))
 
+    add_root(add("doctor", _doctor, "find what is wrong with a project's setup"))
+
     protects = add("protects", _protects, "say if a path is off limits")
     protects.add_argument("path")
     add_root(protects)
@@ -149,6 +153,10 @@ def _parser() -> argparse.ArgumentParser:
         help="show only tasks with work in the last N days",
     )
     add_root(shown)
+
+    web = add("dashboard", _dashboard, "write the run log as one web page")
+    web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
+    add_root(web)
 
     add_root(
         add(
@@ -213,6 +221,19 @@ def _check(args) -> list[str]:
     lines = _describe(found, _sets_priority(args.root))
     _print_safely("\n".join([f"{found.name}: settings are valid", *lines]))
     return []
+
+
+def _doctor(args) -> list[str]:
+    if not args.root.is_dir():
+        return [f"no folder at {args.root}"]
+    problems = []
+    for result in doctor.run(args.root):
+        line = _on_one_line(f"{result.label}: {result.text}")
+        if result.passed:
+            _print_safely(f"ok: {line}")
+        else:
+            problems.append(line)
+    return problems
 
 
 def _sets_priority(root: Path) -> bool:
@@ -324,6 +345,17 @@ def _report(args) -> list[str]:
     return []
 
 
+def _dashboard(args) -> list[str]:
+    # Make the whole page first, so an error in the log leaves an old one alone.
+    page = dashboard.page(runlog.read(args.root), _timezone(args.root))
+    try:
+        args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
+    except OSError as error:
+        return [f"can't write {args.out}: {error.strerror}"]
+    _print_safely(f"wrote {args.out}")
+    return []
+
+
 def _summary(args) -> list[str]:
     items = json.load(sys.stdin)
     _print_safely(summary.text(items, runlog.read(args.root), _now()))
@@ -341,10 +373,14 @@ def _now() -> datetime:
 
 
 def _history(args) -> list[str]:
-    has_schedule = (args.root / schedule.FILENAME).exists()
-    timezone = schedule.load(args.root).timezone if has_schedule else UTC
-    print(history.text(runlog.read(args.root), args.task, timezone))
+    print(history.text(runlog.read(args.root), args.task, _timezone(args.root)))
     return []
+
+
+def _timezone(root: Path) -> tzinfo:
+    """The schedule's time zone, or UTC for a project without a schedule."""
+    has_schedule = (root / schedule.FILENAME).exists()
+    return schedule.load(root).timezone if has_schedule else UTC
 
 
 def _benchmark(args) -> list[str]:
