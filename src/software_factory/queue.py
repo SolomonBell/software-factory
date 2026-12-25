@@ -4,9 +4,11 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from software_factory import runlog, task
+from software_factory import projects, runlog, task
+from software_factory.projects import Project
 from software_factory.runlog import Entry
 from software_factory.schedule import Schedule
+from software_factory.settings import SettingsError
 
 PAUSE = "pause"  # The label on an issue that pauses the factory.
 IDEA = "idea"  # The label on an issue that describes a whole small app.
@@ -43,11 +45,13 @@ def pick(
     schedule: Schedule | None,
     ignore_schedule: bool = False,
     beside: int | None = None,
+    project: str | None = None,
 ) -> Pick:
     """Choose a task from GitHub's lists of open issues and pull requests.
 
     ignore_schedule skips the hours and the nightly limit, but not a pause.
     beside is the task this run is working on, to choose a second one next to it.
+    project is the run log's name for the project that the lists are from.
     """
     if not schedule and not ignore_schedule:
         raise Stop("no schedule is set")
@@ -59,13 +63,14 @@ def pick(
     night = None if ignore_schedule else _check_hours(now, schedule)
 
     if beside is not None:
-        _check_beside(issues, entries, run, beside, schedule)
+        _check_beside(issues, entries, run, beside, schedule, project)
         # An app has steps that build on each other, so it is built alone.
         issues = [i for i in issues if i["number"] != beside and not _is_idea(i)]
 
     waiting, too_many = [], []
+    entries_here = runlog.of(entries, project)
     for number in _ready(issues):
-        history = _since_last_result(entries, number)
+        history = _since_last_result(entries_here, number)
         if history is None or f"claude/factory-{number}" in in_review:
             continue
         attempts = sum(entry.event == runlog.START for entry in history)
@@ -81,9 +86,86 @@ def pick(
     # Unfinished work comes first, then the oldest issue.
     number, history = min(waiting, key=lambda item: (not item[1], item[0]))
     if not ignore_schedule:
-        _check_limit(entries, number, night, now, schedule)
+        _check_limit(entries, (project, number), night, now, schedule)
     steps = [entry.event for entry in history if entry.event in runlog.STEPS]
     return Pick(number, steps[-1] if steps else None)
+
+
+def pick_project(
+    lists: dict[str, list[dict]],
+    listed: list[Project],
+    entries: list[Entry],
+    run: str,
+    now: datetime,
+    schedule: Schedule | None,
+    ignore_schedule: bool = False,
+    beside: tuple[str, int] | None = None,
+) -> tuple[Project, Pick]:
+    """Choose a task from several projects, given GitHub's lists for each name.
+
+    One run, one schedule and one nightly limit count for all of them together.
+    beside is a project and the task in it that this run is working on, to choose a
+    second one of the same project.
+    """
+    if len({name.lower() for name in lists}) < len(lists):
+        raise SettingsError(["a project is given twice"])
+    lists = {name.lower(): items for name, items in lists.items()}
+    if unknown := lists.keys() - {project.name.lower() for project in listed}:
+        raise SettingsError([f"not in {projects.FILENAME}: {name}" for name in unknown])
+    home = next((project for project in listed if project.home), None)
+    if home is None:
+        raise SettingsError([f"no project in {projects.FILENAME} has home = true"])
+    if home.name.lower() not in lists:
+        problem = f"the issues of {home.name} are missing, and one may be a pause"
+        raise SettingsError([problem])
+    # The factory itself is broken or paused, so it works nowhere.
+    items = lists[home.name.lower()]
+    _check_pause([item for item in items if "head" not in item], now, schedule)
+    _check_undo({_branch(item) for item in items if "head" in item})
+
+    if beside:
+        listed = [p for p in listed if p.name.lower() == beside[0].lower()]
+        if not listed:
+            raise SettingsError([f"not in {projects.FILENAME}: {beside[0]}"])
+    found, reasons = [], []
+    for project in listed:
+        if project.paused:
+            continue
+        name = None if project.home else project.name
+        try:
+            if project.name.lower() not in lists:
+                raise Stop("its issues could not be read")
+            chosen = pick(
+                lists[project.name.lower()],
+                entries,
+                run,
+                now,
+                schedule,
+                ignore_schedule,
+                beside[1] if beside else None,
+                name,
+            )
+        except Stop as reason:
+            reasons.append((project.name, str(reason)))
+            continue
+        here = runlog.of(entries, name)
+        last = max((entry.at for entry in here if entry.task), default=None)
+        is_new = not _since_last_result(here, chosen.task)
+        priority, *rest = projects.urgency(project, last)
+        # Unfinished work comes first among projects with the same priority.
+        found.append(((priority, is_new, *rest), project, chosen))
+    if not found:
+        raise Stop(_why_nowhere(reasons))
+    _, project, chosen = min(found, key=lambda item: item[0])
+    return project, chosen
+
+
+def _why_nowhere(reasons: list[tuple[str, str]]) -> str:
+    if not reasons:
+        return f"nothing may start, because {projects.FILENAME} pauses it"
+    if len({reason for _, reason in reasons}) == 1:
+        return reasons[0][1]
+    return "; ".join(f"{name}: {reason}" for name, reason in reasons)
 
 
 def _branch(pull: dict) -> str | None:
@@ -93,18 +175,25 @@ def _branch(pull: dict) -> str | None:
     return head["ref"] if is_ours else None
 
 
-def check_owner(entries: list[Entry], run: str, number: int) -> None:
+def check_owner(
+    entries: list[Entry], run: str, number: int, project: str | None = None
+) -> None:
     """Stop a run that another run has replaced."""
     starts = [entry for entry in entries if entry.event == runlog.START]
     replaced = not starts or starts[-1].run != run
-    if replaced or number not in _started_by(entries, run):
+    if replaced or (runlog.key(project), number) not in _started_by(entries, run):
         raise Stop(f"run {run} is not working on task {number} any more")
 
 
-def _started_by(entries: list[Entry], run: str) -> set[int]:
+def _task_of(entry: Entry) -> tuple[str | None, int | None]:
+    """Two projects can both have a task 7."""
+    return runlog.key(entry.project), entry.task
+
+
+def _started_by(entries: list[Entry], run: str) -> set[tuple[str | None, int]]:
     """The tasks that this run was the last one to start."""
-    last = {e.task: e.run for e in entries if e.event == runlog.START}
-    return {number for number, starter in last.items() if starter == run}
+    last = {_task_of(e): e.run for e in entries if e.event == runlog.START}
+    return {found for found, starter in last.items() if starter == run}
 
 
 def _check_beside(
@@ -113,17 +202,21 @@ def _check_beside(
     run: str,
     number: int,
     schedule: Schedule | None,
+    project: str | None,
 ) -> None:
     """Stop unless this run may start a second task next to this one."""
     if schedule is None or schedule.tasks_at_once < 2:
         raise Stop("schedule.toml allows one task at a time")
-    check_owner(entries, run, number)
+    check_owner(entries, run, number, project)
     unfinished = {
-        task for task in _started_by(entries, run) if _since_last_result(entries, task)
+        (name, task)
+        for name, task in _started_by(entries, run)
+        if _since_last_result(runlog.of(entries, name), task)
     }
-    if number not in unfinished:
+    this = (runlog.key(project), number)
+    if this not in unfinished:
         raise Stop(f"run {run} has finished task {number}, so nothing is beside it")
-    if unfinished != {number}:
+    if unfinished != {this}:
         raise Stop(f"run {run} is already working on two tasks")
     if any(issue["number"] == number and _is_idea(issue) for issue in issues):
         raise Stop(f"task {number} is an idea for an app, which is built alone")
@@ -181,14 +274,17 @@ def _check_hours(now: datetime, schedule: Schedule) -> datetime:
 
 def _check_limit(
     entries: list[Entry],
-    number: int,
+    chosen: tuple[str | None, int],
     night: datetime,
     now: datetime,
     schedule: Schedule,
 ) -> None:
     limit = schedule.task_limit(now)
-    started = {e.task for e in entries if e.event == runlog.START and e.at >= night}
-    if limit is not None and number not in started and len(started) >= limit:
+    started = {
+        _task_of(e) for e in entries if e.event == runlog.START and e.at >= night
+    }
+    this = (runlog.key(chosen[0]), chosen[1])
+    if limit is not None and this not in started and len(started) >= limit:
         raise Stop(f"tonight's limit of {limit} tasks is reached")
 
 

@@ -210,3 +210,97 @@ def test_an_older_log_branch_without_that_file_gets_it(online):
     assert runlog.read(online) == [Entry(NOW, "old", "stop"), added]
     git(online, "fetch", "origin", runlog.REF)
     git(online, "cat-file", "-e", "FETCH_HEAD:vercel.json")
+
+
+def listed(root):
+    text = '[[project]]\nname = "me/factory"\npriority = 1\nhome = true\n'
+    text += '[[project]]\nname = "me/game"\npriority = 1\n'
+    (root / "projects.toml").write_text(text)
+
+
+def test_a_run_through_two_projects(online, monkeypatch, capsys):
+    listed(online)
+    lists = {"me/factory": [issue(number=3)], "me/game": [issue()]}
+
+    def ask(*options):
+        capsys.readouterr()
+        assert claim(monkeypatch, online, "--now", *options, issues=lists) == 0
+        return capsys.readouterr().out.splitlines()
+
+    run, project, task, _ = ask("--projects")
+    run = run.removeprefix("Run: ")
+    assert (project, task) == ("Project: me/factory", "Task: 3")
+    assert "project" not in git_show(online)[0]  # As in logs from before.
+    record = ["record", run, "3", "pull-request", str(online)]
+    assert main([*record, "--project", "me/Factory"]) == 0
+
+    _, project, task, _ = ask("--projects", "--run", run)
+    assert (project, task) == ("Project: me/game", "Task: 7")
+    record = ["record", run, "7", "plan", str(online)]
+    assert main(record) == 1
+    assert main([*record, "--project", "me/game"]) == 0
+    assert [e.project for e in runlog.read(online)] == [None, None, *["me/game"] * 2]
+
+    capsys.readouterr()
+    assert main(["report", str(online)]) == 0
+    assert "| #3 |" in (home := capsys.readouterr().out) and "| #7 |" not in home
+    assert main(["report", str(online), "--project", "ME/GAME"]) == 0
+    assert "| #7 |" in (game := capsys.readouterr().out) and "| #3 |" not in game
+    assert main(["history", "7", str(online), "--project", "me/game"]) == 0
+    assert main(["history", "7", str(online)]) == 1
+
+
+def test_a_second_task_of_another_project(online, monkeypatch, capsys):
+    listed(online)
+    text = Path(__file__).parent.parent.joinpath("schedule.toml").read_text()
+    (online / "schedule.toml").write_text(text)
+    add(online, "mine", "start", 7, at=datetime.now(UTC))
+    lists = {"me/factory": [issue(), issue(number=8)], "me/game": [issue()]}
+    options = ["--projects", "--now", "--run", "mine", "--beside", "7"]
+    options += ["--project", "me/factory"]
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert "Project: me/factory\nTask: 8\n" in capsys.readouterr().out
+    # A refused second task doesn't end the run.
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert "already working on two tasks" in capsys.readouterr().out
+    assert runlog.read(online)[-1].event == "start"
+
+
+def git_show(root):
+    text = git_output(root, "show", f"origin/{runlog.BRANCH}:{runlog.FILENAME}")
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def git_output(root, *args):
+    git(root, "fetch", "--quiet", "origin", f"{runlog.REF}:refs/remotes/{BRANCH_REF}")
+    return runlog.git.run(root, *args)
+
+
+BRANCH_REF = f"origin/{runlog.BRANCH}"
+
+
+def test_a_run_ends_when_no_project_has_a_task(online, monkeypatch, capsys):
+    listed(online)
+    add(online, "mine", "start", 7, at=datetime.now(UTC))
+    lists = {"me/factory": [], "me/game": []}
+    options = ["--projects", "--now", "--run", "mine"]
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert capsys.readouterr().out == "Stop: no task is ready\n"
+    assert runlog.read(online)[-1].event == "stop"
+
+
+@pytest.mark.parametrize(
+    ("options", "issues", "problem"),
+    [
+        (["--projects"], [], "must be an object"),
+        ([], {}, "must be a list"),
+        (["--projects", "--project", "me/game"], {}, "needs --projects and --beside"),
+        (["--project", "me/game"], [], "needs --projects and --beside"),
+        (["--projects", "--run", "a", "--beside", "7"], {}, "needs --project too"),
+        (["--projects"], {"me/factory": []}, "no projects.toml"),
+    ],
+)
+def test_wrong_project_options(online, monkeypatch, capsys, options, issues, problem):
+    assert claim(monkeypatch, online, "--now", *options, issues=issues) == 1
+    assert problem in capsys.readouterr().err
+    assert runlog.read(online) == []

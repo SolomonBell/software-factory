@@ -10,7 +10,7 @@ from pathlib import Path
 from software_factory.settings import SettingsError
 
 FILENAME = "projects.toml"
-KEYS = {"name", "priority", "paused"}
+KEYS = {"name", "priority", "paused", "home"}
 WORK_KEYS = ("name", "waiting", "last_worked")
 # A GitHub owner and repository. Only the repository may have a dot.
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*/([A-Za-z0-9._-]+)")
@@ -21,6 +21,7 @@ class Project:
     name: str
     priority: int
     paused: bool = False
+    home: bool = False  # The repo with this list, the schedule and the run log.
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,10 @@ def parse(data: dict) -> list[Project]:
             found = ["must be a [[project]] entry"]
         problems += [f"project {number}: {problem}" for problem in found]
 
+    homes = [e for e in entries if isinstance(e, dict) and e.get("home") is True]
+    if len(homes) > 1:
+        problems.append("only one project can have home = true")
+
     if problems:
         raise SettingsError(problems)
     found = [Project(**entry) for entry in entries]
@@ -84,9 +89,10 @@ def _problems(entry: dict, seen: set[str]) -> list[str]:
     elif type(priority) is not int or priority < 1:
         problems.append(f"priority must be a whole number, 1 or more, not {priority!r}")
 
-    paused = entry.get("paused", False)
-    if type(paused) is not bool:
-        problems.append(f"paused must be true or false, not {paused!r}")
+    for setting in ("paused", "home"):
+        value = entry.get(setting, False)
+        if type(value) is not bool:
+            problems.append(f"{setting} must be true or false, not {value!r}")
     return problems
 
 
@@ -103,7 +109,8 @@ def _is_name(value: object) -> bool:
 def text(projects: list[Project]) -> str:
     """One line for each project, in the order given."""
     return "\n".join(
-        f"{p.name}, priority {p.priority}{', paused' if p.paused else ''}"
+        f"{p.name}, priority {p.priority}"
+        f"{', home' if p.home else ''}{', paused' if p.paused else ''}"
         for p in projects
     )
 
@@ -173,17 +180,31 @@ def _time(value: object) -> datetime | None:
     return found if found.tzinfo else None
 
 
+def log_name(root: Path, name: str | None) -> str | None:
+    """How the run log names a project. The home repo has no name there."""
+    if name is None:
+        return None
+    if not _is_name(name):
+        raise SettingsError([f'a project must be like "owner/repo", not {name!r}'])
+    is_home = any(p.home and p.name.lower() == name.lower() for p in load(root) or [])
+    return None if is_home else name
+
+
+def urgency(project: Project, last_worked: datetime | None) -> tuple:
+    # Never worked on comes first, and None is never compared with a time.
+    return (project.priority, last_worked is not None, last_worked or 0)
+
+
 def pick(projects: list[Project], work: dict[str, Work]) -> Project | None:
     """The project to work on next, or None. The list must be in load's order."""
 
-    def urgency(project):
-        last = work[project.name.lower()].last_worked
-        # Never worked on comes first, and None is never compared with a time.
-        return (project.priority, last is not None, last or 0)
-
     ready = [p for p in projects if not p.paused and work[p.name.lower()].waiting]
     # min keeps the first of equals, so the order of the list breaks a tie.
-    return min(ready, key=urgency, default=None)
+    return min(
+        ready,
+        key=lambda p: urgency(p, work[p.name.lower()].last_worked),
+        default=None,
+    )
 
 
 def why_none(projects: list[Project], work: dict[str, Work]) -> str:

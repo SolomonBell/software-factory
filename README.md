@@ -50,7 +50,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
-| 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
+| 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. You choose which one goes first |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
@@ -60,7 +60,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 
 1. Phase 6: get the factory's first score.
 2. Phase 7: let it try to improve itself, starting from that score.
-3. Phase 9: let one task list cover several projects.
+3. Phase 9: connect a first other project, once you choose one.
 
 Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
 and its launch (phases 4 and 5) and the full-size app (phase 12) come later. Phase 11
@@ -192,7 +192,7 @@ No program checks it.
 | [Putting an app online](docs/launch.md) | The launch steps |
 | [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
 | [Merge rules](docs/merge-rules.md) | GitHub's settings for `main` |
-| [The list of projects](docs/projects.md) | The first step to several projects |
+| [The list of projects](docs/projects.md) | Letting it work on several projects |
 | [Install in another repo](docs/install.md) | Using it on another project |
 
 ## Working on the factory itself

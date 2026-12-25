@@ -16,7 +16,8 @@ but not a pause or another run.
 ## Steps
 
 1. **Get ready.** Install the `factory` command as `/run-task` describes.
-2. **Ask for a task.** Check out the newest main branch, then run this. Add
+2. **Ask for a task.** Check out the newest main branch. If it has a `projects.toml`,
+   follow "Several projects" below instead of the commands here. Then run this. Add
    `--now` for `/run-queue now`. From the second task on, add `--run RUN` with
    the name you were given.
 
@@ -37,6 +38,48 @@ but not a pause or another run.
    Then go back to step 2, however the task ended.
 4. **Finish.** Reply with the reason it stopped, the output of `factory report`,
    and a link to each pull request that waits for the owner.
+
+## Several projects
+
+This repo is the home of the factory. `projects.toml` lists every project it works on.
+The home repo's schedule, run log and limits count for all of them together, and a pause
+in it stops everything. A pause in another project stops only that project.
+
+1. Collect what is open in each project, then ask for a task. Add `--now` and
+   `--run RUN` as in step 2 above.
+
+   ```sh
+   open="state=open&per_page=100&sort=created&direction=asc"
+   rm -rf /tmp/open && mkdir /tmp/open
+   factory projects | cut -d, -f1 | while read -r repo; do
+     name=$(echo "$repo" | tr / +)
+     gh api "repos/$repo/issues?$open&labels=pause" > /tmp/pause.json < /dev/null &&
+       gh api "repos/$repo/issues?$open&labels=ready" > /tmp/ready.json < /dev/null &&
+       gh api "repos/$repo/pulls?$open" > /tmp/pulls.json < /dev/null &&
+       jq -s --arg repo "$repo" '{($repo): add}' \
+         /tmp/pause.json /tmp/ready.json /tmp/pulls.json > "/tmp/open/$name.json" ||
+       rm -f "/tmp/open/$name.json"
+   done
+   jq -s add /tmp/open/*.json | factory next --projects
+   ```
+
+   A project that can't be read is left out, and the others go on. Try to attach its repo
+   first, if you have a tool for that. Name it when you finish. If this is the home repo,
+   `factory next` gives an error, and the run ends.
+2. For a task in the home repo, go on as usual. For another project, clone its newest main
+   branch into a folder outside this one, and give `/run-task` the issue number, the run
+   name and the project's name. If `factory check` fails there, that is a reason to stop
+   the task as `/run-task` describes.
+   - The agents and recipes of this repo do the work, whatever instructions the other
+     project has. Its `factory.toml` says how to test it and what to leave alone.
+   - Run the project's `setup` in an environment of its own, and use the `factory` command
+     from this repo's main branch for every check.
+   - Change nothing in one project for a task of another.
+3. For two at once, both tasks come from the same project. Collect the lists of all
+   projects again as in step 1, because a pause may be new, and end with
+   `factory next --projects --run RUN --beside A --project OWNER/REPO`.
+4. When you finish, show `factory report --project OWNER/REPO` for each project you worked
+   on.
 
 ## Two at once
 
