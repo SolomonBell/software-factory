@@ -78,6 +78,15 @@ schedule](docs/schedule.md) explains how to switch it on.
   time, runs and reviews. Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
+- **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
+  ready for your yes, waiting for an answer or unfinished. It also lists factory
+  pull requests that have been open for longer. It only prints, and sends nothing.
+
+  ```sh
+  open="state=open&per_page=100&sort=created&direction=asc"
+  { gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
+    gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
+  ```
 
 Claude can't tell a run how much usage is left, so a run simply works until it is
 cut off. Finished steps are already on GitHub, and a later run continues from
