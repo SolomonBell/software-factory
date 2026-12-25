@@ -1,0 +1,126 @@
+from datetime import timedelta
+
+import pytest
+from test_schedule import at, parse
+from test_task import issue
+
+from software_factory.queue import Pick, Stop, check_owner, pick
+from software_factory.runlog import Entry
+
+NOW = at("2027-01-05 02:00")  # A Tuesday night, far from the weekly reset.
+
+
+def ago(hours, run, event, task=None):
+    return Entry(NOW - timedelta(hours=hours), run, event, task)
+
+
+def pause(body="", **changes):
+    labels = [{"name": "pause"}]
+    return issue(number=1, labels=labels, body=body, **changes)
+
+
+def choose(issues, entries=(), run="new", now=NOW, schedule=None):
+    return pick(issues, list(entries), run, now, schedule)
+
+
+def test_the_oldest_ready_issue_goes_first():
+    unready = issue(number=2, labels=[])
+    assert choose([issue(number=9), issue(number=4), unready]) == Pick(4, None)
+
+
+def test_unfinished_work_goes_before_older_issues():
+    entries = [ago(5, "old", "start", 9), ago(4, "old", "build", 9)]
+    assert choose([issue(number=4), issue(number=9)], entries) == Pick(9, "build")
+
+
+def test_a_task_whose_pull_request_is_waiting_is_left_alone():
+    entries = [ago(5, "old", "start", 7), ago(4, "old", "pull-request", 7)]
+    with pytest.raises(Stop, match="no task is ready"):
+        choose([issue()], entries)
+
+
+def test_a_task_can_start_again_once_the_owner_has_answered():
+    entries = [ago(5, "old", "review", 7), ago(4, "old", "needs-owner", 7)]
+    assert choose([issue()], entries) == Pick(7, None)
+    waiting = issue(labels=[{"name": "ready"}, {"name": "needs-owner"}])
+    with pytest.raises(Stop, match="no task is ready"):
+        choose([waiting], entries)
+
+
+def test_only_one_run_works_at_a_time():
+    entries = [ago(1.9, "old", "build", 7)]
+    with pytest.raises(Stop, match="run old is still working"):
+        choose([issue()], entries)
+    assert choose([issue()], entries, run="old").task == 7
+
+
+def test_a_run_is_over_once_it_stops_or_goes_silent():
+    assert choose([issue()], [ago(0.1, "old", "stop")]).task == 7
+    assert choose([issue()], [ago(2, "old", "build", 7)]).task == 7
+
+
+def test_a_task_that_keeps_getting_cut_off_is_skipped():
+    entries = [ago(20 - n, f"run{n}", "start", 7) for n in range(5)]
+    assert choose([issue(), issue(number=8)], entries).task == 8
+    with pytest.raises(Stop, match="cut off 5 times: 7"):
+        choose([issue()], entries)
+    assert choose([issue()], entries[1:]).task == 7
+
+
+def test_nothing_starts_outside_working_hours():
+    with pytest.raises(Stop, match="outside working hours"):
+        choose([issue()], now=at("2027-01-05 12:00"), schedule=parse())
+
+
+def test_the_nightly_limit_allows_unfinished_work_only():
+    entries = [
+        ago(30, "old", "start", 3),  # The night before, so it doesn't count.
+        ago(2.6, "old", "start", 5),
+        ago(2.5, "old", "pull-request", 5),
+        ago(2.4, "old", "start", 7),
+    ]
+    issues = [issue(number=5), issue(number=6), issue(number=7)]
+    assert choose(issues, entries, schedule=parse()).task == 7
+    done = [*entries, ago(2.3, "old", "pull-request", 7)]
+    with pytest.raises(Stop, match="limit of 2"):
+        choose(issues, done, schedule=parse())
+    assert choose(issues, done).task == 6
+    assert choose(issues, done, schedule=parse(tasks_per_night=3)).task == 6
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",
+        None,
+        "### Start again on\n\n2027-01-06",
+        "### Start again on\r\n\r\n2027-01-06\r\n",
+        "### Start again on\n\nafter exams",
+        "### Start again on\n\n2027-02-31",
+        "### Start again on\n\n_No response_",
+    ],
+)
+def test_the_owner_can_pause(body):
+    with pytest.raises(Stop, match="paused by issue 1"):
+        choose([issue(), pause(body)])
+
+
+def test_a_pause_ends_on_its_date_in_the_schedules_time_zone():
+    paused = [issue(), pause("### Start again on\n\n2027-01-05")]
+    assert choose(paused, schedule=parse()).task == 7
+    with pytest.raises(Stop, match="until 2027-01-05"):
+        choose(paused, now=at("2027-01-04 23:30"), schedule=parse())
+
+
+def test_nobody_else_can_pause():
+    assert choose([issue(), pause(author_association="NONE")]).task == 7
+
+
+def test_a_replaced_run_must_stop():
+    entries = [ago(5, "old", "start", 7), ago(1, "new", "start", 7)]
+    check_owner(entries, "new", 7)
+    for run, number in [("old", 7), ("new", 8)]:
+        with pytest.raises(Stop):
+            check_owner(entries, run, number)
+    with pytest.raises(Stop):
+        check_owner([], "new", 7)

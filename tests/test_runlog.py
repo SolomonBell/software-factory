@@ -1,0 +1,145 @@
+import io
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from conftest import commit, git
+from test_task import issue
+
+from software_factory import runlog
+from software_factory.cli import main
+from software_factory.git import GitError
+from software_factory.report import table
+from software_factory.runlog import Entry, LogError
+
+NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def online(repo, tmp_path_factory):
+    """The repo from conftest, with a stand-in for GitHub as its origin."""
+    github = tmp_path_factory.mktemp("github")
+    git(github, "init", "--quiet", "--bare")
+    git(repo, "remote", "add", "origin", str(github))
+    return repo
+
+
+def add(root, run, event, task=None, at=NOW):
+    return runlog.append(root, lambda _: Entry(at, run, event, task))
+
+
+def claim(monkeypatch, root, *options, issues=None):
+    text = json.dumps([issue()] if issues is None else issues)
+    monkeypatch.setattr("sys.stdin", io.StringIO(text))
+    return main(["next", str(root), *options])
+
+
+def test_entries_come_back_in_order(online):
+    assert runlog.read(online) == []
+    first = add(online, "a", "start", 7)
+    second = add(online, "a", "stop")
+    assert runlog.read(online) == [first, second]
+
+
+def test_the_log_leaves_the_work_in_progress_alone(online):
+    commit(online, "work.txt", "saved\n")
+    (online / "work.txt").write_text("not saved\n")
+    add(online, "a", "start", 7)
+    assert (online / "work.txt").read_text() == "not saved\n"
+    assert not (online / runlog.FILENAME).exists()
+
+
+@pytest.mark.parametrize("earlier", [0, 1])
+def test_two_runs_writing_at_once_both_count(online, earlier):
+    for _ in range(earlier):
+        add(online, "before", "stop")
+    seen = []
+
+    def make(entries):
+        if not seen:  # Another run gets in between reading and writing.
+            add(online, "fast", "start", 7)
+        seen.append([entry.run for entry in entries])
+        return Entry(NOW, "slow", "start", 8)
+
+    runlog.append(online, make)
+    before = ["before"] * earlier
+    assert seen == [before, [*before, "fast"]]
+    assert [entry.run for entry in runlog.read(online)] == [*before, "fast", "slow"]
+
+
+def test_a_refused_push_is_not_retried_forever(online, tmp_path_factory):
+    def always_late(_):
+        add(online, "fast", "stop")
+        return Entry(NOW, "slow", "start", 7)
+
+    with pytest.raises(LogError, match="kept changing"):
+        runlog.append(online, always_late)
+
+
+def test_a_push_that_fails_for_another_reason_is_an_error(online):
+    hook = online.parent / "refuse"
+    hook.mkdir()
+    (hook / "pre-push").write_text("#!/bin/sh\nexit 1\n")
+    (hook / "pre-push").chmod(0o755)
+    git(online, "config", "core.hooksPath", str(hook))
+    with pytest.raises(GitError):
+        add(online, "a", "start", 7)
+
+
+def test_a_damaged_log_stops_the_run(online):
+    git(online, "checkout", "--quiet", "--orphan", "bad")
+    for line in ["not json", '{"at": "2027-01-05T02:00:00", "run": "a"}', "[]", "5"]:
+        commit(online, runlog.FILENAME, line + "\n")
+        git(online, "push", "--force", "origin", f"HEAD:{runlog.REF}")
+        with pytest.raises(LogError, match="damaged"):
+            runlog.read(online)
+
+
+def test_a_run_from_start_to_finish(online, monkeypatch, capsys):
+    assert claim(monkeypatch, online, "--now") == 0
+    run = capsys.readouterr().out.splitlines()[0].removeprefix("Run: ")
+
+    # A second run can't take the same task.
+    assert claim(monkeypatch, online, "--now") == 0
+    assert capsys.readouterr().out == f"Stop: run {run} is still working\n"
+
+    for event in ["plan", "build", "check", "review", "pull-request"]:
+        assert main(["record", run, "7", event, str(online)]) == 0
+    assert claim(monkeypatch, online, "--now", "--run", run) == 0
+    assert "Stop: no task is ready" in capsys.readouterr().out
+    assert runlog.read(online)[-1].event == "stop"
+
+    main(["report", str(online)])
+    assert "| #7 | pull-request | 0 min | 1 | 1 |" in capsys.readouterr().out
+
+
+def test_the_next_run_picks_up_where_a_cut_off_run_stopped(online, monkeypatch, capsys):
+    long_ago = datetime.now(UTC) - timedelta(hours=3)
+    add(online, "old", "start", 7, at=long_ago)
+    add(online, "old", "build", 7, at=long_ago)
+    claim(monkeypatch, online, "--now")
+    out = capsys.readouterr().out
+    assert "Task: 7" in out
+    assert "began: build" in out
+
+    # If the old run wakes up, it must not carry on as well.
+    assert main(["record", "old", "7", "check", str(online)]) == 1
+    assert "not working on task 7 any more" in capsys.readouterr().err
+
+
+def test_nothing_runs_on_a_schedule_until_one_is_set(online, monkeypatch, capsys):
+    assert claim(monkeypatch, online) == 1
+    assert "no schedule.toml" in capsys.readouterr().err
+    assert runlog.read(online) == []
+
+
+def test_working_time_leaves_out_the_wait_between_runs():
+    hour = timedelta(hours=1)
+    entries = [
+        Entry(NOW, "a", "start", 7),
+        Entry(NOW + hour, "a", "build", 7),
+        Entry(NOW + 9 * hour, "b", "start", 7),
+        Entry(NOW + 9.5 * hour, "b", "review", 7),
+    ]
+    assert table(entries).endswith("| #7 | unfinished | 90 min | 2 | 1 |")
+    assert table([]) == "The run log is empty."

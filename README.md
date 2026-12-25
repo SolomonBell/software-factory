@@ -24,8 +24,8 @@ flowchart LR
 | --- | --- | --- |
 | **Core factory** | | |
 | 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | Done |
-| 2. One supervised task | Planner, builder and reviewer, run while watched | In progress |
-| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | Not started |
+| 2. One supervised task | Planner, builder and reviewer, run while watched | Done |
+| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | In progress |
 | **Proof that it works** | | |
 | 4. First idea to app | Idea to plan, starter template, hidden tests | Not started |
 | 5. Get it online | Previews, launch step, easy undo | Not started |
@@ -38,8 +38,7 @@ flowchart LR
 | 11. One-command setup | Anyone can install the factory in their own repo | Not started |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
 
-Agents run only when someone starts them and watches. The usage guard and the run
-log in the diagram are part of phase 3.
+The code for phase 3 is here, but no schedule is switched on yet.
 
 ## Running a task
 
@@ -65,6 +64,32 @@ checked by code, because an agent could misread an instruction:
 
 After two rounds of review without approval, the task goes back to you with the
 `needs-owner` label.
+
+## Running the queue
+
+`/run-queue` works through every ready issue, oldest first. It is made to run as a
+Claude scheduled task, up to once an hour at night. [Set up the
+schedule](docs/schedule.md) explains how to switch it on.
+
+- **Start now:** type `/run-queue now` in Claude Code.
+- **Pause:** open an issue with the **Pause the factory** form. You can give a
+  date, such as the end of exams, or close the issue when you want it to go on.
+- **See what it did:** `factory report` lists each task with its result, working
+  time, runs and reviews.
+
+Claude can't tell a run how much usage is left, so a run simply works until it is
+cut off. Finished steps are already on GitHub, and a later run continues from
+there. Three things keep that safe:
+
+- **One run at a time.** A run claims a task by adding a line to a log on the
+  `claude/factory-log` branch. If two runs try at once, GitHub refuses one of
+  them.
+- **Cut-off runs are replaced.** After two hours of silence a run counts as over.
+  If it wakes up later, it is told to stop.
+- **No endless retries.** A task that was cut off five times is skipped.
+
+If you close a pull request without merging it, the queue leaves that task alone.
+Use `/run-task` to try it again.
 
 ## Connecting a project
 
