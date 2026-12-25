@@ -1,0 +1,280 @@
+import subprocess
+from pathlib import Path
+
+import pytest
+from conftest import commit
+
+from software_factory.cli import main
+
+ROOT = Path(__file__).parent.parent
+
+
+@pytest.fixture
+def check(repo, capsys):
+    """Commit a text as doc.md and give what factory docs says about it."""
+
+    def run(text):
+        commit(repo, "doc.md", text)
+        failed = main(["docs", str(repo)])
+        lines = capsys.readouterr().err.splitlines()
+        assert failed == bool(lines)
+        return [line.removeprefix("error: ") for line in lines]
+
+    return run
+
+
+def test_only_tracked_files_are_checked(repo, capsys):
+    commit(repo, "docs/deep/Guide.MD", "[a](gone.md)\n")
+    (repo / "draft.md").write_text("[a](gone.md)\n")
+    assert main(["docs", str(repo)]) == 1
+    expected = "error: docs/deep/Guide.MD:1: no file docs/deep/gone.md\n"
+    assert capsys.readouterr().err == expected
+
+
+def test_the_current_folder_is_the_default(repo, capsys, monkeypatch):
+    commit(repo, "doc.md", "[a](gone.md)\n")
+    monkeypatch.chdir(repo)
+    assert main(["docs"]) == 1
+    assert capsys.readouterr().err == "error: doc.md:1: no file gone.md\n"
+
+
+def test_a_folder_inside_the_project(repo, capsys):
+    commit(repo, "outside.md", "[a](gone.md)\n")
+    commit(repo, "docs/in.md", "[a](../README.md) [b](/README.md) [c](/gone.md)\n")
+    assert main(["docs", str(repo / "docs")]) == 1
+    assert capsys.readouterr().err == "error: in.md:1: no file ../gone.md\n"
+
+
+def test_a_tracked_file_that_was_deleted_is_skipped(repo):
+    commit(repo, "doc.md", "[a](gone.md)\n")
+    (repo / "doc.md").unlink()
+    assert main(["docs", str(repo)]) == 0
+
+
+def test_broken_links_are_listed_with_their_line(check):
+    text = """# Title
+
+See [one](gone.md) and
+![two](img/gone.png "A title").
+
+[three]: <gone too.md>
+[four]: other.md 'Title'
+
+- [five](#nowhere)
+- [six](README.md#nowhere)
+
+| [seven](7.md) | x |
+| --- | --- |
+| y | [![eight](8.png)](9.md) |
+"""
+    assert check(text) == [
+        "doc.md:3: no file gone.md",
+        "doc.md:4: no file img/gone.png",
+        "doc.md:6: no file gone too.md",
+        "doc.md:7: no file other.md",
+        "doc.md:9: no heading #nowhere in doc.md",
+        "doc.md:10: no heading #nowhere in README.md",
+        "doc.md:12: no file 7.md",
+        "doc.md:14: no file 8.png",
+        "doc.md:14: no file 9.md",
+    ]
+
+
+def test_the_line_is_right_after_code_and_wrapped_text(check):
+    text = "```toml\na\n\nb\n```\n\n1. a [long\n   name](gone.md)\n"
+    assert check(text) == ["doc.md:8: no file gone.md"]
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "[a](README.md)",
+        "[a\nb](README.md)",
+        "[`code`](README.md)",
+        "[a](/README.md)",
+        "[a](./docs/../README.md)",
+        "[a](docs)",
+        "[a](docs/)",
+        "[a](docs/my%20file.md)",
+        "[a](<docs/my file.md> 'Title')",
+        "[a](docs/x_(y).md)",
+        r"[a](docs/x\_\(y\).md)",
+        "[a](docs/x_(y).md?plain=1#L3)",
+        "[a]()",
+        "[a](#)",
+        "[a](#top)",
+        "[a](../elsewhere/x.md)",
+        "[a]: README.md",
+        "[^1]: gone.md",
+        "[Note]: this is not a link",
+        r"\[a](gone.md)",
+        r"[a\](gone.md)",
+        "a](gone.md)",
+        "<!-- [a](gone.md) -->",
+        "text <!-- [a](gone.md) --> text",
+        "<!--\n\n[a](gone.md)\n\n-->",
+    ],
+)
+def test_links_that_are_fine(repo, check, link):
+    commit(repo, "docs/my file.md", "")
+    commit(repo, "docs/x_(y).md", "")
+    assert check(f"{link}\n") == []
+
+
+@pytest.mark.parametrize(
+    "heading, anchor",
+    [
+        ("# Hello World", "hello-world"),
+        ("## What's new, 2.0? ##", "whats-new-20"),
+        ("Two words\n===", "two-words"),
+        ("Two words\n---", "two-words"),
+        ("# `factory check` & _more_ snake_case", "factory-check--more-snake_case"),
+        ("# **Bold** [link](README.md) [`x_y`](README.md)", "bold-link-x_y"),
+        ("# Caf\u00e9 \u00dcber", "caf%C3%A9-%C3%BCber"),
+        ("# \U0001f680 Launch", "-launch"),
+        ("- # In a list", "in-a-list"),
+        ("> # In a quote", "in-a-quote"),
+        ("# Same\n\n# Same", "same-1"),
+        ('<a id="spot"></a>', "spot"),
+        ("<a name='spot'></a>text", "spot"),
+        ('<h2 align="center">Big news</h2>', "big-news"),
+    ],
+)
+def test_headings_follow_githubs_rules(repo, check, heading, anchor):
+    commit(repo, "other.md", f"{heading}\n")
+    assert check(f"[a](other.md#{anchor})\n") == []
+    assert check(f"[a](other.md#{anchor}-9)\n") != []
+
+
+@pytest.mark.parametrize(
+    "text", ["```\n# Hidden\n```", "    # Hidden", "#Hidden", "- Hidden\n---"]
+)
+def test_what_only_looks_like_a_heading(repo, check, text):
+    commit(repo, "other.md", f"{text}\n")
+    expected = ["doc.md:1: no heading #hidden in other.md"]
+    assert check("[a](other.md#hidden)\n") == expected
+
+
+@pytest.mark.parametrize(
+    "text, line, name",
+    [
+        ("Run `factory nope`.", 1, "nope"),
+        ("Run `factory\nnope` or not", 1, "nope"),
+        ("a\nb `` factory nope ``", 2, "nope"),
+        ("# Use `factory nope`", 1, "nope"),
+        ("```sh\n\nfactory check\nfactory nope . --now\n```", 4, "nope"),
+        ("```\n$ factory nope\n```", 2, "nope"),
+        ("~~~console\n$ factory nope\n~~~", 2, "nope"),
+        ("1. Do:\n\n   ```bash\n   factory nope\n   ```", 4, "nope"),
+        ("- ```sh\n  factory nope\n  ```", 2, "nope"),
+        ("> ```sh\n> factory nope\n> ```", 2, "nope"),
+        ("Do:\n\n    factory nope", 3, "nope"),
+        ("- Do:\n\n      factory nope", 3, "nope"),
+        ("```sh\ncat x | factory nope\n```", 2, "nope"),
+        ("`cd x && factory nope`", 1, "nope"),
+        ("`x=$(factory nope)`", 1, "nope"),
+        ("`factory check; factory nope`", 1, "nope"),
+        ("`factory benchmark nope`", 1, "benchmark nope"),
+    ],
+)
+def test_unknown_commands_are_listed(check, text, line, name):
+    assert check(f"{text}\n") == [f"doc.md:{line}: no command factory {name}"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "`factory check`, `factory docs .` and `factory benchmark score x y`",
+        "`factory --version`, `factory benchmark TASK` and `factory`",
+        "The factory plans. factory nope",
+        "`the factory plans`",
+        "```toml\nfactory nope\n```",
+        "```sh\n# factory nope\n```",
+        "text\n    factory nope",
+        "- item\n\n    factory nope",
+        r"\`factory nope\`",
+    ],
+)
+def test_real_commands_and_prose_are_fine(check, text):
+    assert check(f"{text}\n") == []
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "[a](https://example.com/gone.md#x)",
+        "[a](HTTP://example.com)",
+        "[a](//example.com/x)",
+        "[a](mailto:a@example.com)",
+        "<https://example.com>",
+        "[a]: https://example.com/gone.md",
+    ],
+)
+def test_websites_are_left_alone(check, link):
+    assert check(f"{link}\n") == []
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "`[a](gone.md)`",
+        "`` ` [a](gone.md) ``",
+        "`one\n[a](gone.md)`",
+        "```\n[a](gone.md)\n```",
+        "````md\n```\n[a](gone.md)\n```\n[a](gone.md)\n````",
+        "~~~\n```\n[a](gone.md)\n~~~",
+        "- x\n\n  ```\n  [a](gone.md)\n  ```",
+        "    [a](gone.md)",
+        "- x\n\n      [a](gone.md)",
+        "- x\n```\ny\n[a](gone.md)\n```",
+    ],
+)
+def test_links_in_code_are_ignored_but_not_those_after_it(check, code):
+    assert check(f"{code}\n") == []
+    after = f"{code}\n\n[a](gone.md)\n"
+    line = after.count("\n")
+    assert check(after) == [f"doc.md:{line}: no file gone.md"]
+
+
+def test_a_lone_backtick_does_not_hide_the_next_paragraph(check):
+    text = "- a ` b\n- [a](gone.md) `\n\nc ` d\n\n[a](gone.md) `\n"
+    assert check(text) == ["doc.md:2: no file gone.md", "doc.md:6: no file gone.md"]
+
+
+def test_nothing_found_is_one_line(repo, capsys):
+    assert main(["docs", str(repo)]) == 0
+    output = capsys.readouterr()
+    assert output.out == "no broken links or commands found\n"
+    assert output.err == ""
+
+
+def test_a_missing_folder_fails(tmp_path, capsys):
+    assert main(["docs", str(tmp_path / "gone")]) == 1
+    assert capsys.readouterr().err == f"error: no folder at {tmp_path / 'gone'}\n"
+
+
+def test_a_folder_without_git_fails(tmp_path, capsys):
+    assert main(["docs", str(tmp_path)]) == 1
+    assert "git failed" in capsys.readouterr().err
+
+
+def test_it_changes_no_files(repo):
+    commit(repo, "doc.md", "[a](gone.md) `factory nope`\n")
+    (repo / "draft.md").write_text("[a](gone.md)\n")
+
+    def state():
+        status = ["git", "status", "--porcelain", "--ignored"]
+        listed = subprocess.run(status, cwd=repo, capture_output=True, check=True)
+        return listed.stdout, (repo / "doc.md").read_text()
+
+    before = state()
+    assert main(["docs", str(repo)]) == 1
+    assert state() == before
+
+
+def test_this_repo_passes(capsys):
+    assert main(["docs", str(ROOT)]) == 0, capsys.readouterr().err
+
+
+def test_the_readme_shows_the_command():
+    assert "```sh\nfactory docs\n```" in (ROOT / "README.md").read_text("utf-8")

@@ -206,6 +206,18 @@ It recognizes common formats, not every possible secret. If it finds one, remove
 it from the commit, not just from the file. If the commit was already pushed,
 replace the key too.
 
+## Checking the docs
+
+This lists links to files and headings that don't exist, and `factory` commands that
+the installed version doesn't have. It reads every Markdown file that git tracks, and
+changes nothing:
+
+```sh
+factory docs
+```
+
+Add a path to check another project. Links to websites are not checked.
+
 ## Measuring the factory
 
 The benchmark lets the agents redo ten tasks that the factory finished before, and

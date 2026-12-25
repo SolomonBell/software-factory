@@ -15,6 +15,7 @@ from software_factory import (
     git,
     history,
     init,
+    markdown,
     new,
     pictures,
     plan,
@@ -113,6 +114,8 @@ def _parser() -> argparse.ArgumentParser:
     add_root(changed)
     add_base(changed)
 
+    add_root(add("docs", _docs, "find broken links and commands in Markdown files"))
+
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
 
     idea = add("plan", _plan, "check an idea's plan on stdin, or show one part of it")
@@ -176,6 +179,17 @@ def _parser() -> argparse.ArgumentParser:
     proof = parts.add_parser("verify", help="check that the tasks themselves work")
     proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
+
+
+def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str]:
+    """Every command, and those with parts also as "benchmark score"."""
+    names = set()
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for name, command in action.choices.items():
+                names.add(before + name)
+                names |= _command_names(command, f"{before}{name} ")
+    return names
 
 
 def _init(args) -> list[str]:
@@ -253,6 +267,15 @@ def _changes(args) -> list[str]:
     if not paths:
         print("no protected files changed")
     return [f"protected file changed: {path}" for path in paths]
+
+
+def _docs(args) -> list[str]:
+    if not args.root.is_dir():
+        return [f"no folder at {args.root}"]
+    problems = markdown.problems(args.root, _command_names(_parser()))
+    if not problems:
+        print("no broken links or commands found")
+    return problems
 
 
 def _task(args) -> list[str]:
