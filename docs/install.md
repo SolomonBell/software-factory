@@ -26,6 +26,39 @@ Get the `factory` command:
 ```sh
 git clone https://github.com/SolomonBell/software-factory
 cd software-factory
+```
+
+A virtual environment is a folder with its own copy of Python's tools, so that what you
+install for one project stays apart from your system and other projects.
+Create one in that folder, and activate it.
+
+On a Mac or Linux:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows, in Command Prompt:
+
+```bat
+py -m venv .venv
+.venv\Scripts\activate
+```
+
+If Ubuntu or Debian says that `ensurepip` is not available, run
+`sudo apt install python3-venv`, and create the environment again. `python3 --version`
+must show 3.11 or newer. If it is older, use a newer one by name, such as
+`python3.13 -m venv .venv`. If you already made a `.venv` folder with the older one,
+delete it first.
+
+**The activation lasts only until you close the terminal.** In each new terminal, go to
+the `software-factory` folder and run the activate line again (not the `venv` line)
+before you use `factory` or update it. After that, you can go to any folder.
+
+Then install the command:
+
+```sh
 pip install .
 ```
 
@@ -146,7 +179,10 @@ from this repo. Clone its main branch into a new folder outside this one, and ru
 When the factory gets better, you can bring your project up to date without losing
 your own changes. This is tested, but it hasn't been used on a real project yet.
 
-First get the newest factory, in the folder where you cloned it:
+In a new terminal, first go to the folder where you cloned the factory and
+[activate the virtual environment](#1-run-the-command) again.
+
+Then get the newest factory, in the same folder:
 
 ```sh
 git pull
