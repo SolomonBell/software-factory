@@ -6,3 +6,4 @@
 {"date": "2026-12-25", "factory": "695fe8c", "task": "history", "passed": 5, "total": 5, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-25", "factory": "695fe8c", "task": "new-web", "passed": 7, "total": 7, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-25", "factory": "695fe8c", "task": "held back", "solved": 3, "total": 3}
+{"date": "2026-12-25", "factory": "234cf5b", "task": "docs-links", "passed": 44, "total": 44, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
