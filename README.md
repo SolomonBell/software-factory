@@ -92,7 +92,9 @@ schedule](docs/schedule.md) explains how to switch it on.
 - **See when it works next:** `factory schedule` lists the next seven nights with
   their hours and task limits, and says if it is within working hours right now.
 - **See what it did:** `factory report` lists each task with its result, working
-  time, runs and reviews. Below that it shows how many tasks have a pull request,
+  time, runs and reviews. With `--days 7` it shows only tasks with work in the
+  last 7 days, with their full numbers.
+  Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:

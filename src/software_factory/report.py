@@ -1,7 +1,7 @@
 """Turns the run log into a table that people can read."""
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from software_factory import runlog
 from software_factory.runlog import Entry
@@ -73,3 +73,14 @@ def _working_time(entries: list[Entry]) -> timedelta:
     for entry in entries:
         times[entry.run].append(entry.at)
     return sum((max(t) - min(t) for t in times.values()), timedelta())
+
+
+def recent_text(entries: list[Entry], days: int, now: datetime) -> str:
+    """Like text, but only for tasks with an entry in the last days."""
+    # Dividing works for any number of days; timedelta(days=days) can overflow.
+    day = timedelta(days=1)
+    recent = {e.task for e in entries if e.task and (now - e.at) / day <= days}
+    if not recent:
+        period = "day" if days == 1 else f"{days} days"
+        return f"Nothing was worked on in the last {period}."
+    return text([e for e in entries if e.task in recent])
