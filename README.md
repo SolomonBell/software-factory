@@ -92,6 +92,9 @@ factory check path/to/project
 factory protects src/app.js path/to/project
 ```
 
+`factory check` also shows the settings it found, so you can see whether it
+understood your file.
+
 ## Keeping secrets out
 
 Run this before every push. It checks each new commit for passwords and keys,
