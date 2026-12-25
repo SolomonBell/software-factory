@@ -1,11 +1,11 @@
-"""Starts a small Python project that already installs and passes its test."""
+"""Starts a small Python project or web page that already passes its test."""
 
 import keyword
 import re
 import sys
 from pathlib import Path
 
-from software_factory import init, settings
+from software_factory import init, settings, web
 
 SETUP = 'pip install -e ".[dev]"'
 TEST = "pytest"
@@ -136,25 +136,28 @@ __pycache__/
 """
 
 
-def create(name: str, parent: Path = Path(".")) -> Path:
+def create(name: str, parent: Path = Path("."), kind: str = "python") -> Path:
     """Write the project into a new or empty folder, and return that folder."""
-    package = _package(name)
+    _check_name(name)
+    if kind == "web":
+        files, test, setup = web.files(name), web.TEST, None
+    else:
+        files, test, setup = _files(name, _package(name)), TEST, SETUP
     root = parent / name
     try:
         _check_folder(root)
-        for path, text in _files(name, package).items():
+        for path, text in files.items():
             _write(root / path, text)
     except OSError as error:
         problem = f"can't create the project in {root}: {error.strerror}"
         raise settings.SettingsError([problem]) from None
-    init.create(root, TEST, name, setup=SETUP)
+    init.create(root, test, name, setup=setup)
     return root
 
 
-def _package(name: str) -> str:
-    """The name to import the project by, if Python and its tools allow it."""
+def _check_name(name: str) -> None:
+    """Refuse a name that isn't safe as a folder, whatever the kind of project."""
     problem = None
-    package = name.lower().replace("-", "_")
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*([-_][A-Za-z0-9]+)*", name):
         problem = (
             "start with a letter, and use only the letters a to z, digits, "
@@ -162,15 +165,26 @@ def _package(name: str) -> str:
         )
     elif len(name) > MAX_NAME:
         problem = f"use at most {MAX_NAME} characters"
-    elif keyword.iskeyword(package):
+    _refuse(name, problem)
+
+
+def _package(name: str) -> str:
+    """The name to import the project by, if Python and its tools allow it."""
+    problem = None
+    package = name.lower().replace("-", "_")
+    if keyword.iskeyword(package):
         problem = f"{package} is a reserved word in Python"
     elif package in sys.stdlib_module_names | NOT_IN_ALL:
         problem = f"{package} is already a module in Python"
     elif package in TAKEN:
         problem = f"{package} would clash with the project's tests or tools"
+    _refuse(name, problem)
+    return package
+
+
+def _refuse(name: str, problem: str | None) -> None:
     if problem:
         raise settings.SettingsError([f"can't use the name {name!r}: {problem}"])
-    return package
 
 
 def _check_folder(root: Path) -> None:
