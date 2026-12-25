@@ -37,7 +37,7 @@ explains the design.
 | 7. Improve itself | Self-improvement loop, model routing | In progress |
 | **Bigger and wider** | | |
 | 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
-| 9. Many projects | One queue that balances work across repos | Not started |
+| 9. Many projects | One queue that balances work across repos | In progress |
 | 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
 | 11. One-command setup | Anyone can install the factory in their own repo | In progress |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
@@ -73,6 +73,36 @@ on the `claude/factory-pictures` branch.
 After two rounds of review without approval, the task goes back to you with the
 `needs-owner` label.
 
+### Tasks that could run at the same time
+
+`factory together` shows which waiting tasks change different files, so that they
+could be built at the same time. Give it each task's number and the files its plan
+changes. A file can be a pattern: `*` stays within one folder, and `docs/**` is
+everything in `docs`.
+
+```sh
+factory together <<'END'
+[
+  {"number": 12, "files": ["src/app.py", "docs/**"]},
+  {"number": 14, "files": ["src/clock.py"]},
+  {"number": 15, "files": ["docs/start.md"]},
+  {"number": 16, "files": []}
+]
+END
+```
+
+It prints the largest group without a clash, and why each other task has to wait:
+
+```text
+Together: 12, 14
+Waiting:
+  15: clashes with 12 on docs/start.md (12 lists docs/**)
+  16: lists no files, so it can't be grouped
+```
+
+It takes up to 30 tasks. It only prints: it starts nothing, and the queue doesn't
+use it yet.
+
 ## Building an idea
 
 An issue with the `idea` label can be a whole small app. The factory writes a plan
@@ -92,9 +122,17 @@ schedule](docs/schedule.md) explains how to switch it on.
 - **See when it works next:** `factory schedule` lists the next seven nights with
   their hours and task limits, and says if it is within working hours right now.
 - **See what it did:** `factory report` lists each task with its result, working
-  time, runs and reviews. Below that it shows how many tasks have a pull request,
+  time, runs and reviews. With `--days 7` it shows only tasks with work in the
+  last 7 days, with their full numbers.
+  Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
+- **See it as a web page:** `factory dashboard --out page.html` writes the same
+  numbers to one HTML file, with a chart of finished tasks per day, a table of all
+  tasks and the share of tasks that were approved at the first review. The log
+  doesn't store the reviewer's verdict, so that share is worked out from the order
+  of the steps. The page works without internet, on a phone and in dark mode. An
+  existing file is replaced.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
   ready for your yes, waiting for an answer or unfinished. A pull request that
   undoes a broken change comes first. It also lists factory
@@ -129,6 +167,9 @@ it can't find a change to undo, it opens a pause issue that says what is wrong.
 
 If you don't want a task any more, close its issue as well as its pull request.
 Otherwise a later run may build it again.
+
+You can [list the projects](docs/projects.md) the factory is to work on, though
+the queue does not use the list yet.
 
 ## Starting a new project
 
@@ -203,6 +244,18 @@ factory protects src/app.js path/to/project
 `factory check` also shows the settings it found, so you can see whether it
 understood your file.
 
+Before the first night run, check the rest of the setup:
+
+```sh
+factory doctor path/to/project
+```
+
+It prints one line per check: the folder is a git repo with a remote called
+origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
+for commits, the programs in the test command can be found, and `schedule.toml`,
+if there is one, is valid. A line that starts with `error:` says how to fix the
+problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
+
 ## Keeping secrets out
 
 Run this before every push. It checks each new commit for passwords and keys,
@@ -216,11 +269,46 @@ It recognizes common formats, not every possible secret. If it finds one, remove
 it from the commit, not just from the file. If the commit was already pushed,
 replace the key too.
 
+## Checking the docs
+
+This lists links to files and headings that don't exist, and `factory` commands that
+the installed version doesn't have. It reads every Markdown file that git tracks, and
+changes nothing:
+
+```sh
+factory docs
+```
+
+Add a path to check another project. Links to websites are not checked.
+
 ## Measuring the factory
 
 The benchmark lets the agents redo ten tasks that the factory finished before, and
 scores the results with hidden checks. It shows if a change to the factory's
 instructions helps. No full run has been done yet. [How it works](docs/benchmark.md).
+
+## Checking for newer packages
+
+See which packages of a Python project are behind. Leave out the path to use the
+current folder:
+
+```sh
+factory outdated path/to/project
+```
+
+It reads the packages in `pyproject.toml`, including the optional groups. For each
+one it prints the version range in the file, the newest release on PyPI and if the
+range already allows it:
+
+```text
+pytest (dev): >=9,<10, newest 9.2.0, allowed
+ruff (dev): >=0.16,<0.17, newest 0.17.8, not allowed
+```
+
+Test versions and withdrawn releases don't count. A package that can't be checked
+gets an error line, and the others are still shown. The command changes and
+installs nothing. It sends only the names of the packages to
+[PyPI](https://pypi.org), which is free and needs no account.
 
 ## Development
 

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from software_factory import runlog
+from software_factory import cli, runlog
 from software_factory.cli import main
 from software_factory.report import table, text
 from software_factory.runlog import Entry
@@ -70,3 +70,72 @@ def test_the_command_prints_the_totals(monkeypatch, capsys):
     monkeypatch.setattr(runlog, "read", lambda _: MIXED)
     assert main(["report"]) == 0
     assert capsys.readouterr().out == f"{table(MIXED)}\n\n{COUNTS}\n{AVERAGE}\n"
+
+
+DAY = timedelta(days=1)
+# Task 6 was finished long ago. Task 7 ran 10 days ago and again yesterday.
+OLD = work(6, 30, "pull-request", begin=-30 * 24 * 60)
+AGAIN = [
+    *work(7, 20, "review", begin=-10 * 24 * 60),
+    *work(7, 40, "pull-request", run="b", begin=-24 * 60),
+]
+
+
+def report(monkeypatch, capsys, entries, *options, now=NOW):
+    """What factory report prints for a log, at a fixed time."""
+    monkeypatch.setattr(runlog, "read", lambda _: entries)
+    monkeypatch.setattr(cli, "_now", lambda: now)
+    assert main(["report", *options]) == 0
+    return capsys.readouterr().out
+
+
+def test_days_shows_recent_tasks_with_their_full_numbers(monkeypatch, capsys):
+    expected = """\
+| Task | Result | Working time | Runs | Reviews |
+| --- | --- | --- | --- | --- |
+| #7 | pull-request | 60 min | 2 | 1 |
+
+Pull request: 1, back to the owner: 0, unfinished: 0
+Average working time with a pull request: 60 min
+"""
+    assert report(monkeypatch, capsys, OLD + AGAIN, "--days", "7") == expected
+
+
+@pytest.mark.parametrize(
+    "age, shown", [(7 * DAY, True), (7 * DAY + timedelta(minutes=1), False)]
+)
+def test_an_entry_counts_up_to_exactly_that_old(monkeypatch, capsys, age, shown):
+    entries = [Entry(NOW - age, "a", "start", 8)]
+    out = report(monkeypatch, capsys, entries, "--days", "7")
+    assert ("| #8 |" in out) == shown
+
+
+def test_without_days_old_tasks_still_show(monkeypatch, capsys):
+    out = report(monkeypatch, capsys, OLD + AGAIN, now=NOW + 1000 * DAY)
+    assert out == text(OLD + AGAIN) + "\n"
+    assert "| #6 |" in out
+
+
+@pytest.mark.parametrize("entries", [OLD, [], [Entry(NOW, "a", "stop")]])
+@pytest.mark.parametrize(
+    "days, period", [("7", "in the last 7 days"), ("1", "in the last day")]
+)
+def test_no_recent_work_is_said_in_one_line(monkeypatch, capsys, entries, days, period):
+    out = report(monkeypatch, capsys, entries, "--days", days)
+    assert out == f"Nothing was worked on {period}.\n"
+
+
+def test_a_huge_number_of_days_shows_everything(monkeypatch, capsys):
+    out = report(monkeypatch, capsys, OLD + AGAIN, "--days", "9999999999999")
+    assert out == text(OLD + AGAIN) + "\n"
+
+
+@pytest.mark.parametrize("days", ["0", "-1", "seven", "7.5", ""])
+def test_days_must_be_a_whole_number_of_1_or_more(monkeypatch, capsys, days):
+    monkeypatch.setattr(runlog, "read", lambda _: pytest.fail("the log was read"))
+    with pytest.raises(SystemExit) as stopped:
+        main(["report", "--days", days])
+    assert stopped.value.code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert f"--days: must be a whole number, 1 or more, not '{days}'" in err
