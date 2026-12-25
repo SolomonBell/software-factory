@@ -73,6 +73,36 @@ on the `claude/factory-pictures` branch.
 After two rounds of review without approval, the task goes back to you with the
 `needs-owner` label.
 
+### Tasks that could run at the same time
+
+`factory together` shows which waiting tasks change different files, so that they
+could be built at the same time. Give it each task's number and the files its plan
+changes. A file can be a pattern: `*` stays within one folder, and `docs/**` is
+everything in `docs`.
+
+```sh
+factory together <<'END'
+[
+  {"number": 12, "files": ["src/app.py", "docs/**"]},
+  {"number": 14, "files": ["src/clock.py"]},
+  {"number": 15, "files": ["docs/start.md"]},
+  {"number": 16, "files": []}
+]
+END
+```
+
+It prints the largest group without a clash, and why each other task has to wait:
+
+```text
+Together: 12, 14
+Waiting:
+  15: clashes with 12 on docs/start.md (12 lists docs/**)
+  16: lists no files, so it can't be grouped
+```
+
+It takes up to 30 tasks. It only prints: it starts nothing, and the queue doesn't
+use it yet.
+
 ## Building an idea
 
 An issue with the `idea` label can be a whole small app. The factory writes a plan
