@@ -33,10 +33,11 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    and stop.
 
    If `results.jsonl` on main has a finished run from the last seven days, use it as the
-   first round of OLD. That is only fair if `.claude/`, `benchmark/` apart from
+   first round of OLD. That is only fair if `.claude/agents/`, `benchmark/` apart from
    `results.jsonl`, and `src/software_factory/benchmark.py` are the same on main as in the
    commit that the run names, and its pull request says that it used the same models as
-   you will. If that round solved 9 or 10 of the 10 tasks, a change could hardly turn out
+   you will. Then follow `/run-task` and `/run-benchmark` as they are in that commit for
+   all other rounds too, because newer ones may work in another way. If that round solved 9 or 10 of the 10 tasks, a change could hardly turn out
    clearly better, so testing one isn't worth the usage. Say so and stop.
 2. **Study.** Look for one thing that went wrong in at least two tasks. Use
    `factory report` and `factory history N`, the plans and `needs-owner` comments on
