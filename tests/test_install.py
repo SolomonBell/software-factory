@@ -1,3 +1,6 @@
+import hashlib
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -17,6 +20,10 @@ REPO = Path(__file__).parents[1]
 CHECKS = REPO / "src" / "software_factory" / "checks.yml"
 FORM = ".github/ISSUE_TEMPLATE/task.yml"
 WORKFLOW = ".github/workflows/factory.yml"
+LIST = ".claude/factory-files.json"
+BUILDER = ".claude/agents/builder.md"
+REVIEWER = ".claude/agents/reviewer.md"
+EXTRA = ".claude/skills/extra/SKILL.md"
 
 
 def originals():
@@ -51,6 +58,38 @@ def start(root, *options):
     return main(["install", str(root), "--test", "npm test", *options])
 
 
+def update(root):
+    return main(["install", str(root), "--update"])
+
+
+def newer(monkeypatch, changes=None, without=()):
+    """Pretend that the factory has other files than it really has."""
+    changed = {**originals(), **(changes or {})}
+    changed = {name: changed[name] for name in sorted(changed) if name not in without}
+    monkeypatch.setattr(install, "_originals", lambda: changed)
+
+
+def checksums(contents):
+    return {name: hashlib.sha256(text).hexdigest() for name, text in contents.items()}
+
+
+def listed(root):
+    return json.loads((root / LIST).read_text(encoding="utf-8"))["files"]
+
+
+def times(root):
+    return {path: path.stat().st_mtime_ns for path in root.rglob("*")}
+
+
+def block(out, title):
+    """The paths that the output lists under a title, or None without that title."""
+    for part in out.split("\n\n"):
+        first, *paths = part.splitlines()
+        if first.startswith(title):
+            return [path.strip() for path in paths]
+    return None
+
+
 def test_copies_every_file_and_writes_the_settings(repo, tmp_path_factory, capsys):
     other = tmp_path_factory.mktemp("other")
     main(["init", str(other), "--test", "npm test", "--name", "shop"])
@@ -58,6 +97,7 @@ def test_copies_every_file_and_writes_the_settings(repo, tmp_path_factory, capsy
     assert start(repo, "--name", "shop") == 0
     settings = (other / "factory.toml").read_bytes()
     expected = originals() | {"factory.toml": settings}
+    expected[LIST] = (repo / LIST).read_bytes()
     assert files(repo) == expected | {"README.md": b"hello\n"}
     out = capsys.readouterr().out
     assert out.startswith(f"Wrote {len(expected)} files in {repo}:\n")
@@ -88,10 +128,14 @@ def test_works_after_pip_install(repo, tmp_path_factory):
     assert installed.pop("README.md") == b"hello\n"
     assert load(repo).test == "npm test"
     del installed["factory.toml"]
+    assert LIST in installed
+    del installed[LIST]
     assert installed == originals()
     assert "settings are valid" in run("factory check", repo, factory)
     again = run('factory install . --test "npm test"', repo, factory)
     assert "nothing was changed" in again
+    updated = run("factory install . --update", repo, factory)
+    assert "already up to date" in updated
 
 
 def test_all_files_with_other_content_are_listed_and_nothing_changes(repo, capsys):
@@ -211,13 +255,17 @@ def test_ends_with_what_is_left_to_do(repo, capsys):
             assert any(word in step for step in steps), word
 
 
-def test_never_commits_or_stages(repo):
+def test_never_commits_or_stages(repo, monkeypatch):
     def state():
         head = (repo / ".git" / "logs" / "HEAD").read_bytes()
         return head, (repo / ".git" / "index").read_bytes()
 
     before = state()
     assert start(repo) == 0
+    assert state() == before
+    newer(monkeypatch, {BUILDER: b"new\n", EXTRA: b"extra\n"})
+    assert update(repo) == 0
+    assert (repo / BUILDER).read_bytes() == b"new\n"
     assert state() == before
 
 
@@ -227,6 +275,9 @@ def test_never_runs_another_program(repo, monkeypatch):
 
     monkeypatch.setattr(subprocess, "Popen", refuse)
     assert start(repo) == 0
+    newer(monkeypatch, {BUILDER: b"new\n", EXTRA: b"extra\n"})
+    assert update(repo) == 0
+    assert (repo / BUILDER).read_bytes() == b"new\n"
 
 
 def test_a_folder_without_git_is_refused(tmp_path, capsys):
@@ -246,6 +297,273 @@ def test_an_empty_test_command_writes_nothing(repo, capsys):
     assert main(["install", str(repo), "--test", " "]) == 1
     assert tree(repo) == before
     assert "commands.test is required" in capsys.readouterr().err
+
+
+def test_the_install_writes_a_list_with_checksums(repo, capsys):
+    assert start(repo) == 0
+    written = files(repo)
+    del written["README.md"]
+    text = written.pop(LIST)
+    assert listed(repo) == checksums(written)
+    capsys.readouterr()
+    (repo / LIST).unlink()
+    assert start(repo) == 0
+    assert (repo / LIST).read_bytes() == text
+    assert f"Wrote 1 file in {repo}:\n  {LIST}\n" in capsys.readouterr().out
+
+
+def test_an_install_keeps_older_entries_of_the_list(repo, monkeypatch):
+    newer(monkeypatch, {EXTRA: b"extra\n"})
+    assert start(repo) == 0
+    newer(monkeypatch, {".claude/agents/new.md": b"new\n"})
+    assert start(repo) == 0
+    assert EXTRA in listed(repo)
+    assert ".claude/agents/new.md" in listed(repo)
+
+
+def test_update_replaces_untouched_files_and_adds_new_ones(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    (repo / BUILDER).write_bytes((repo / BUILDER).read_bytes().replace(b"\n", b"\r\n"))
+    (repo / REVIEWER).chmod(0o755)
+    before = files(repo)
+    changes = {BUILDER: b"new\n", REVIEWER: b"new too\n", EXTRA: b"extra\n"}
+    newer(monkeypatch, changes)
+    capsys.readouterr()
+    assert update(repo) == 0
+    after = files(repo)
+    assert listed(repo) == json.loads(before[LIST])["files"] | checksums(changes)
+    assert after == before | changes | {LIST: after[LIST]}
+    assert (repo / REVIEWER).stat().st_mode & 0o777 == 0o755
+    out = capsys.readouterr().out
+    assert sorted(block(out, "Replaced")) == sorted([BUILDER, REVIEWER, LIST])
+    assert block(out, "Added") == [EXTRA]
+    assert block(out, "Left as they are") is None
+    assert "commit them and push them to main" in out
+    assert "What you still have to do" not in out
+
+    unchanged = times(repo)
+    assert update(repo) == 0
+    assert times(repo) == unchanged
+    assert "is already up to date, so nothing was changed" in capsys.readouterr().out
+
+    newer(monkeypatch, changes | {BUILDER: b"newest\n"})
+    assert update(repo) == 0
+    assert (repo / BUILDER).read_bytes() == b"newest\n"
+
+
+def test_update_never_overwrites_what_the_owner_changed(
+    repo, tmp_path_factory, capsys, monkeypatch
+):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside")
+    (repo / BUILDER).write_text("mine\n")
+    (repo / EXTRA).parent.mkdir()
+    (repo / EXTRA).write_text("also mine\n")
+    (outside / "reviewer.md").write_bytes((repo / REVIEWER).read_bytes())
+    (repo / REVIEWER).unlink()
+    (repo / REVIEWER).symlink_to(outside / "reviewer.md")
+    shutil.move(repo / ".github", outside / "github")
+    (repo / ".github").symlink_to(outside / "github")
+    planner = ".claude/agents/planner.md"
+    (repo / planner).unlink()
+    before, before_outside = files(repo), files(outside)
+    changed = (BUILDER, REVIEWER, FORM, WORKFLOW, EXTRA, planner)
+    newer(monkeypatch, dict.fromkeys(changed, b"new\n"))
+    for _ in range(2):
+        capsys.readouterr()
+        assert update(repo) == 0
+        assert files(repo) == before
+        assert files(outside) == before_outside
+        assert (repo / REVIEWER).is_symlink()
+        assert (repo / ".github").is_symlink()
+        assert not (repo / planner).exists()
+        out = capsys.readouterr().out
+        kept = [BUILDER, REVIEWER, FORM, WORKFLOW, EXTRA]
+        assert sorted(block(out, "Left as they are")) == sorted(kept)
+        assert block(out, "Not brought back") == [planner]
+        assert out.startswith("Apart from the files below, ")
+
+
+def test_update_lists_a_folder_in_place_of_a_file(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    (repo / BUILDER).unlink()
+    (repo / BUILDER).mkdir()
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    capsys.readouterr()
+    assert update(repo) == 0
+    assert (repo / BUILDER).is_dir()
+    assert block(capsys.readouterr().out, "Left as they are") == [BUILDER]
+
+
+@pytest.mark.parametrize("content", ["mine = 1\n", "not [ valid", None])
+def test_update_never_changes_the_settings(repo, capsys, monkeypatch, content):
+    assert start(repo) == 0
+    path = repo / "factory.toml"
+    path.unlink()
+    if content is not None:
+        path.write_text(content)
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    capsys.readouterr()
+    assert update(repo) == 0
+    assert (repo / BUILDER).read_bytes() == b"new\n"
+    assert (path.read_text() if path.exists() else None) == content
+    assert "An update never changes factory.toml." in capsys.readouterr().out
+
+
+def test_update_lists_files_that_the_factory_no_longer_has(repo, capsys, monkeypatch):
+    newer(monkeypatch, {EXTRA: b"extra\n"})
+    assert start(repo) == 0
+    newer(monkeypatch, without=[BUILDER])
+    builder = (repo / BUILDER).read_bytes()
+    for _ in range(2):
+        capsys.readouterr()
+        assert update(repo) == 0
+        assert block(capsys.readouterr().out, "No longer") == [BUILDER, EXTRA]
+        assert (repo / BUILDER).read_bytes() == builder
+        assert (repo / EXTRA).read_bytes() == b"extra\n"
+    (repo / EXTRA).unlink()
+    assert update(repo) == 0
+    assert block(capsys.readouterr().out, "No longer") == [BUILDER]
+    assert EXTRA not in listed(repo)
+
+
+def test_update_without_the_list_is_refused(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    (repo / LIST).unlink()
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    before = tree(repo)
+    capsys.readouterr()
+    assert update(repo) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"there is no {LIST}" in error
+    assert "can't tell which files you changed" in error
+    assert "Nothing was changed" in error
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"{", b"\xff", b"[]", b"{}", b'{"files": []}', b'{"files": {"a": 1}}'],
+)
+def test_a_damaged_list_is_refused(repo, capsys, monkeypatch, content):
+    assert start(repo) == 0
+    (repo / LIST).write_bytes(content)
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    before = tree(repo)
+    capsys.readouterr()
+    assert update(repo) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"{LIST} is damaged. Restore it from git. Nothing was changed" in error
+
+
+def test_a_linked_list_is_refused(repo, tmp_path_factory, capsys, monkeypatch):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside") / "list.json"
+    shutil.move(repo / LIST, outside)
+    (repo / LIST).symlink_to(outside)
+    text = outside.read_bytes()
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    before = tree(repo)
+    for command in (update, start):
+        if command is start:
+            monkeypatch.undo()
+        assert command(repo) == 1
+        assert tree(repo) == before
+        assert outside.read_bytes() == text
+        assert f"{LIST} is not a normal file" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("error", [OSError(28, "No space left"), KeyboardInterrupt()])
+@pytest.mark.parametrize("stage", ["prepare", "create", "second swap", "list swap"])
+def test_a_failed_update_puts_everything_back(repo, capsys, monkeypatch, stage, error):
+    assert start(repo) == 0
+    (repo / BUILDER).chmod(0o755)
+    newer(monkeypatch, {BUILDER: b"new\n", REVIEWER: b"new\n", EXTRA: b"extra\n"})
+
+    def state():
+        modes = {path: path.stat().st_mode for path in repo.rglob("*")}
+        return tree(repo), modes
+
+    before = state()
+    failed = []
+
+    def fail_once(owner, name, matches):
+        real = getattr(owner, name)
+
+        def fake(*args, **kwargs):
+            if not failed and matches(*args):
+                failed.append(stage)
+                raise error
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(owner, name, fake)
+
+    if stage == "prepare":
+        fail_once(shutil, "copy2", lambda old, new: old == repo / REVIEWER)
+    elif stage == "create":
+        fail_once(Path, "open", lambda path, *_: path == repo / EXTRA)
+    else:
+        name = REVIEWER if stage == "second swap" else LIST
+        fail_once(os, "replace", lambda old, new: new == repo / name)
+    capsys.readouterr()
+    if isinstance(error, OSError):
+        assert update(repo) == 1
+        shown = capsys.readouterr().err
+        assert "No space left, so nothing was changed" in shown
+        name = {"create": EXTRA, "list swap": LIST}.get(stage, REVIEWER)
+        assert f"can't write {name}: " in shown
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            update(repo)
+    assert failed == [stage]
+    assert state() == before
+
+
+def test_a_file_that_cannot_be_put_back_is_saved(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    old = (repo / BUILDER).read_bytes()
+    newer(monkeypatch, {BUILDER: b"new\n", REVIEWER: b"new\n"})
+    real = os.replace
+    calls = []
+
+    def refuse(source, target):
+        calls.append(target)
+        if len(calls) > 1:
+            raise OSError(13, "Permission denied")
+        real(source, target)
+
+    monkeypatch.setattr(os, "replace", refuse)
+    capsys.readouterr()
+    assert update(repo) == 1
+    [folder] = repo.glob(".factory-update-*")
+    error = capsys.readouterr().err
+    saved = re.search(r"can't put back (.+), but the old file is saved as (.+)", error)
+    assert saved[1] == str(repo / BUILDER)
+    assert Path(saved[2]).parent == folder
+    assert Path(saved[2]).read_bytes() == old
+    assert "nothing was changed" not in error
+    # The second swap never happened, so that file is not lost.
+    assert error.count("can't put back") == 1
+
+
+@pytest.mark.parametrize("options", [[], ["--test", "npm test", "--update"]])
+def test_needs_either_a_test_command_or_update(repo, options):
+    before = tree(repo)
+    with pytest.raises(SystemExit) as stopped:
+        main(["install", str(repo), *options])
+    assert stopped.value.code == 2
+    assert tree(repo) == before
+
+
+def test_update_refuses_a_name(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    before = tree(repo)
+    capsys.readouterr()
+    assert main(["install", str(repo), "--update", "--name", "shop"]) == 1
+    assert tree(repo) == before
+    assert "--name can't be used with --update" in capsys.readouterr().err
 
 
 def workflow_script():
@@ -312,6 +630,16 @@ def test_docs_explain_the_command():
         assert f"`{label}`" in text
     for word in ("`FACTORY_TOKEN`", "`schedule.toml`", "usage credits", "/run-queue"):
         assert word in text
+
+
+def test_docs_explain_the_update():
+    text = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    section = text.split("## Update the files\n")[1].split("\n## ")[0]
+    assert "\nfactory install path/to/project --update\n" in section
+    assert "`.claude/factory-files.json`" in section
+    assert "`factory.toml` is never changed" in section
+    assert "**No run has been tested in another repo yet.**" in text
+    assert "There is no command yet" not in text
 
 
 def test_docs_explain_every_step_of_the_list():
