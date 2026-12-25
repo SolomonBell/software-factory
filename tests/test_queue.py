@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from test_schedule import at, parse
@@ -171,3 +171,13 @@ def test_a_replaced_run_must_stop():
             check_owner(entries, run, number)
     with pytest.raises(Stop):
         check_owner([], "new", 7)
+
+
+def test_around_the_clock_has_no_hours_or_limit_but_can_be_paused():
+    noon = at("2027-01-05 12:00")
+    hours = parse(tasks_per_night=0, nonstop_until=date(2027, 1, 5))
+    assert choose([issue()], now=noon, schedule=hours).task == 7
+    with pytest.raises(Stop, match="paused"):
+        choose([issue(), pause()], now=noon, schedule=hours)
+    with pytest.raises(Stop, match="outside working hours"):
+        choose([issue()], now=noon + timedelta(days=1), schedule=hours)
