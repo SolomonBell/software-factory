@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 import tomllib
 from importlib import metadata
 from pathlib import Path
@@ -92,6 +95,74 @@ def test_check_shows_a_blank_style_as_not_set(tmp_path, capsys):
     (tmp_path / "factory.toml").write_text(MINIMAL + '[rules]\nstyle = "  "\n')
     assert main(["check", str(tmp_path)]) == 0
     assert capsys.readouterr().out.endswith("\nStyle: not set\n")
+
+
+def test_check_does_not_call_a_priority_the_file_sets_the_default(tmp_path, capsys):
+    text = FULL.replace("priority = 2", "priority = 100")
+    (tmp_path / "factory.toml").write_text(text)
+    assert main(["check", str(tmp_path)]) == 0
+    assert "\nPriority: 100 (lower numbers go first)\n" in capsys.readouterr().out
+
+
+def test_check_keeps_a_path_with_line_breaks_on_one_line(tmp_path, capsys):
+    rules = r"""
+[rules]
+protected_paths = ["a\nStyle: fake", "b\r  c", "d\u2028e"]
+style = "real"
+"""
+    (tmp_path / "factory.toml").write_text(MINIMAL + rules)
+    assert main(["check", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.endswith(
+        "\nProtected paths:\n"
+        r"  a\nStyle: fake"
+        "\n"
+        r"  b\r  c"
+        "\n"
+        r"  d\u2028e"
+        "\nStyle: real\n"
+    )
+
+
+UNUSUAL = """
+[project]
+name = "caf\u00e9"
+[commands]
+test = "run \u2192"
+[rules]
+protected_paths = ["\u00e9/**"]
+style = "a \u2192 b"
+"""
+
+
+def test_check_escapes_characters_the_output_cannot_show(tmp_path):
+    (tmp_path / "factory.toml").write_text(UNUSUAL, encoding="utf-8")
+    code = "import sys; from software_factory.cli import main; sys.exit(main())"
+    result = subprocess.run(
+        [sys.executable, "-c", code, "check", str(tmp_path)],
+        env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        capture_output=True,
+        encoding="ascii",
+    )
+    assert (result.returncode, result.stderr) == (0, "")
+    assert result.stdout == (
+        r"caf\xe9: settings are valid"
+        "\nPriority: 100 (the default; lower numbers go first)\n"
+        "Setup command: not set\n"
+        r"Test command: run \u2192"
+        "\nProtected paths:\n"
+        r"  \xe9/**"
+        "\n"
+        r"Style: a \u2192 b"
+        "\n"
+    )
+
+
+def test_check_keeps_unusual_characters_the_output_can_show(tmp_path, capsys):
+    (tmp_path / "factory.toml").write_text(UNUSUAL, encoding="utf-8")
+    assert main(["check", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert output.startswith("caf\u00e9: settings are valid\n")
+    assert output.endswith("\n  \u00e9/**\nStyle: a \u2192 b\n")
 
 
 def test_check_prints_only_errors_for_an_invalid_file(tmp_path, capsys):
