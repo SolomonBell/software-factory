@@ -178,3 +178,8 @@ def test_a_project_inside_a_bigger_repo(repo):
     commit(repo, "inner/benchmark/tasks.toml", TASKS + NEW)
     found = load_from(repo / "inner", *whole(old))
     assert found == Scores((Run(date(2027, 1, 5), 2, 2, old_tasks=True),))
+
+
+def test_another_number_of_held_back_tasks_is_another_list(load):
+    (run,) = load(ALPHA, line("held back", 1, total=3)).finished
+    assert run == Run(date(2027, 1, 5), 2, 4, old_tasks=True)

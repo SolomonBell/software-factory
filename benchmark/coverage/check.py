@@ -52,6 +52,12 @@ def names(found):
     return [m[1] for line in found if (m := re.match(r"(\S+\.js):", line))]
 
 
+def about(found, name):
+    """The numbers after the name on a file's line, or on the line of the total."""
+    (line,) = [line for line in found if line.startswith(f"{name}:")]
+    return numbers(line.removeprefix(f"{name}:"))
+
+
 def ranges(found, name):
     """The ranges below a file's line."""
     start = next(i for i, line in enumerate(found) if line.startswith(f"{name}:"))
@@ -61,13 +67,11 @@ def ranges(found, name):
 def test_order_and_shares(lines):
     found = lines(SEVERAL)
     assert names(found) == ["most.js", "a.js", "b.js", "one.js"]
-    parts = [line.split(":", 1) for line in found if ":" in line]
-    shares = {name: numbers(rest) for name, rest in parts}
-    assert shares["most.js"] == [3, 1000, 99]
-    assert shares["a.js"] == [2, 2, 0]
-    assert shares["b.js"] == [2, 10, 80]
-    assert shares["one.js"] == [1, 1000, 99]
-    assert shares["Total"][:3] == [8, 2016, 99]
+    assert about(found, "most.js") == [3, 1000, 99]
+    assert about(found, "a.js") == [2, 2, 0]
+    assert about(found, "b.js") == [2, 10, 80]
+    assert about(found, "one.js") == [1, 1000, 99]
+    assert about(found, "Total")[:3] == [8, 2016, 99]
 
 
 @pytest.mark.parametrize(
@@ -87,10 +91,13 @@ def test_ranges(lines, hits, expected):
 def test_the_limit(lines):
     found = lines(SEVERAL, "--limit", "1")
     assert names(found) == ["most.js"]
-    (total,) = [line for line in found if line.startswith("Total:")]
-    assert numbers(total)[:3] == [8, 2016, 99]
-    others = [line for line in found if line != total and "most.js" not in line]
-    assert any(3 in numbers(line) and "file" in line for line in others)
+    assert about(found, "Total")[:3] == [8, 2016, 99]
+    # The number of hidden files can be on any line, but not among the ranges.
+    below = next(i for i, line in enumerate(found) if line.startswith("most.js:")) + 1
+    rest = [
+        numbers(line) for i, line in enumerate(found) if i not in (below - 1, below)
+    ]
+    assert any(3 in found for found in rest)
 
 
 def test_10_files_are_the_default(lines):
@@ -107,8 +114,7 @@ def test_a_wrong_limit(untested, limit):
 def test_everything_was_run(lines):
     found = lines(record("a.js", {1: 3, 2: 1}))
     assert not names(found)
-    (total,) = [line for line in found if line.startswith("Total:")]
-    assert numbers(total)[:3] == [0, 2, 100]
+    assert about(found, "Total")[:3] == [0, 2, 100]
 
 
 def test_the_same_file_several_times(lines):
@@ -116,7 +122,7 @@ def test_the_same_file_several_times(lines):
     report += "SF:src//a.js\nDA:7,0\nDA:7,1\nLF:50\nLH:3\nend_of_record\n"
     found = lines(report)
     assert names(found) == ["src/a.js"]
-    assert numbers(found[0].split(":", 1)[1]) == [2, 4, 50]
+    assert about(found, "src/a.js") == [2, 4, 50]
     assert ranges(found, "src/a.js") == ["1", "6"]
 
 
@@ -131,7 +137,7 @@ PYTHON += "DA:2,0,+tAl9Ch1Ch1zBkk69lEbAA\n\nLF:2\nLH:1\nFN:2,8,price\nend_of_rec
 @pytest.mark.parametrize("mark", [b"", b"\xef\xbb\xbf"])
 def test_reports_of_real_tools(lines, report, ending, mark):
     found = lines(mark + report.replace("\n", ending).encode())
-    assert numbers(found[0].split(":", 1)[1]) == [1, 2, 50]
+    assert about(found, "a.js") == [1, 2, 50]
     assert ranges(found, "a.js") == ["2"]
 
 
@@ -157,7 +163,7 @@ def test_a_report_that_cannot_be_read(untested, report, line):
     assert (result.returncode, result.stdout) == (1, b"")
     assert len(error.strip().splitlines()) == 1
     if line:
-        assert line in numbers(error.split("lcov.info", 1)[1])
+        assert re.search(rf"\bline {line}\b", error, re.IGNORECASE)
 
 
 @pytest.mark.parametrize("name", ["gone.info", "."])

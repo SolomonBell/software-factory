@@ -11,6 +11,7 @@
 - A file that the owner changed is never overwritten. The command lists those files and leaves them as they are. The same goes for a file of the owner that has the name of a new one, and for a file that is now a link to somewhere else
 - A file that the owner deleted is listed and not brought back
 - Files that the factory no longer has are listed, not deleted
+- It also lists the files that it replaced or added. In all of these cases it exits with 0
 - `factory.toml` is never changed by an update, even if it isn't valid any more
 - An update when everything is up to date changes no file and says so
 - Without the list of written files, or with a damaged one, it refuses with exit code 1, explains why and changes nothing

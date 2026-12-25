@@ -46,9 +46,10 @@ be worth nothing.
    - Delete SOLUTIONS before the first agent starts, so that no agent can come across
      the solution. Make it again, in the same way, only when no agent is working.
    - Make a virtual environment for that folder alone and run its `setup` command
-     in it. Every agent must use that environment. Make a second one in the same way
-     before the builder starts, for the `factory` commands that you run yourself as
-     `/run-task` says. The work can't change that one.
+     in it. Every agent must use that environment.
+   - Before the builder starts, make a second environment for the `factory` commands
+     that you run yourself as `/run-task` says. Run `pip install FOLDER` in it, without
+     `-e`, so that the work can't change the checks that judge it.
    - Give the task's `task.md` to the `planner`, then the `builder`, then the
      `reviewer`, with the steps, checks and limits of `/run-task`. Use the branch
      `claude/factory-N` in FOLDER, with the issue number from

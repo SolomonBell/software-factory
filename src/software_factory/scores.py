@@ -48,12 +48,14 @@ def load(root: Path) -> Scores:
     if not results:
         # Projects without a benchmark have no list of tasks.
         return Scores()
-    today = _names(tasks(root).values())
+    known = tasks(root).values()
+    today = _names(known)
+    held_back = sum(task.held_back for task in known)
     runs = _runs(root, results, today)
     left_out = [run for run in runs if not run.is_finished(today)]
     unclear = sum(run.expected is None for run in left_out)
     return Scores(
-        tuple(_total(run, today) for run in runs if run.is_finished(today)),
+        tuple(_total(run, today, held_back) for run in runs if run.is_finished(today)),
         len(left_out) - unclear,
         unclear,
     )
@@ -163,9 +165,13 @@ def _names(found: Iterable[Task]) -> set[str]:
     return {HELD_BACK if task.held_back else task.name for task in found}
 
 
-def _total(run: _Group, today: set[str]) -> Run:
+def _total(run: _Group, today: set[str], held_back: int) -> Run:
     results = list(run.results.values())
     solved = sum(result["solved"] for result in results)
     total = sum(result["total"] for result in results)
-    old_tasks = run.expected not in (None, today)
+    # All held-back tasks have one name, so also compare how many there were.
+    held = run.results.get(HELD_BACK)
+    old_tasks = run.expected not in (None, today) or (
+        held is not None and held["total"] != held_back
+    )
     return Run(results[-1]["date"], solved, total, old_tasks)

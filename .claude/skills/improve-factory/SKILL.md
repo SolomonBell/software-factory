@@ -29,8 +29,8 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    is finished if its last commit message starts with `Finished`. If one is not, go on
    with it: OLD is the commit on main it started from, and NEW is its first commit
    after that. If all are finished and the newest is from the last seven days, or
-   `results.jsonl` on main has lines for two versions from the last seven days, say so
-   and stop.
+   `results.jsonl` on main has lines for two versions from the last seven days that did
+   the same tasks as `benchmark/tasks.toml` has now, say so and stop.
 
    Only when you start a new branch: if `results.jsonl` on main has a finished run from
    the last seven days, use it as the first round of OLD. That is only fair if
@@ -53,8 +53,9 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    instead of the newest main. Put the pattern and the tasks that show it in the commit
    message. This first commit is NEW, and the commit it started from is OLD. Check it
    with `--rules`, then push the branch.
-4. **Test both versions.** Do the tasks and score them as in steps 2 and 3 of
-   `/run-benchmark`. Its other steps, its weekly limit and its branch don't apply here.
+4. **Test both versions.** Prepare everything, do the tasks and score them as in steps 1
+   to 3 of `/run-benchmark`, also deleting the finished code while the agents work. Its
+   branch, its pull request and its weekly limit don't apply here.
    - Make a git worktree for OLD and one for NEW in the SOLUTIONS folder, and use
      `factory benchmark --root WORKTREE` for each. That way a result says which version
      it is for. Copy the `.claude` folder of both before you delete SOLUTIONS. Its clone
