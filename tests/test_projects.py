@@ -181,7 +181,7 @@ def test_the_docs_show_an_example_and_its_order():
     found = projects.parse(tomllib.loads(example))
     assert any(project.paused for project in found)
     assert output == projects.text(found) + "\n"
-    assert "queue does not use the list yet" in " ".join(page.split())
+    assert "hasn't been used on a second project yet" in " ".join(page.split())
 
 
 def test_the_readme_links_to_the_page():
@@ -396,9 +396,21 @@ def test_the_list_of_a_folder_called_next(tmp_path, capsys, monkeypatch, args):
 def test_the_docs_show_how_to_choose(tmp_path, capsys, monkeypatch):
     page = (ROOT / "docs" / "projects.md").read_text(encoding="utf-8")
     write(tmp_path, re.search(r"```toml\n(.*?)```", page, re.DOTALL)[1])
-    section = page.split("## Choose the next project")[1]
+    section = page.split("## Try the choice by hand")[1]
     given = re.search(r"<<'END'\n(.*?)END\n", section, re.DOTALL)[1]
     output = re.search(r"```text\n(.*?)```", section, re.DOTALL)[1]
     assert choose(monkeypatch, tmp_path, given) == 0
     assert capsys.readouterr().out == output
-    assert "the queue doesn't use it yet" in " ".join(section.split())
+    assert "A run doesn't need it" in " ".join(section.split())
+
+
+def test_one_project_can_be_the_home(tmp_path):
+    write(tmp_path, entry('"a/one"', extra="home = true") + entry('"b/two"'))
+    home, other = projects.load(tmp_path)
+    assert (home.home, other.home) == (True, False)
+    assert projects.text([home, other]) == "a/one, priority 1, home\nb/two, priority 1"
+    assert projects.log_name(tmp_path, "A/One") is None
+    assert projects.log_name(tmp_path, "b/two") == "b/two"
+    two = entry('"a/one"', extra="home = true") + entry('"b/two"', extra="home = true")
+    assert problems(two) == ["only one project can have home = true"]
+    assert "home must be true" in problems(entry(extra="home = 1"))[0]

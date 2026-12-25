@@ -26,7 +26,9 @@ If you are also given a run name, record your progress. Run `factory record RUN 
 STEP` just before steps 3, 4, 5 and 7, with the step names `plan`, `build`,
 `check` and `review`. Record them again when you repeat a step. Also record
 `publish` right before every push, comment, label or pull request, even if you
-just recorded another step.
+just recorded another step. If you are also given a project name, add
+`--project OWNER/REPO` to every `factory record`, and run it in the folder of the
+factory, not in the project's.
 
 If it fails because you are not working on the task any more, another run has
 taken over. Stop at once and change nothing else, on GitHub or in the log. If it

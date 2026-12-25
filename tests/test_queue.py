@@ -1,11 +1,14 @@
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from test_schedule import at, parse
 from test_task import issue
 
-from software_factory.queue import Pick, Stop, check_owner, pick
+from software_factory.projects import Project
+from software_factory.queue import Pick, Stop, check_owner, pick, pick_project
 from software_factory.runlog import Entry
+from software_factory.settings import SettingsError
 
 NOW = at("2027-01-05 02:00")  # A Tuesday night, far from the weekly reset.
 
@@ -250,3 +253,156 @@ def test_a_run_can_record_steps_of_both_tasks():
     for number in (4, 7):
         with pytest.raises(Stop):
             check_owner(taken_over, "new", number)
+
+
+HOME = Project("me/factory", 1, home=True)
+GAME = Project("me/Game", 1)
+SITE = Project("me/site", 2)
+
+
+def work(hours, run, event, task=7, project="me/game"):
+    return Entry(NOW - timedelta(hours=hours), run, event, task, project)
+
+
+def anywhere(lists, entries=(), listed=(HOME, GAME, SITE), schedule=None, run="new"):
+    lists = {"me/factory": [], "me/game": [], "me/site": []} | lists
+    ignore = schedule is None
+    found, picked = pick_project(
+        lists, list(listed), list(entries), run, NOW, schedule, ignore
+    )
+    return found.name, picked.task
+
+
+def test_the_first_project_with_a_task_is_chosen():
+    assert anywhere({"me/site": [issue()]}) == ("me/site", 7)
+    lists = {"me/site": [issue()], "me/game": [issue(number=9)]}
+    assert anywhere(lists) == ("me/Game", 9)
+
+
+def test_projects_with_the_same_priority_take_turns():
+    lists = {"me/factory": [issue(number=8)], "me/game": [issue(number=9)]}
+    done = [work(5, "a", "start"), work(4, "a", "pull-request")]
+    assert anywhere(lists, done) == ("me/factory", 8)
+    later = [ago(3, "a", "start", 3), ago(2, "a", "pull-request", 3)]
+    assert anywhere(lists, done + later) == ("me/Game", 9)
+
+
+def test_unfinished_work_goes_first_among_equal_priorities_only():
+    lists = {"me/factory": [issue(number=8)], "me/game": [issue()]}
+    cut_off = [work(5, "a", "start"), work(4, "a", "build")]
+    assert anywhere(lists, cut_off) == ("me/Game", 7)
+    lists = {"me/factory": [issue(number=8)], "me/site": [issue()]}
+    cut_off = [work(5, "a", "start", project="me/site")]
+    assert anywhere(lists, cut_off) == ("me/factory", 8)
+
+
+def test_the_same_number_in_two_projects_is_two_tasks():
+    done = [work(5, "a", "start"), work(4, "a", "pull-request")]
+    assert anywhere({"me/factory": [issue()]}, done) == ("me/factory", 7)
+    with pytest.raises(Stop, match="no task is ready"):
+        anywhere({"me/game": [issue()]}, done)
+    entries = [work(1, "a", "start")]
+    check_owner(entries, "a", 7, "ME/game")
+    with pytest.raises(Stop, match="not working on task 7"):
+        check_owner(entries, "a", 7)
+
+
+def test_a_pause_at_home_stops_all_and_elsewhere_only_that_project():
+    lists = {"me/factory": [pause(), issue()], "me/game": [issue()]}
+    with pytest.raises(Stop, match="paused by issue 1"):
+        anywhere(lists)
+    lists = {"me/factory": [issue()], "me/game": [pause(), issue()]}
+    listed = [GAME, Project("me/factory", 5, home=True), SITE]
+    assert anywhere(lists, listed=listed) == ("me/factory", 7)
+
+
+def test_a_broken_home_stops_all_and_a_broken_project_only_itself():
+    undo = pull("claude/factory-undo-30")
+    with pytest.raises(Stop, match="main is broken"):
+        anywhere({"me/factory": [undo], "me/game": [issue()]})
+    lists = {"me/game": [undo, issue()], "me/site": [issue()]}
+    assert anywhere(lists) == ("me/site", 7)
+
+
+def test_a_paused_home_still_pauses_the_others():
+    home = Project("me/factory", 1, paused=True, home=True)
+    lists = {"me/factory": [issue(number=2)], "me/game": [issue()]}
+    assert anywhere(lists, listed=[GAME, SITE, home]) == ("me/Game", 7)
+    lists["me/factory"] = [pause()]
+    with pytest.raises(Stop, match="paused by issue 1"):
+        anywhere(lists, listed=[GAME, SITE, home])
+
+
+def test_one_run_and_one_limit_for_all_projects():
+    with pytest.raises(Stop, match="^run old is still working$"):
+        anywhere({"me/factory": [issue()]}, [work(1, "old", "build")])
+    entries = [
+        ago(1.9, "new", "start", 7),
+        ago(1.8, "new", "pull-request", 7),
+        work(1.7, "new", "start"),
+        work(1.6, "new", "pull-request"),
+    ]
+    entries = [replace(e, at=e.at + timedelta(hours=2)) for e in entries]
+    lists = {"me/site": [issue()]}
+    assert anywhere(lists, entries[:2], schedule=parse()) == ("me/site", 7)
+    with pytest.raises(Stop, match="limit of 2 tasks"):
+        anywhere(lists, entries, schedule=parse())
+
+
+def test_a_project_that_could_not_be_read_is_skipped():
+    lists = {"me/factory": [], "me/site": [issue()]}
+    found, picked = pick_project(lists, [HOME, GAME, SITE], [], "new", NOW, None, True)
+    assert (found, picked.task) == (SITE, 7)
+    lists["me/site"] = []
+    with pytest.raises(Stop) as stopped:
+        pick_project(lists, [HOME, GAME, SITE], [], "new", NOW, None, True)
+    assert "me/Game: its issues could not be read" in str(stopped.value)
+    assert "me/site: no task is ready" in str(stopped.value)
+
+
+@pytest.mark.parametrize(
+    ("lists", "listed", "problem"),
+    [
+        ({"me/game": []}, [HOME, GAME], "the issues of me/factory are missing"),
+        ({"me/game": []}, [GAME], "no project in projects.toml has home = true"),
+        ({"me/factory": [], "a/b": []}, [HOME], "not in projects.toml: a/b"),
+        ({"me/factory": [pause()], "Me/Factory": []}, [HOME], "given twice"),
+    ],
+)
+def test_wrong_lists_are_errors(lists, listed, problem):
+    with pytest.raises(SettingsError, match=problem):
+        pick_project(lists, listed, [], "new", NOW, None, True)
+
+
+def test_nothing_to_do_when_every_project_is_paused():
+    home = Project("me/factory", 1, paused=True, home=True)
+    with pytest.raises(Stop, match="projects.toml pauses it"):
+        pick_project({"me/factory": [issue()]}, [home], [], "new", NOW, None, True)
+
+
+def test_a_second_task_comes_from_the_same_project():
+    entries = [work(0.1, "new", "start"), work(0.1, "new", "plan")]
+    issues = [issue(), issue(number=9)]
+    listed = [HOME, GAME, SITE]
+
+    def beside(project, number=7, home=(), listed=listed):
+        lists = {"me/factory": [*home, issue(number=2)], "me/game": issues}
+        lists["me/site"] = issues
+        two, chosen = parse(**TWO), (project, number)
+        found, picked = pick_project(
+            lists, listed, entries, "new", NOW, two, True, chosen
+        )
+        return found.name, picked.task
+
+    assert beside("ME/game") == ("me/Game", 9)
+    for project, number in (("me/factory", 7), ("me/site", 7), ("me/game", 9)):
+        with pytest.raises(Stop, match=f"not working on task {number}"):
+            beside(project, number)
+    with pytest.raises(Stop, match="paused by issue 1"):
+        beside("me/game", home=[pause()])
+    with pytest.raises(Stop, match="main is broken"):
+        beside("me/game", home=[pull("claude/factory-undo-30")])
+    with pytest.raises(Stop, match="projects.toml pauses it"):
+        beside("me/game", listed=[HOME, replace(GAME, paused=True), SITE])
+    with pytest.raises(SettingsError, match="not in projects.toml: a/b"):
+        beside("a/b")
