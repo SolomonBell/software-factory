@@ -55,6 +55,8 @@ fails for another reason, try once more, then stop.
    pass. On any failure, send the output back to the builder. If your own model's
    builder can't fix the same check in three tries, stop as described below.
    - the project's `test` command
+   - `git fetch --force origin main:refs/remotes/origin/main`, because the tests may
+     have changed what the next two compare with
    - `factory changes --base origin/main`
    - `factory secrets --base origin/main`
 6. **Push the branch.** Only after `factory secrets` passes.

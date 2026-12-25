@@ -22,6 +22,26 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      # The factory's checks run before any code of the project does. So a branch can't
+      # change what they compare with. With -I, Python doesn't load its files either.
+      - name: Download the factory
+        uses: actions/checkout@v6
+        with:
+          repository: SolomonBell/software-factory
+          # Needed only while that repo is private. docs/install.md there explains it.
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+          persist-credentials: false
+          path: .factory
+      - name: Install the factory, apart from the project's own packages
+        run: |
+          python -I -m venv "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory/bin/pip" install ./.factory
+          rm -r .factory
+      - run: '"$RUNNER_TEMP/factory/bin/factory" check'
+      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base origin/main'
+      - name: Agents must leave protected files alone
+        if: startsWith(github.head_ref, 'claude/factory-')
+        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base origin/main'
       - name: Run the setup and test commands from factory.toml
         shell: python
         run: |
@@ -36,21 +56,3 @@ jobs:
                   print(f"{name}: {commands[name]}", flush=True)
                   if subprocess.run(commands[name], shell=True).returncode:
                       sys.exit(f"the {name} command failed")
-      - name: Download the factory
-        uses: actions/checkout@v6
-        with:
-          repository: SolomonBell/software-factory
-          # Needed only while that repo is private. docs/install.md there explains it.
-          token: ${{ secrets.FACTORY_TOKEN || github.token }}
-          persist-credentials: false
-          path: .factory
-      - name: Install the factory, apart from the project's own packages
-        run: |
-          python -m venv "$RUNNER_TEMP/factory"
-          "$RUNNER_TEMP/factory/bin/pip" install ./.factory
-          echo "$RUNNER_TEMP/factory/bin" >> "$GITHUB_PATH"
-      - run: factory check
-      - run: factory secrets --base origin/main
-      - name: Agents must leave protected files alone
-        if: startsWith(github.head_ref, 'claude/factory-')
-        run: factory changes --base origin/main

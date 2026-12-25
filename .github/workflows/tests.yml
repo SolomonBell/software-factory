@@ -21,15 +21,19 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      # These run before any code of the branch does, with the factory from main. So a
+      # branch can't weaken them, or change what they compare with. With -I, Python
+      # doesn't load the branch's files either.
+      - name: Install the factory from main, apart from the branch
+        run: |
+          git worktree add --detach ../main origin/main
+          python -I -m venv "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory/bin/pip" install ../main
+      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base origin/main'
+      - name: Agents must leave protected files alone
+        if: startsWith(github.head_ref, 'claude/factory-')
+        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base origin/main'
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
       - run: factory check
-      - run: factory secrets --base origin/main
-      - name: Agents must leave protected files alone
-        if: startsWith(github.head_ref, 'claude/factory-')
-        # Use the check from main, so a branch cannot weaken it for itself.
-        run: |
-          git worktree add --detach ../main origin/main
-          pip install ../main
-          factory changes --base origin/main
