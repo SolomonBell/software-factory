@@ -37,6 +37,7 @@ from software_factory import (
     together,
     untested,
     upcoming,
+    vulnerable,
 )
 
 # What factory new can create, and what to call it.
@@ -160,6 +161,12 @@ def _parser() -> argparse.ArgumentParser:
         help="show at most N files (default: %(default)s); totals cover all files",
     )
 
+    add(
+        "vulnerable",
+        _vulnerable,
+        "find known security problems in the output of pip freeze on stdin",
+    )
+
     pick = add(
         "next",
         _next,
@@ -175,7 +182,21 @@ def _parser() -> argparse.ArgumentParser:
         add("schedule", _schedule, "show the next seven nights the factory may work")
     )
 
-    add_root(add("projects", _projects, "list the projects in the order of work"))
+    several = add(
+        "projects",
+        _projects,
+        "list the projects in the order of work, or with next, pick one",
+    )
+    # Not subparsers: the folder must also work without a word in front of it.
+    several.add_argument(
+        "part",
+        nargs="?",
+        metavar="next",
+        help="pick a project, given waiting tasks as JSON on stdin; "
+        "a folder may also stand here, alone",
+    )
+    several.add_argument("root", nargs="?", metavar="folder", help="default: .")
+    several.set_defaults(error=several.error)
 
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
@@ -409,6 +430,17 @@ def _untested(args) -> list[str]:
     return []
 
 
+def _vulnerable(args) -> list[str]:
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        return [f"the input is not UTF-8: {error}"]
+    lines, problems = vulnerable.check(text)
+    for line in lines:
+        _print_safely(_on_one_line(line))
+    return [_on_one_line(problem) for problem in problems]
+
+
 def _next(args) -> list[str]:
     try:
         run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
@@ -426,13 +458,36 @@ def _schedule(args) -> list[str]:
 
 
 def _projects(args) -> list[str]:
-    if not args.root.is_dir():
-        return [f"no such folder: {args.root}"]
-    found = projects.load(args.root)
+    if args.part == "next":
+        return _next_project(Path(args.root or "."))
+    if args.root is not None:
+        args.error(f"unrecognized arguments: {args.root}")
+    root = Path(args.part or ".")
+    if not root.is_dir():
+        return [f"no such folder: {root}"]
+    found = projects.load(root)
     if found is None:
         print("No projects.toml, so the factory works on this project only.")
     else:
         print(projects.text(found))
+    return []
+
+
+def _next_project(root: Path) -> list[str]:
+    if not root.is_dir():
+        return [f"no such folder: {root}"]
+    found = projects.load(root)
+    if found is None:
+        name = projects.FILENAME
+        return [f"no {name} in {root}, so there is no list to choose from"]
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        problem = f"the input is not UTF-8: {error}"
+        raise settings.SettingsError([problem]) from None
+    work = projects.parse_work(text, found)
+    picked = projects.pick(found, work)
+    print(picked.name if picked else f"Stop: {projects.why_none(found, work)}")
     return []
 
 
