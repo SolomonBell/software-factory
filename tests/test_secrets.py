@@ -1,6 +1,7 @@
 import pytest
 from conftest import commit
 
+from software_factory import git
 from software_factory.cli import main
 from software_factory.git import GitError
 from software_factory.secrets import scan
@@ -27,10 +28,29 @@ def test_each_kind_is_found(repo, kind):
     assert (found.kind, found.path, found.line) == (kind, "app.py", 2)
 
 
+@pytest.mark.parametrize("start", ['API_KEY = "', 'client_secret = "', '"token": "'])
+def test_each_way_to_write_a_password_or_key_is_found(repo, start):
+    commit(repo, "app.py", start + 'correct1horse2"\n')
+    assert [f.kind for f in scan(repo, "main")] == ["password or key"]
+
+
 def test_a_deleted_key_is_still_found(repo):
     commit(repo, "app.py", FAKE_KEYS["AWS key"])
     commit(repo, "app.py", "clean\n")
     assert [f.kind for f in scan(repo, "main")] == ["AWS key"]
+
+
+def test_a_key_added_while_resolving_a_merge_conflict_is_found(repo):
+    commit(repo, "app.py", "ours\n")
+    git.run(repo, "switch", "main")
+    commit(repo, "app.py", "theirs\n")
+    git.run(repo, "switch", "work")
+    with pytest.raises(GitError):
+        git.run(repo, "merge", "main")
+    # The key is in neither branch, only in the commit that finishes the merge.
+    commit(repo, "app.py", FAKE_KEYS["AWS key"])
+    [found] = scan(repo, "main")
+    assert (found.kind, found.path, found.line) == ("AWS key", "app.py", 1)
 
 
 def test_text_that_looks_like_a_diff_header_cannot_hide_a_key(repo):
@@ -47,8 +67,11 @@ def test_key_in_a_file_marked_binary_is_found(repo):
 
 def test_environment_files_are_blocked_but_examples_are_not(repo):
     commit(repo, ".env", "DEBUG=1\n")
+    commit(repo, ".env.local", "DEBUG=1\n")
+    commit(repo, ".env.production", "DEBUG=1\n")
     commit(repo, ".env.example", "DEBUG=\n")
-    assert [f.path for f in scan(repo, "main")] == [".env"]
+    found = {f.path for f in scan(repo, "main")}
+    assert found == {".env", ".env.local", ".env.production"}
 
 
 @pytest.mark.parametrize(
