@@ -31,12 +31,15 @@ from software_factory import (
     runlog,
     runs,
     schedule,
+    scores,
     secrets,
     settings,
     summary,
     task,
     together,
+    untested,
     upcoming,
+    vulnerable,
 )
 
 # What factory new can create, and what to call it.
@@ -63,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         benchmark.BenchmarkError,
         outdated.OutdatedError,
         pulls.PullsError,
+        untested.UntestedError,
     ) as error:
         problems = [str(error)]
     for problem in problems:
@@ -107,7 +111,13 @@ def _parser() -> argparse.ArgumentParser:
 
     setup = add("install", _install, "put the factory's files in another git repo")
     setup.add_argument("root", type=Path, metavar="folder", help="the repo's folder")
-    setup.add_argument("--test", required=True, help="command that runs the tests")
+    action = setup.add_mutually_exclusive_group(required=True)
+    action.add_argument("--test", help="command that runs the tests")
+    action.add_argument(
+        "--update",
+        action="store_true",
+        help="bring the files up to date, but keep the ones you changed",
+    )
     setup.add_argument("--name", help="project name (default: the folder's name)")
 
     fresh = add("new", _new, "start a Python project or web page in a new folder")
@@ -148,6 +158,24 @@ def _parser() -> argparse.ArgumentParser:
         add("outdated", _outdated, "compare a Python project's packages with PyPI")
     )
 
+    lacking = add("untested", _untested, "list the lines that no test ran")
+    lacking.add_argument(
+        "report", type=Path, metavar="REPORT", help="a coverage report in LCOV format"
+    )
+    lacking.add_argument(
+        "--limit",
+        type=_one_or_more,
+        default=10,
+        metavar="N",
+        help="show at most N files (default: %(default)s); totals cover all files",
+    )
+
+    add(
+        "vulnerable",
+        _vulnerable,
+        "find known security problems in the output of pip freeze on stdin",
+    )
+
     pick = add(
         "next",
         _next,
@@ -163,7 +191,21 @@ def _parser() -> argparse.ArgumentParser:
         add("schedule", _schedule, "show the next seven nights the factory may work")
     )
 
-    add_root(add("projects", _projects, "list the projects in the order of work"))
+    several = add(
+        "projects",
+        _projects,
+        "list the projects in the order of work, or with next, pick one",
+    )
+    # Not subparsers: the folder must also work without a word in front of it.
+    several.add_argument(
+        "part",
+        nargs="?",
+        metavar="next",
+        help="pick a project, given waiting tasks as JSON on stdin; "
+        "a folder may also stand here, alone",
+    )
+    several.add_argument("root", nargs="?", metavar="folder", help="default: .")
+    several.set_defaults(error=several.error)
 
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
@@ -174,13 +216,14 @@ def _parser() -> argparse.ArgumentParser:
     shown = add("report", _report, "show the run log as a table with totals")
     shown.add_argument(
         "--days",
-        type=_days,
+        type=_one_or_more,
         metavar="N",
         help="show only tasks with work in the last N days",
     )
     add_root(shown)
 
-    web = add("dashboard", _dashboard, "write the run log as one web page")
+    about = "write the run log and benchmark scores as a web page"
+    web = add("dashboard", _dashboard, about)
     web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
     web.add_argument(
         "--pulls",
@@ -248,15 +291,15 @@ def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str
     return names
 
 
-def _days(text: str) -> int:
+def _one_or_more(text: str) -> int:
     try:
-        days = int(text)
+        number = int(text)
     except ValueError:
-        days = 0
-    if days < 1:
+        number = 0
+    if number < 1:
         message = f"must be a whole number, 1 or more, not '{text}'"
         raise argparse.ArgumentTypeError(message)
-    return days
+    return number
 
 
 def _init(args) -> list[str]:
@@ -266,6 +309,8 @@ def _init(args) -> list[str]:
 
 
 def _install(args) -> list[str]:
+    if args.update:
+        return _update(args)
     written = install.install(args.root, args.test, args.name)
     if written:
         count = "1 file" if len(written) == 1 else f"{len(written)} files"
@@ -274,6 +319,39 @@ def _install(args) -> list[str]:
     else:
         lines = [f"{args.root} already has everything, so nothing was changed."]
     _print_safely("\n".join([*lines, "", install.TO_DO]))
+    return []
+
+
+def _update(args) -> list[str]:
+    if args.name is not None:
+        return ["--name can't be used with --update, so nothing was changed"]
+    done = install.update(args.root)
+    groups = [
+        ("Replaced with the newest version:", done.replaced),
+        ("Added, because they are new in the factory:", done.added),
+        (
+            "Left as they are, because you changed them or they aren't from the "
+            "factory:",
+            done.kept,
+        ),
+        ("Not brought back, because you deleted them:", done.deleted),
+        ("No longer in the factory, so delete them if you don't use them:", done.gone),
+    ]
+    blocks = [
+        "\n".join([title, *(f"  {_on_one_line(name)}" for name in names)])
+        for title, names in groups
+        if names
+    ]
+    if done.replaced or done.added:
+        blocks.insert(0, f"Updated {args.root}.")
+        end = "Look through the changes, then commit them and push them to main."
+    else:
+        rest = "Apart from the files below, " if done.kept or done.deleted else ""
+        text = f"{rest}{args.root} is already up to date, so nothing was changed."
+        blocks.insert(0, text)
+        end = None
+    blocks.append("An update never changes factory.toml.")
+    _print_safely("\n\n".join([*blocks, *([end] if end else [])]))
     return []
 
 
@@ -397,6 +475,23 @@ def _outdated(args) -> list[str]:
     return [_on_one_line(problem) for problem in problems]
 
 
+def _untested(args) -> list[str]:
+    found = untested.text(untested.read(args.report), args.limit)
+    _print_safely("\n".join(_on_one_line(line) for line in found.split("\n")))
+    return []
+
+
+def _vulnerable(args) -> list[str]:
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        return [f"the input is not UTF-8: {error}"]
+    lines, problems = vulnerable.check(text)
+    for line in lines:
+        _print_safely(_on_one_line(line))
+    return [_on_one_line(problem) for problem in problems]
+
+
 def _next(args) -> list[str]:
     try:
         run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
@@ -414,13 +509,36 @@ def _schedule(args) -> list[str]:
 
 
 def _projects(args) -> list[str]:
-    if not args.root.is_dir():
-        return [f"no such folder: {args.root}"]
-    found = projects.load(args.root)
+    if args.part == "next":
+        return _next_project(Path(args.root or "."))
+    if args.root is not None:
+        args.error(f"unrecognized arguments: {args.root}")
+    root = Path(args.part or ".")
+    if not root.is_dir():
+        return [f"no such folder: {root}"]
+    found = projects.load(root)
     if found is None:
         print("No projects.toml, so the factory works on this project only.")
     else:
         print(projects.text(found))
+    return []
+
+
+def _next_project(root: Path) -> list[str]:
+    if not root.is_dir():
+        return [f"no such folder: {root}"]
+    found = projects.load(root)
+    if found is None:
+        name = projects.FILENAME
+        return [f"no {name} in {root}, so there is no list to choose from"]
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        problem = f"the input is not UTF-8: {error}"
+        raise settings.SettingsError([problem]) from None
+    work = projects.parse_work(text, found)
+    picked = projects.pick(found, work)
+    print(picked.name if picked else f"Stop: {projects.why_none(found, work)}")
     return []
 
 
@@ -442,8 +560,8 @@ def _report(args) -> list[str]:
 def _dashboard(args) -> list[str]:
     # Make the whole page first, so an error leaves an old one alone.
     found = None if args.pulls is None else pulls.load(args.pulls)
-    entries = runlog.read(args.root)
-    page = dashboard.page(entries, _timezone(args.root), pulls=found)
+    entries, timezone = runlog.read(args.root), _timezone(args.root)
+    page = dashboard.page(entries, timezone, scores.load(args.root), pulls=found)
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
     except OSError as error:

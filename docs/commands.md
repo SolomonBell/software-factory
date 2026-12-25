@@ -22,6 +22,15 @@ agents use.
   of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
 
+  It also shows the [benchmark](benchmark.md) score of each finished run: the date
+  and how many tasks were solved, newest first. Held-back tasks count only in the
+  total. A run that isn't finished is left out, and the page says so. Each run is
+  checked against the list of tasks from its own time, which comes from the project's
+  Git history. If your copy lacks that history, the page may say that a run may not
+  be finished. `git fetch --unshallow` gets the full history. The results
+  come from `benchmark/results.jsonl` in the project folder, as it is checked out.
+  If a line there can't be read, the command says which one and writes no page.
+
   Add `--pulls FILE` to also see how much of the factory's work gets merged. The page
   then shows how many pull requests were merged, closed without merging and still
   open (drafts count as open), and how many were merged in each week. A week starts
@@ -124,6 +133,13 @@ explains it from the start. No run has been tested in another repo yet.
 factory install path/to/project --test "npm test"
 ```
 
+When the factory gets better, bring those files up to date. Files that you changed are
+left alone, as [Update the files](install.md#update-the-files) explains:
+
+```sh
+factory install path/to/project --update
+```
+
 The rest of this section is about one of the files it writes.
 
 Each project the factory works on has a `factory.toml` in its root. It tells the
@@ -223,3 +239,92 @@ Test versions and withdrawn releases don't count. A package that can't be checke
 gets an error line, and the others are still shown. The command changes and
 installs nothing. It sends only the names of the packages to
 [PyPI](https://pypi.org), which is free and needs no account.
+
+## Finding code that no test runs
+
+Many test tools can write a coverage report: a file that says, for each line of the
+code, how often the tests ran it. `factory untested` reads one in the LCOV format,
+which is a common one, and shows where tests are missing. First make the report,
+with the recipe for your project.
+
+For JavaScript, with Node 22 or newer and its own test runner:
+
+```sh
+node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info
+factory untested lcov.info
+```
+
+The first command writes `lcov.info` and doesn't show the test results. With Node
+22 the test files are in the report too, and count in the totals.
+
+For Python, with [`coverage`](https://pypi.org/project/coverage/), which is free.
+Here the tests use pytest. Replace `src` with the folder of your code:
+
+```sh
+pip install coverage
+coverage run --source=src -m pytest
+coverage lcov -o lcov.info
+factory untested lcov.info
+```
+
+The files with the most lines that no test ran come first. For example:
+
+```text
+src/price.py: 3 of 8 lines not run, 62% run
+  lines 3, 7, 12
+src/unused.py: 2 of 2 lines not run, 0% run
+  lines 1-2
+
+Total: 5 of 10 lines not run, 50% run, in 2 files
+```
+
+It shows 10 files, or as many as you give with `--limit 3`. The totals always cover
+all files. Files where every line was run aren't listed.
+
+Only the lines in the report are counted. A range such as `12-18` ends where a line
+was run, so it can include lines that the report leaves out. `coverage` leaves out
+blank lines and comments. Node lists them too, so there they are counted.
+
+**A line that was run isn't always a line that was checked.** A test can run code
+without looking at its result. And a file that no test loads may be missing from the
+report: Node leaves it out, while `--source` makes `coverage` include it.
+
+The command only reads the report. It runs no tests and changes nothing.
+
+## Checking for known security problems
+
+See if a Python project uses a package version with a known security problem. Run
+this in the project's own Python environment, so that `pip freeze` lists the
+project's packages:
+
+```sh
+pip freeze | factory vulnerable
+```
+
+It looks up each `name==version` line in [PyPI](https://pypi.org)'s data and prints a
+line for each problem: the package, the version, the problem's id, a CVE id (the
+number most other places use for it) if there is one, and the versions that fix it.
+For example, shortened, for an old version of jinja2:
+
+```text
+jinja2 2.4.1: PYSEC-2014-82 (CVE-2014-0012), fixed in 2.7.3, 2.7.2
+...
+jinja2 2.4.1: GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516), fixed in 3.1.6
+error: found 9 known security problems in 1 package
+```
+
+Problems that have been withdrawn don't count. If everything was checked and nothing
+was found, it says `no known security problems in 8 packages`, with your number.
+
+A line that isn't `name==version`, and a package that can't be looked up, get an
+error line that says it was not checked. The others are still checked. The command
+ends with an error code if it found a problem or couldn't check something, also if it
+got no packages at all.
+
+A project installed from its own folder is such a line, so the command then ends
+with an error. `pip freeze --exclude-editable` leaves out the packages installed in
+editable mode, as with `pip install -e`. `pip freeze` also leaves out pip itself,
+unless you add `--all`.
+
+The command changes and installs nothing. Only package names and versions are sent to
+PyPI, which is free and needs no account.

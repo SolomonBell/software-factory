@@ -8,8 +8,8 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. On
-its first night, December 25, 2026, one run built eight tasks for this repo in about an
-hour. Whole apps, launches and other projects are built but not tried for real yet, as
+its first night, December 25, 2026, it built 14 tasks for this repo in two runs of about
+an hour each. Whole apps, launches and other projects are built but not tried for real yet, as
 the table below shows.
 
 ## How a task moves through it
@@ -46,13 +46,13 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
-| 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory, merge rate on the dashboard page | A first score |
+| 6. Measure | Report, dashboard page with the merge rate, morning summary | Benchmark that scores the factory, and a chart of its scores on the dashboard page | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
-| 9. Many projects | | A list of projects | One task list that uses it |
-| 10. Specialist agents | Commands that find broken links and outdated packages | | The agents for security, docs, tests and packages, and the one that suggests ideas |
-| 11. Setup for others | | A command that installs the factory in another project | A license that lets others use it |
+| 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
+| 10. Specialist agents | Commands that find broken links and outdated packages | Commands that find packages with known security problems, and code that no test runs | The agents for security, docs, tests and packages, and the one that suggests ideas |
+| 11. Setup for others | | A command that installs the factory in another project and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It comes last and uses everything above |
 
 ## The parts and how they fit together
@@ -145,7 +145,7 @@ such as the end of exams, or close the issue to go on.
 
 ```sh
 factory report                      # every task, its result and time
-factory dashboard --out page.html   # the same as a web page
+factory dashboard --out page.html   # the same as a web page, with the benchmark scores
 factory dashboard --pulls pulls.json --out page.html   # with the merge rate, see docs/commands.md
 factory history 12                  # every step of one task
 factory schedule                    # when it may work next

@@ -1,4 +1,7 @@
-"""Turns the run log, and pull requests if given, into one web page."""
+"""Turns the run log, the benchmark scores and pull requests into one web page.
+
+The page works without internet.
+"""
 
 from collections import Counter
 from datetime import date, timedelta, tzinfo
@@ -8,10 +11,12 @@ from itertools import dropwhile
 from software_factory import report, runlog
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
+from software_factory.scores import Run, Scores
 
 MAX_DAYS = 30
 MAX_WEEKS = 26
 NONE_YET = "None yet"
+NO_SCORES = Scores()
 
 STYLE = """\
 :root {
@@ -134,6 +139,10 @@ td {
   min-width: 2.5rem;
 }
 
+.count.wide {
+  min-width: 4.5rem;
+}
+
 .track {
   flex: 1;
 }
@@ -170,33 +179,35 @@ FOOT = "</main>\n</body>\n</html>\n"
 
 
 def page(
-    entries: list[Entry], timezone: tzinfo, *, pulls: list[Pull] | None = None
+    entries: list[Entry],
+    timezone: tzinfo,
+    scores: Scores = NO_SCORES,
+    *,
+    pulls: list[Pull] | None = None,
 ) -> str:
-    """The whole HTML file. Days and times are in the time zone.
+    """The whole HTML file. The log's days and times are in the time zone.
 
     Without pulls, the page has no section about pull requests.
     """
     by_task = report.group_by_task(entries)
     times = f'<p class="quiet">Times are in {_safe(timezone)}.</p>'
     section = [] if pulls is None else [_pulls(pulls, timezone)]
-    if not by_task:
+    if by_task:
+        log = [
+            times,
+            _numbers(by_task),
+            "<h2>Finished tasks per day</h2>",
+            '<p class="quiet">A task is finished when it has a pull request.</p>',
+            _chart(_finished_per_day(by_task, timezone)),
+            *section,
+            '<h2 id="tasks">Tasks</h2>',
+            _tasks(entries, by_task, timezone),
+        ]
+    else:
         # The weeks depend on the time zone, so say which one it is.
         zone = [times] if any(pull.merged_at for pull in pulls or []) else []
-        empty = "<p>The run log is empty.</p>"
-        return "\n".join([HEAD, *zone, empty, *section, FOOT])
-    parts = [
-        HEAD,
-        times,
-        _numbers(by_task),
-        "<h2>Finished tasks per day</h2>",
-        '<p class="quiet">A task is finished when it has a pull request.</p>',
-        _chart(_finished_per_day(by_task, timezone)),
-        *section,
-        '<h2 id="tasks">Tasks</h2>',
-        _tasks(entries, by_task, timezone),
-        FOOT,
-    ]
-    return "\n".join(parts)
+        log = [*zone, "<p>The run log is empty.</p>", *section]
+    return "\n".join([HEAD, *log, _benchmark(scores), FOOT])
 
 
 def approved_at_first_review(entries: list[Entry]) -> bool | None:
@@ -281,29 +292,12 @@ def _table(
     total is older than the last row that fits in the limit.
     """
     last = max(counts)
-    rows = min((last - min(counts)).days // step + 1, limit)
-    days = [last - timedelta(days=step * n) for n in range(rows)]
+    size = min((last - min(counts)).days // step + 1, limit)
+    days = [last - timedelta(days=step * n) for n in range(size)]
     busiest = max(counts[day] for day in days)
-    header = "".join(f'<th scope="col">{name}</th>' for name in names)
-    parts = [
-        '<table class="chart">',
-        f"<thead><tr>{header}</tr></thead>",
-        "<tbody>",
-        *(_day(day, counts[day], busiest) for day in days),
-        "</tbody>",
-        "</table>",
-    ]
-    return "\n".join(parts), counts.total() - sum(counts[day] for day in days)
-
-
-def _day(day: date, count: int, busiest: int) -> str:
-    width = round(100 * count / busiest)
-    bar = f'<span class="bar" style="width: {width}%"></span>'
-    return (
-        f'<tr><th scope="row">{day}</th><td><div class="day">'
-        f'<span class="count">{count}</span><span class="track">{bar}</span>'
-        "</div></td></tr>"
-    )
+    rows = [_row(day, counts[day], round(100 * counts[day] / busiest)) for day in days]
+    older = counts.total() - sum(counts[day] for day in days)
+    return _bar_table(*names, rows), older
 
 
 def _pulls(pulls: list[Pull], timezone: tzinfo) -> str:
@@ -351,6 +345,64 @@ def _weeks(merged: Counter[date]) -> str:
         note = f"Only the last {MAX_WEEKS} weeks are shown. {were} merged earlier."
         table += f'\n<p class="quiet">{note}</p>'
     return table
+
+
+def _benchmark(scores: Scores) -> str:
+    parts = ["<h2>Benchmark score</h2>"]
+    if scores.finished:
+        note = (
+            "A task is solved when its hidden checks and the project's tests pass "
+            "and no protected file changed. Dates are in UTC."
+        )
+        rows = [_score(run) for run in reversed(scores.finished)]
+        parts.append(f'<p class="quiet">{note}</p>')
+        parts.append(_bar_table("Date", "Tasks solved", rows))
+    elif not scores.unfinished and not scores.unclear:
+        parts.append("<p>The benchmark hasn't been run yet.</p>")
+    if scores.unfinished:
+        start, end = "1 run isn't", "It is"
+        if scores.unfinished > 1:
+            start, end = f"{scores.unfinished} runs aren't", "They are"
+        note = f"{start} finished, because some tasks have no result. {end} left out."
+        parts.append(f'<p class="quiet">{note}</p>')
+    if scores.unclear:
+        start, end = "1 run", "It is"
+        if scores.unclear > 1:
+            start, end = f"{scores.unclear} runs", "They are"
+        note = (
+            f"{start} may not be finished. This copy of the project lacks the history "
+            f"to check it. {end} left out."
+        )
+        parts.append(f'<p class="quiet">{note}</p>')
+    return "\n".join(parts)
+
+
+def _score(run: Run) -> str:
+    # A full bar always means that every task was solved.
+    width = round(100 * run.solved / run.total)
+    return _row(run.date, f"{run.solved} of {run.total}", width, "count wide")
+
+
+def _bar_table(label: str, value: str, rows: list[str]) -> str:
+    parts = [
+        '<table class="chart">',
+        f'<thead><tr><th scope="col">{label}</th><th scope="col">{value}</th></tr>'
+        "</thead>",
+        "<tbody>",
+        *rows,
+        "</tbody>",
+        "</table>",
+    ]
+    return "\n".join(parts)
+
+
+def _row(label: object, value: object, width: int, kind: str = "count") -> str:
+    bar = f'<span class="bar" style="width: {width}%"></span>'
+    return (
+        f'<tr><th scope="row">{label}</th><td><div class="day">'
+        f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'
+        "</div></td></tr>"
+    )
 
 
 def _tasks(

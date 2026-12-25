@@ -5,12 +5,16 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from conftest import commit as save
+from conftest import git
 
+from software_factory import git as software_git
 from software_factory import report, runlog
 from software_factory.cli import main
 from software_factory.dashboard import approved_at_first_review, page
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
+from software_factory.scores import Run, Scores
 
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
 NAMES = [
@@ -329,8 +333,235 @@ def test_a_file_that_cant_be_written_is_an_error(command, tmp_path, name, reason
 
 
 def test_the_readme_shows_the_command():
-    readme = Path(__file__).parents[1] / "README.md"
-    assert "factory dashboard --out page.html" in readme.read_text(encoding="utf-8")
+    root = Path(__file__).parents[1]
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    line = next(
+        line
+        for line in readme.splitlines()
+        if line.startswith("factory dashboard --out page.html")
+    )
+    assert "benchmark scores" in line
+    commands = (root / "docs" / "commands.md").read_text(encoding="utf-8")
+    section = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
+    assert "benchmark" in section
+    assert "benchmark/results.jsonl" in section
+
+
+TASKS = """\
+[alpha]
+issue = 1
+solution = "a"
+
+[bravo]
+issue = 2
+solution = "b"
+
+[charlie]
+issue = 3
+solution = "c"
+held_back = true
+
+[delta]
+issue = 4
+solution = "d"
+held_back = true
+"""
+
+
+START = "START"
+
+
+def result(task, solved, date="2027-01-05", commit=START, **more):
+    found = {"date": date, "factory": commit, "task": task, "solved": solved}
+    return json.dumps(found | more)
+
+
+def full_run(alpha=True, bravo=True, held=2, **more):
+    return [
+        result("alpha", alpha, **more),
+        result("bravo", bravo, **more),
+        result("held back", held, total=2, **more),
+    ]
+
+
+@pytest.fixture
+def benchmark_page(command, tmp_path):
+    """Runs the command with these lines of results and gives the page.
+
+    The list of tasks is in the project's history, at the commit START.
+    """
+    project = tmp_path / "project"
+    folder = project / "benchmark"
+    git(project, "init", "--quiet")
+    git(project, "config", "user.name", "Test")
+    git(project, "config", "user.email", "test@example.com")
+    git(project, "config", "commit.gpgsign", "false")
+    save(project, "benchmark/tasks.toml", TASKS)
+    git(project, "tag", "start")
+    start = software_git.run(project, "rev-parse", "--short", "start").strip()
+
+    def run(*lines, entries=MIXED):
+        text = "".join(f"{line}\n" for line in lines).replace(START, start)
+        (folder / "results.jsonl").write_text(text, encoding="utf-8")
+        assert command(entries)[0] == 0
+        return Page((tmp_path / "page.html").read_text(encoding="utf-8"))
+
+    return run
+
+
+def score_rows(shown):
+    """The rows of the benchmark's table, which comes after the log's chart."""
+    found = [rows for _, _, rows in shown.tables if rows[0][0] == "Date"]
+    assert len(found) <= 1
+    return found[0][1:] if found else None
+
+
+def bar_widths(shown):
+    return [a["style"] for _, a in shown.tags if a.get("class") == "bar"]
+
+
+def test_each_benchmark_run_has_a_row_and_a_bar(benchmark_page):
+    shown = benchmark_page(
+        *full_run(bravo=False, held=0, date="2027-01-05"),
+        *full_run(bravo=False, date="2027-01-12"),
+        entries=[],
+    )
+    assert score_rows(shown) == [["2027-01-12", "3 of 4"], ["2027-01-05", "1 of 4"]]
+    assert bar_widths(shown) == ["width: 75%", "width: 25%"]
+    assert [name for name, _, _ in shown.tables] == ["chart"]
+    assert shown.tables[0][2][0] == ["Date", "Tasks solved"]
+    assert "The run log is empty." in shown.text
+    assert "Dates are in UTC." in shown.text
+    assert "isn't finished" not in shown.text
+
+
+def test_the_benchmark_comes_after_the_logs_tables(benchmark_page):
+    shown = benchmark_page(*full_run())
+    assert [name for name, _, _ in shown.tables] == ["chart", None, "chart"]
+    assert score_rows(shown) == [["2027-01-05", "4 of 4"]]
+    assert shown.html.index('id="tasks"') < shown.html.index("Benchmark score")
+
+
+def test_held_back_tasks_count_only_in_the_total(benchmark_page):
+    failed = ["secret-check"]
+    first = benchmark_page(*full_run(alpha=True, bravo=True, held=0, failed=failed))
+    second = benchmark_page(*full_run(alpha=False, bravo=False, held=2))
+    assert first.html == second.html
+    assert score_rows(first) == [["2027-01-05", "2 of 4"]]
+    for text in ("alpha", "bravo", "charlie", "delta", "held", "secret-check"):
+        assert text not in first.html.lower()
+
+
+@pytest.mark.parametrize(
+    "partial",
+    [
+        [result("alpha", True), result("held back", 2, total=2)],
+        [result("alpha", True), result("bravo", True)],
+    ],
+    ids=["a task is missing", "the held-back line is missing"],
+)
+@pytest.mark.parametrize("first", [True, False], ids=["before", "after"])
+def test_an_unfinished_run_is_left_out(benchmark_page, partial, first):
+    whole = full_run(bravo=False, date="2027-01-12")
+    lines = [*partial, *whole] if first else [*whole, *partial]
+    shown = benchmark_page(*lines)
+    assert score_rows(shown) == [["2027-01-12", "3 of 4"]]
+    note = "1 run isn't finished, because some tasks have no result. It is left out."
+    assert note in shown.text
+
+
+def test_adding_a_task_keeps_the_earlier_runs(benchmark_page, tmp_path):
+    more = '[echo]\nissue = 5\nsolution = "e"\n'
+    save(tmp_path / "project", "benchmark/tasks.toml", TASKS + more)
+    shown = benchmark_page(
+        *full_run(bravo=False),
+        *full_run(date="2027-01-12"),
+        result("alpha", True),
+    )
+    assert score_rows(shown) == [["2027-01-12", "4 of 4"], ["2027-01-05", "3 of 4"]]
+    assert "1 run isn't finished" in shown.text
+    assert "may not be" not in shown.text
+
+
+@pytest.mark.parametrize(
+    ("count", "note"),
+    [
+        (1, "1 run may not be finished. This copy of the project lacks the history"),
+        (2, "2 runs may not be finished. This copy of the project lacks the history"),
+    ],
+)
+def test_a_run_that_cant_be_checked_is_not_called_unfinished(
+    benchmark_page, count, note
+):
+    shown = benchmark_page(*[result("alpha", True, commit="abc1234")] * count)
+    assert note in shown.text
+    assert score_rows(shown) is None
+    assert "n't finished" not in shown.text
+    assert "hasn't been run yet" not in shown.text
+
+
+def test_several_unfinished_runs_and_no_finished_one(benchmark_page):
+    shown = benchmark_page(result("alpha", True), result("alpha", True))
+    note = "2 runs aren't finished, because some tasks have no result. They are"
+    assert note in shown.text
+    assert score_rows(shown) is None
+    assert "hasn't been run yet" not in shown.text
+
+
+@pytest.mark.parametrize("text", [None, "", "\n  \n\n"])
+def test_without_results_the_page_says_so(command, tmp_path, text):
+    if text is not None:
+        (tmp_path / "project" / "benchmark").mkdir()
+        (tmp_path / "project" / "benchmark" / "results.jsonl").write_text(text)
+    assert command(MIXED)[0] == 0
+    shown = Page((tmp_path / "page.html").read_text(encoding="utf-8"))
+    assert "The benchmark hasn't been run yet." in shown.text
+    assert score_rows(shown) is None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"private":',
+        b"[1]",
+        b'{"date": "2027-01-05", "solved": true}',
+        result("alpha", True, date="2027-13-01").encode(),
+        result("alpha", "private").encode(),
+        result("held back", 3, total=2).encode(),
+        b'{"private": "\xff"}',
+    ],
+)
+@pytest.mark.parametrize("old", [None, "old"])
+def test_a_line_that_cant_be_read_writes_no_page(command, tmp_path, bad, old):
+    folder = tmp_path / "project" / "benchmark"
+    folder.mkdir()
+    path = folder / "results.jsonl"
+    path.write_bytes(result("alpha", True).encode() + b"\n\n" + bad + b"\n")
+    out = tmp_path / "page.html"
+    if old:
+        out.write_text(old)
+    code, printed, error = command(MIXED, out)
+    assert (code, printed) == (1, "")
+    assert error.startswith(f"error: {path}, line 3: ")
+    assert "private" not in error
+    assert (out.read_text() if out.exists() else None) == old
+
+
+def test_the_page_with_scores_works_offline_on_a_phone_and_in_dark_mode(
+    benchmark_page,
+):
+    shown = benchmark_page(*full_run())
+    for text in ("http:", "https:", "url(", "@import"):
+        assert text not in shown.html
+    for tag, attrs in shown.tags:
+        assert tag not in ("script", "link", "img", "iframe")
+        assert not {"src", "href"} & set(attrs)
+    viewport = {"name": "viewport", "content": "width=device-width, initial-scale=1"}
+    assert ("meta", viewport) in shown.tags
+    assert "color-scheme: light dark;" in shown.html
+    assert "background: var(--accent);" in shown.html
+    assert ".count.wide {\n  min-width: 4.5rem;\n}" in shown.html
+    assert ("span", {"class": "count wide"}) in shown.tags
 
 
 PULL_NAMES = ["Merged", "Closed without merging", "Still open", "Share merged"]
@@ -477,3 +708,16 @@ def test_the_docs_show_how_to_get_the_list():
     for part in ("--pulls", "gh api --paginate", "state=all", "per_page=100"):
         assert part in item
     assert "jq -s add" in item
+
+
+def test_pull_requests_and_scores_are_on_the_same_page():
+    scores = Scores(finished=[Run("2027-01-12", 7, 10)])
+    text = page(MIXED, UTC, scores, pulls=[merged(2027, 1, 5), OPEN])
+    places = [
+        text.index(f">{title}</h2>")
+        for title in ("Pull requests", "Tasks", "Benchmark score")
+    ]
+    assert places == sorted(places)
+    shown = Page(text)
+    assert pull_numbers(shown)[0] == ["1"]
+    assert score_rows(shown) == [["2027-01-12", "7 of 10"]]
