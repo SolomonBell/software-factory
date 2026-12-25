@@ -13,8 +13,40 @@ TEST = "pytest"
 # Leaves room for the longer file names that Python's tools make from the name.
 MAX_NAME = 100
 
+# Modules that Python 3.11 has and 3.13 doesn't. The new project supports 3.11, so
+# they are refused even when a newer Python runs this. Found by comparing
+# sys.stdlib_module_names of 3.11, 3.12 and 3.13.
+REMOVED = {
+    "aifc",
+    "asynchat",
+    "asyncore",
+    "audioop",
+    "cgi",
+    "cgitb",
+    "chunk",
+    "crypt",
+    "distutils",
+    "imghdr",
+    "imp",
+    "lib2to3",
+    "mailcap",
+    "msilib",
+    "nis",
+    "nntplib",
+    "ossaudiodev",
+    "pipes",
+    "smtpd",
+    "sndhdr",
+    "spwd",
+    "sunau",
+    "telnetlib",
+    "uu",
+    "xdrlib",
+}
+
 # A package with one of these names would clash with the project's own tests or
-# with a tool that its setup installs.
+# with a tool that its setup installs. Python itself loads sitecustomize and
+# usercustomize when it starts.
 TAKEN = {
     "colorama",
     "iniconfig",
@@ -26,8 +58,10 @@ TAKEN = {
     "pygments",
     "pytest",
     "setuptools",
+    "sitecustomize",
     "test",
     "tests",
+    "usercustomize",
 }
 
 PYPROJECT = """\
@@ -128,7 +162,7 @@ def _package(name: str) -> str:
         problem = f"use at most {MAX_NAME} characters"
     elif keyword.iskeyword(package):
         problem = f"{package} is a reserved word in Python"
-    elif package in sys.stdlib_module_names:
+    elif package in sys.stdlib_module_names | REMOVED:
         problem = f"{package} is already a module in Python"
     elif package in TAKEN:
         problem = f"{package} would clash with the project's tests or tools"
