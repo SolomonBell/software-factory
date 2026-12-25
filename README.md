@@ -82,7 +82,9 @@ schedule](docs/schedule.md) explains how to switch it on.
 - **Pause:** open an issue with the **Pause the factory** form. You can give a
   date, such as the end of exams, or close the issue when you want it to go on.
 - **See what it did:** `factory report` lists each task with its result, working
-  time, runs and reviews.
+  time, runs and reviews. Below that it shows how many tasks have a pull request,
+  went back to the owner or are unfinished, and the average working time of those
+  with a pull request.
 
 Claude can't tell a run how much usage is left, so a run simply works until it is
 cut off. Finished steps are already on GitHub, and a later run continues from
