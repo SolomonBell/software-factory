@@ -95,6 +95,12 @@ schedule](docs/schedule.md) explains how to switch it on.
   time, runs and reviews. Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
+- **See it as a web page:** `factory dashboard --out page.html` writes the same
+  numbers to one HTML file, with a chart of finished tasks per day, a table of all
+  tasks and the share of tasks that were approved at the first review. The log
+  doesn't store the reviewer's verdict, so that share is worked out from the order
+  of the steps. The page works without internet, on a phone and in dark mode. An
+  existing file is replaced.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
   ready for your yes, waiting for an answer or unfinished. A pull request that
   undoes a broken change comes first. It also lists factory
@@ -242,3 +248,8 @@ When you report a problem, include the output of `factory --version`.
 
 Claude agents write much of the code here. A person chooses the work, sets the
 rules and approves every merge.
+
+## License
+
+You may read this code, but not copy, change or use it without written permission from
+Solomon Bell. The [license](LICENSE) has the exact terms.
