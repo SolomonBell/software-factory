@@ -26,7 +26,7 @@ def write(folder, start, end, reset_day, unlimited=2):
 
 def says_working(line):
     yes = r"now|currently|within|inside|during|at the moment|working (until|hours)"
-    no = r"\b(not|n't) (currently |now )?(with|in|dur|work)|outside"
+    no = r"(\bnot|n't) (currently |now )?(with|in|dur|work)|outside"
     return bool(re.search(yes, line, re.I)) and not re.search(no, line, re.I)
 
 

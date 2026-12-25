@@ -216,13 +216,15 @@ def _shell(command: str, folder: Path, variables: dict[str, str]) -> bool:
     )
     try:
         return process.wait(timeout=MINUTES * 60) == 0
-    except subprocess.TimeoutExpired:
+    except BaseException as error:
         # Also stop what the command started, or it would go on working.
         if hasattr(os, "killpg"):
             os.killpg(process.pid, signal.SIGKILL)
         process.kill()
         process.wait()
-        return False
+        if isinstance(error, subprocess.TimeoutExpired):
+            return False
+        raise
 
 
 def _export(repo: Path, commit: str, folder: Path) -> None:
