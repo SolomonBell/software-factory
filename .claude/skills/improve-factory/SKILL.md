@@ -32,13 +32,13 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    `results.jsonl` on main has lines for two versions from the last seven days, say so
    and stop.
 
-   If `results.jsonl` on main has a finished run from the last seven days, use it as the
-   first round of OLD. That is only fair if `.claude/agents/`, `benchmark/` apart from
-   `results.jsonl`, and `src/software_factory/benchmark.py` are the same on main as in the
-   commit that the run names, and its pull request says that it used the same models as
-   you will. Then follow `/run-task` and `/run-benchmark` as they are in that commit for
-   all other rounds too, because newer ones may work in another way. If that round solved 9 or 10 of the 10 tasks, a change could hardly turn out
-   clearly better, so testing one isn't worth the usage. Say so and stop.
+   Only when you start a new branch: if `results.jsonl` on main has a finished run from
+   the last seven days, use it as the first round of OLD. That is only fair if
+   `.claude/agents/`, `benchmark/` apart from `results.jsonl`, and
+   `src/software_factory/benchmark.py` are the same on main as in the commit that the run
+   names, and its pull request says that it used the same models as you will. If that
+   round solved 9 or 10 of the 10 tasks, a change could hardly turn out clearly better,
+   so testing one isn't worth the usage. Say so and stop.
 2. **Study.** Look for one thing that went wrong in at least two tasks. Use
    `factory report` and `factory history N`, the plans and `needs-owner` comments on
    the issues, the reviews and fixes in the pull requests, and the named tasks in
@@ -58,6 +58,10 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    - Start every agent as a general agent, with the text of its file in that worktree
      as its instructions. Do this for OLD as well, so that the comparison is fair.
      Choose the same models for both.
+   - In every round and every session, follow `/run-task` and `/run-benchmark` as they are
+     in the worktree of OLD, by reading the files there. The newest versions may work in
+     another way. The safety rules and limits on the newest main always count too. If one
+     of them changes how the tasks are done, stop and tell the owner.
    - Add each result to `benchmark/results.jsonl` on your `claude/improve-DATE` branch,
      then commit and push. Leave the instructions alone from now on. The lines of an
      earlier run that you use go in first, exactly as they are on main.
