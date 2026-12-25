@@ -193,6 +193,18 @@ factory protects src/app.js path/to/project
 `factory check` also shows the settings it found, so you can see whether it
 understood your file.
 
+Before the first night run, check the rest of the setup:
+
+```sh
+factory doctor path/to/project
+```
+
+It prints one line per check: the folder is a git repo with a remote called
+origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
+for commits, the programs in the test command can be found, and `schedule.toml`,
+if there is one, is valid. A line that starts with `error:` says how to fix the
+problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
+
 ## Keeping secrets out
 
 Run this before every push. It checks each new commit for passwords and keys,
