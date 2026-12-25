@@ -93,8 +93,8 @@ GITIGNORE = """\
 __pycache__/
 .pytest_cache/
 *.egg-info/
-build/
-dist/
+/build/
+/dist/
 .venv/
 .env
 """

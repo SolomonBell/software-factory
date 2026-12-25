@@ -206,6 +206,24 @@ def test_other_usable_names(here, name, package):
     assert load(here / name).name == name
 
 
+@pytest.mark.parametrize("name", ["build", "dist", "my-app"])
+def test_git_ignores_none_of_the_created_files(here, name):
+    assert main(["new", name]) == 0
+    project = here / name
+    created = files(project)
+    # The ignore settings of whoever runs the tests must not matter.
+    git = ["git", "-c", f"core.excludesFile={os.devnull}"]
+    subprocess.run([*git, "init", "-q", "--template="], cwd=project, check=True)
+    listed = subprocess.run(
+        [*git, "ls-files", "--others", "--exclude-standard"],
+        cwd=project,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert set(listed.stdout.splitlines()) == created
+
+
 def test_readme_shows_the_command():
     text = (REPO / "README.md").read_text(encoding="utf-8")
     section = text.split("## Starting a new project\n")[1].split("\n## ")[0]
