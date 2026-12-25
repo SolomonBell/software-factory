@@ -26,6 +26,9 @@ the step writes a short one.
 
 Don't ask about small choices. Make them, and list them in the plan.
 
+List the files honestly, because two tasks are built at the same time only if they share
+no file. A forgotten file leads to work that doesn't fit together.
+
 Say how big the work is, because a lighter model builds small tasks. It is `small`
 only if all of this is true, and `normal` when you are not sure:
 
@@ -43,6 +46,8 @@ or
 
     PLAN
     Size: <small or normal>
+    Files: <every file the builder will change or add, as a JSON list, tests and docs too.
+    Use a pattern such as "docs/**" if you can't name them>
     Approach: <two or three sentences: what to build and why this way>
     Steps:
     1. <file or area: what changes>

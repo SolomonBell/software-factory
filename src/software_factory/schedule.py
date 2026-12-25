@@ -27,7 +27,7 @@ KEYS = {
     "tasks_per_night",
     "unlimited_nights",
 }
-OPTIONAL = {"nonstop_until"}
+OPTIONAL = {"nonstop_until", "tasks_at_once"}
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,7 @@ class Schedule:
     tasks_per_night: int
     unlimited_nights: int
     nonstop_until: date | None = None  # The last day of working around the clock.
+    tasks_at_once: int = 1  # In one run, on parts of the project that don't overlap.
 
     def is_nonstop(self, now: datetime) -> bool:
         """Whether the hours and the nightly limit are off for now."""
@@ -123,6 +124,10 @@ def parse(data: dict) -> Schedule:
     if nonstop_until is not None and type(nonstop_until) is not date:
         problems.append("nonstop_until must be a date without quotes: 2026-12-31")
 
+    at_once = data.get("tasks_at_once", 1)
+    if type(at_once) is not int or at_once not in (1, 2):
+        problems.append("tasks_at_once must be 1 or 2")
+
     if problems:
         raise SettingsError(problems)
     return Schedule(
@@ -134,4 +139,5 @@ def parse(data: dict) -> Schedule:
         tasks_per_night=data["tasks_per_night"],
         unlimited_nights=nights,
         nonstop_until=nonstop_until,
+        tasks_at_once=at_once,
     )

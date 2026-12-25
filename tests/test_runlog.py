@@ -1,6 +1,7 @@
 import io
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from conftest import commit, git
@@ -116,6 +117,35 @@ def test_the_next_run_picks_up_where_a_cut_off_run_stopped(online, monkeypatch, 
     # If the old run wakes up, it must not carry on as well.
     assert main(["record", "old", "7", "check", str(online)]) == 1
     assert "not working on task 7 any more" in capsys.readouterr().err
+
+
+def test_one_run_builds_two_tasks_at_once(online, monkeypatch, capsys):
+    text = (Path(__file__).parents[1] / "schedule.toml").read_text(encoding="utf-8")
+    assert "tasks_at_once = 2" in text
+    (online / "schedule.toml").write_text(text, encoding="utf-8")
+    both = [issue(), issue(number=8)]
+    claim(monkeypatch, online, "--now", issues=both)
+    run = capsys.readouterr().out.splitlines()[0].removeprefix("Run: ")
+
+    beside = ("--now", "--run", run, "--beside", "7")
+    # Nothing to build beside it must not end the run, as task 7 goes on.
+    assert claim(monkeypatch, online, *beside) == 0
+    assert capsys.readouterr().out == "Stop: no task is ready\n"
+    assert runlog.read(online)[-1].event == "start"
+
+    assert claim(monkeypatch, online, *beside, issues=both) == 0
+    assert f"Run: {run}\nTask: 8\n" in capsys.readouterr().out
+    for number, event in [("7", "build"), ("8", "build"), ("7", "pull-request")]:
+        assert main(["record", run, number, event, str(online)]) == 0
+    assert main(["record", run, "8", "pull-request", str(online)]) == 0
+    main(["report", str(online)])
+    assert "Pull request: 2" in capsys.readouterr().out
+
+
+def test_beside_needs_the_name_of_the_run(online, monkeypatch, capsys):
+    assert claim(monkeypatch, online, "--now", "--beside", "7") == 1
+    assert "--beside needs --run" in capsys.readouterr().err
+    assert runlog.read(online) == []
 
 
 def test_a_run_that_ends_late_does_not_free_a_newer_runs_task(online, monkeypatch):

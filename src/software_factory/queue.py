@@ -9,6 +9,7 @@ from software_factory.runlog import Entry
 from software_factory.schedule import Schedule
 
 PAUSE = "pause"  # The label on an issue that pauses the factory.
+IDEA = "idea"  # The label on an issue that describes a whole small app.
 UNDO = "claude/factory-undo-"  # The start of a branch that undoes a change.
 
 # A run that hits the usage limit can't say so. It counts as over once it has
@@ -41,10 +42,12 @@ def pick(
     now: datetime,
     schedule: Schedule | None,
     ignore_schedule: bool = False,
+    beside: int | None = None,
 ) -> Pick:
     """Choose a task from GitHub's lists of open issues and pull requests.
 
     ignore_schedule skips the hours and the nightly limit, but not a pause.
+    beside is the task this run is working on, to choose a second one next to it.
     """
     if not schedule and not ignore_schedule:
         raise Stop("no schedule is set")
@@ -54,6 +57,11 @@ def pick(
     _check_undo(in_review)
     _check_other_runs(entries, run, now)
     night = None if ignore_schedule else _check_hours(now, schedule)
+
+    if beside is not None:
+        _check_beside(issues, entries, run, beside, schedule)
+        # An app has steps that build on each other, so it is built alone.
+        issues = [i for i in issues if i["number"] != beside and not _is_idea(i)]
 
     waiting, too_many = [], []
     for number in _ready(issues):
@@ -88,8 +96,41 @@ def _branch(pull: dict) -> str | None:
 def check_owner(entries: list[Entry], run: str, number: int) -> None:
     """Stop a run that another run has replaced."""
     starts = [entry for entry in entries if entry.event == runlog.START]
-    if not starts or (starts[-1].run, starts[-1].task) != (run, number):
+    replaced = not starts or starts[-1].run != run
+    if replaced or number not in _started_by(entries, run):
         raise Stop(f"run {run} is not working on task {number} any more")
+
+
+def _started_by(entries: list[Entry], run: str) -> set[int]:
+    """The tasks that this run was the last one to start."""
+    last = {e.task: e.run for e in entries if e.event == runlog.START}
+    return {number for number, starter in last.items() if starter == run}
+
+
+def _check_beside(
+    issues: list[dict],
+    entries: list[Entry],
+    run: str,
+    number: int,
+    schedule: Schedule | None,
+) -> None:
+    """Stop unless this run may start a second task next to this one."""
+    if schedule is None or schedule.tasks_at_once < 2:
+        raise Stop("schedule.toml allows one task at a time")
+    check_owner(entries, run, number)
+    unfinished = {
+        task for task in _started_by(entries, run) if _since_last_result(entries, task)
+    }
+    if number not in unfinished:
+        raise Stop(f"run {run} has finished task {number}, so nothing is beside it")
+    if unfinished != {number}:
+        raise Stop(f"run {run} is already working on two tasks")
+    if any(issue["number"] == number and _is_idea(issue) for issue in issues):
+        raise Stop(f"task {number} is an idea for an app, which is built alone")
+
+
+def _is_idea(issue: dict) -> bool:
+    return any(label["name"] == IDEA for label in issue["labels"])
 
 
 def _check_pause(issues: list[dict], now: datetime, schedule: Schedule | None) -> None:

@@ -49,7 +49,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 6. Measure | Report, dashboard page with the merge rate, morning summary | Benchmark that scores the factory, and a chart of its scores on the dashboard page | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
-| 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
+| 8. Parallel builders | | Two builders at once, if their plans share no file | Three at once |
 | 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
 | 10. Specialist agents | Commands that find broken links and outdated packages | Commands that find packages with known security problems, and code that no test runs | The agents for security, docs, tests and packages, and the one that suggests ideas |
 | 11. Setup for others | | A command that installs the factory in another project and updates it | A license that lets others use it |
@@ -93,7 +93,8 @@ which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
-[`schedule.toml`](schedule.toml) says when it may work.
+[`schedule.toml`](schedule.toml) says when it may work, and if it may build two tasks at
+once.
 
 **The run log** remembers what every run did. It is a file on its own branch,
 `claude/factory-log`. It also makes sure that only one run works at a time.

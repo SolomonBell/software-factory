@@ -181,3 +181,72 @@ def test_around_the_clock_has_no_hours_or_limit_but_can_be_paused():
         choose([issue(), pause()], now=noon, schedule=hours)
     with pytest.raises(Stop, match="outside working hours"):
         choose([issue()], now=noon + timedelta(days=1), schedule=hours)
+
+
+TWO = {"tasks_at_once": 2}
+WORKING = [ago(2, "new", "start", 4), ago(1, "new", "plan", 4)]
+
+
+def second(items, entries=WORKING, beside=4, **settings):
+    hours = parse(**(TWO | settings))
+    return pick(items, list(entries), "new", NOW, hours, beside=beside)
+
+
+def test_a_run_can_start_a_second_task_beside_its_first():
+    issues = [issue(number=4), issue(number=9), issue(number=7)]
+    assert second(issues) == Pick(7, None)
+    # Without beside, a run gets its own unfinished task back.
+    assert choose(issues, WORKING) == Pick(4, "plan")
+
+
+def test_two_at_once_must_be_switched_on():
+    for settings in ({}, {"tasks_at_once": 1}):
+        with pytest.raises(Stop, match="one task at a time"):
+            pick([issue()], WORKING, "new", NOW, parse(**settings), beside=4)
+    with pytest.raises(Stop, match="one task at a time"):
+        pick([issue()], WORKING, "new", NOW, None, True, 4)
+
+
+def test_a_third_task_has_to_wait():
+    entries = [*WORKING, ago(0.5, "new", "start", 7)]
+    issues = [issue(number=4), issue(number=7), issue(number=9)]
+    with pytest.raises(Stop, match="already working on two"):
+        second(issues, entries)
+    done = [*entries, ago(0.2, "new", "pull-request", 7)]
+    assert second(issues, done, tasks_per_night=5).task == 9
+
+
+def test_a_second_task_needs_an_unfinished_first_one_of_the_same_run():
+    finished = [*WORKING, ago(0.5, "new", "pull-request", 4)]
+    with pytest.raises(Stop, match="has finished task 4"):
+        second([issue()], finished)
+    with pytest.raises(Stop, match="not working on task 5"):
+        second([issue()], beside=5)
+    with pytest.raises(Stop, match="run other is still working"):
+        second([issue()], [*WORKING, ago(0.5, "other", "start", 9)])
+
+
+def test_an_app_is_built_alone():
+    idea = {"labels": [{"name": "ready"}, {"name": "idea"}]}
+    with pytest.raises(Stop, match="no task is ready"):
+        second([issue(number=4), issue(number=7, **idea)])
+    with pytest.raises(Stop, match="built alone"):
+        second([issue(number=4, **idea), issue(number=7)])
+
+
+def test_a_second_task_follows_the_pause_and_the_nightly_limit():
+    with pytest.raises(Stop, match="paused"):
+        second([issue(), pause()])
+    with pytest.raises(Stop, match="tonight's limit of 1"):
+        entries = [Entry(NOW + timedelta(minutes=1), "new", "start", 4)]
+        second([issue()], entries, tasks_per_night=1, start="02:00")
+
+
+def test_a_run_can_record_steps_of_both_tasks():
+    entries = [*WORKING, ago(0.5, "new", "start", 7)]
+    check_owner(entries, "new", 4)
+    check_owner(entries, "new", 7)
+    taken_over = [*entries, ago(0.1, "other", "start", 7)]
+    for number in (4, 7):
+        with pytest.raises(Stop):
+            check_owner(taken_over, "new", number)

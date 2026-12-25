@@ -9,6 +9,7 @@ weekly_reset_day = "Saturday"
 weekly_reset_time = "15:00"
 
 tasks_per_night = 2
+tasks_at_once = 2                 # two builders, if their plans share no file
 unlimited_nights = 2              # no limit on the last two nights of the week
 
 # Around the clock with no task limit, up to and including this day. After it, the
