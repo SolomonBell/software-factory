@@ -188,6 +188,8 @@ def test_folder_that_cannot_be_made_is_a_clear_error(here, capsys, monkeypatch):
                 "audioop",
                 "cgi",
                 "cgitb",
+                "annotationlib",
+                "compression",
                 "chunk",
                 "crypt",
                 "distutils",

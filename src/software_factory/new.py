@@ -13,17 +13,19 @@ TEST = "pytest"
 # Leaves room for the longer file names that Python's tools make from the name.
 MAX_NAME = 100
 
-# Modules that Python 3.11 has and 3.13 doesn't. The new project supports 3.11, so
-# they are refused even when a newer Python runs this. Found by comparing
-# sys.stdlib_module_names of 3.11, 3.12 and 3.13.
-REMOVED = {
+# Modules that only some Python versions from 3.11 to 3.14 have. The new project
+# supports all of them, so these are refused whichever Python runs this. Found by
+# comparing sys.stdlib_module_names of each version.
+NOT_IN_ALL = {
     "aifc",
+    "annotationlib",
     "asynchat",
     "asyncore",
     "audioop",
     "cgi",
     "cgitb",
     "chunk",
+    "compression",
     "crypt",
     "distutils",
     "imghdr",
@@ -162,7 +164,7 @@ def _package(name: str) -> str:
         problem = f"use at most {MAX_NAME} characters"
     elif keyword.iskeyword(package):
         problem = f"{package} is a reserved word in Python"
-    elif package in sys.stdlib_module_names | REMOVED:
+    elif package in sys.stdlib_module_names | NOT_IN_ALL:
         problem = f"{package} is already a module in Python"
     elif package in TAKEN:
         problem = f"{package} would clash with the project's tests or tools"
