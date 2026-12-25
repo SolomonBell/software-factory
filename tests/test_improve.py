@@ -40,12 +40,13 @@ held_back = true
 
 @pytest.fixture
 def factory(repo):
-    """A factory whose branch called new changes one sentence of the builder."""
+    """A factory whose branch called new adds a line to the builder."""
     commit(repo, BUILDER, AGENT)
     commit(repo, "benchmark/tasks.toml", TASKS)
     git(repo, "branch", "old")
     git(repo, "checkout", "--quiet", "-b", "new")
     commit(repo, BUILDER, AGENT + "- Read the plan twice.\n")
+    git(repo, "checkout", "--quiet", "-b", "results")  # Later commits go here.
     return repo
 
 
@@ -61,11 +62,19 @@ def save(repo, **solved):
                 {"factory": sha, "task": "held back", "solved": held, "total": 1},
             ]
     text = "".join(json.dumps(line) + "\n" for line in lines)
-    (repo / "benchmark/results.jsonl").write_text(text)
+    path = repo / "benchmark/results.jsonl"
+    earlier = path.read_text() if path.exists() else ""
+    commit(repo, "benchmark/results.jsonl", earlier + text)
 
 
 def compare(repo, *options):
     return main(["benchmark", "--root", str(repo), "compare", "old", "new", *options])
+
+
+def check_rules(repo):
+    """Check everything committed so far as one change."""
+    git(repo, "branch", "--force", "new")
+    return compare(repo, "--rules")
 
 
 def change(repo, before, after):
@@ -111,7 +120,7 @@ def test_both_versions_need_every_task_equally_often(factory, capsys):
     save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)])
     assert compare(factory) == 1
     assert "new: easy was done 1 times, not 2" in capsys.readouterr().err
-    save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)] * 3)
+    save(factory, new=[(True, True, 1)] * 2)
     assert compare(factory) == 1
     assert "old: held back was done 2 times, not 3" in capsys.readouterr().err
 
@@ -125,22 +134,22 @@ def test_one_round_is_not_enough(factory, capsys):
 @pytest.mark.parametrize("text", [None, "broken", '{"task": "easy"}', "[]"])
 def test_missing_or_broken_results_are_an_error(factory, text, capsys):
     if text:
-        (factory / "benchmark/results.jsonl").write_text(text)
+        commit(factory, "benchmark/results.jsonl", text)
     assert compare(factory) == 1
     assert "results.jsonl" in capsys.readouterr().err
 
 
 def test_a_change_to_one_agent_follows_the_rules(factory, capsys):
     commit(factory, "benchmark/results.jsonl", "{}\n")
-    assert compare(factory, "--rules") == 0
+    assert check_rules(factory) == 0
     assert "follows the rules" in capsys.readouterr().out
 
 
 def test_wrapping_a_rule_differently_or_adding_one_is_fine(factory):
     commit(factory, BUILDER, AGENT.replace("test to\n  make", "test\n  to make"))
-    assert compare(factory, "--rules") == 0
+    assert check_rules(factory) == 0
     commit(factory, BUILDER, AGENT + "- Never guess.\n")
-    assert compare(factory, "--rules") == 0
+    assert check_rules(factory) == 0
 
 
 @pytest.mark.parametrize(
@@ -153,14 +162,14 @@ def test_wrapping_a_rule_differently_or_adding_one_is_fine(factory):
 )
 def test_a_rule_cannot_be_dropped_or_weakened(factory, before, after, capsys):
     change(factory, before, after)
-    assert compare(factory, "--rules") == 1
+    assert check_rules(factory) == 1
     error = capsys.readouterr().err
     assert "gone or changed: Never delete a test to make it pass." in error
 
 
 def test_the_tools_of_an_agent_cannot_change(factory, capsys):
     change(factory, "tools: Read", "tools: Read, Write")
-    assert compare(factory, "--rules") == 1
+    assert check_rules(factory) == 1
     assert "tools must stay" in capsys.readouterr().err
 
 
@@ -169,13 +178,13 @@ def test_the_tools_of_an_agent_cannot_change(factory, capsys):
 )
 def test_nothing_else_can_change(factory, path, capsys):
     commit(factory, path, TASKS + "\n")
-    assert compare(factory, "--rules") == 1
+    assert check_rules(factory) == 1
     assert f"may change, not {path}" in capsys.readouterr().err
 
 
 def test_exactly_one_agent_changes(factory, capsys):
     commit(factory, ".claude/agents/planner.md", AGENT)
-    assert compare(factory, "--rules") == 1
+    assert check_rules(factory) == 1
     assert "exactly one agent must change, not 2" in capsys.readouterr().err
     assert main(
         ["benchmark", "--root", str(factory), "compare", "old", "old", "--rules"]
@@ -186,7 +195,7 @@ def test_exactly_one_agent_changes(factory, capsys):
 def test_removing_an_agent_is_refused(factory, capsys):
     git(factory, "rm", "--quiet", BUILDER)
     git(factory, "commit", "--quiet", "-m", "Remove")
-    assert compare(factory, "--rules") == 1
+    assert check_rules(factory) == 1
     assert "gone or changed" in capsys.readouterr().err
 
 
@@ -219,15 +228,34 @@ def test_one_round_is_enough_to_give_up(factory, capsys):
 def test_the_new_version_must_build_on_the_old_one(factory, capsys):
     git(factory, "checkout", "--quiet", "old")
     commit(factory, BUILDER, AGENT + "- Guess a lot.\n")
-    assert compare(factory, "--rules") == 1
+    assert compare(factory) == 1
     assert "new must build on old" in capsys.readouterr().err
 
 
 def test_earlier_results_must_stay(factory, capsys):
-    git(factory, "checkout", "--quiet", "old")
-    commit(factory, "benchmark/results.jsonl", "{}\n")
-    git(factory, "checkout", "--quiet", "-B", "new")
-    commit(factory, BUILDER, AGENT + "- Read the plan twice.\n")
-    commit(factory, "benchmark/results.jsonl", '{"task": "easy"}\n')
+    save(factory, old=[(True, True, 1)] * 2, new=[(True, False, 1)] * 2)
+    lines = (factory / "benchmark/results.jsonl").read_text()
+    better = lines.replace('"solved": false', '"solved": true')
+    commit(factory, "benchmark/results.jsonl", better)
+    assert compare(factory) == 1
+    assert "changes earlier lines" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("path", [BUILDER, "benchmark/easy/check.py"])
+def test_only_results_may_follow_the_change(factory, path, capsys):
+    save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)] * 2)
+    assert compare(factory) == 0
+    commit(factory, path, "Anything.\n")
+    assert compare(factory) == 1
+    shown = capsys.readouterr()
+    assert f"not {path}" in shown.err
+    assert shown.out.count("Clearly better") == 1
+
+
+def test_the_branch_must_be_checked_out_without_open_changes(factory, capsys):
+    (factory / BUILDER).write_text("Anything.\n")
     assert compare(factory, "--rules") == 1
-    assert "earlier results must stay" in capsys.readouterr().err
+    assert "not committed" in capsys.readouterr().err
+    git(factory, "checkout", "--quiet", "--force", "old")
+    assert compare(factory, "--rules") == 1
+    assert "check out the branch" in capsys.readouterr().err

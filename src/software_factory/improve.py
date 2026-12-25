@@ -105,8 +105,31 @@ def check(root: Path, old: str, new: str) -> list[str]:
             for sentence in _sentences(before)
             if sentence not in kept
         ]
-    if not _show(root, new, RESULTS).startswith(_show(root, start, RESULTS)):
-        problems.append(f"{RESULTS}: earlier results must stay as they are")
+    return problems + _later_problems(root, start, new)
+
+
+def _later_problems(root: Path, old: str, new: str) -> list[str]:
+    """Problems with what came after the change, up to what is checked out.
+
+    The results are saved there, and all of it would go into the pull request.
+    """
+    if git.run(root, "status", "--porcelain").strip():
+        return ["some work here is not committed"]
+    new = _commit(root, new)
+    if git.run(root, "merge-base", new, "HEAD").strip() != new:
+        return ["check out the branch with the change and its results first"]
+    problems = []
+    commits = git.run(root, "rev-list", "--reverse", f"{old}..HEAD").split()
+    for commit in commits:
+        before, after = (_show(root, c, RESULTS) for c in (f"{commit}^", commit))
+        if not after.startswith(before):
+            problems.append(f"{commit[:7]} changes earlier lines in {RESULTS}")
+    names = git.run(root, "diff", "--name-only", "--no-renames", "-z", new, "HEAD")
+    problems += [
+        f"only results may be added after the change, not {name}"
+        for name in names.split("\0")
+        if name and name != RESULTS
+    ]
     return problems
 
 

@@ -52,8 +52,9 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    - Do one round of all tasks with OLD, then one with NEW. If NEW solved no more than
      OLD, go to step 5. Otherwise do a second round of both.
 5. **Compare.** Run `factory benchmark compare OLD NEW` on your branch. Follow its
-   answer, and don't add rounds to change it. Then push an empty commit with the
-   message `Finished: ` and its verdict.
+   answer, and don't add rounds to change it. After opening the pull request below, push
+   an empty commit with the message `Finished: ` and the verdict. If you continue here,
+   look first if the pull request is already open.
    - Clearly better: open a pull request for the branch. Show the table it printed, the
      pattern from step 2 with links, the change, and what could get worse.
    - Anything else: open a pull request from a new branch with only the new lines in
