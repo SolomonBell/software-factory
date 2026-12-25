@@ -44,6 +44,7 @@ It writes these files, and lists each one:
 | `.claude/skills/` | The commands you type in Claude Code, such as `/run-task` |
 | `.github/ISSUE_TEMPLATE/task.yml` | The form for a new task |
 | `.github/workflows/factory.yml` | Checks every pull request on GitHub |
+| `.claude/factory-files.json` | Remembers what the command wrote, so that a later [update](#update-the-files) can tell which files you changed. Commit it, and don't edit it |
 
 The project gets the folder's name unless you add `--name "my-app"`. The command
 never commits, pushes or contacts GitHub.
@@ -115,11 +116,62 @@ from this repo. Clone its main branch into a new folder outside this one, and ru
 "pip install ." there. Then run /run-task 12.
 ```
 
+## Update the files
+
+When the factory gets better, you can bring your project up to date without losing
+your own changes. This is tested, but it hasn't been used on a real project yet.
+
+First get the newest factory, in the folder where you cloned it:
+
+```sh
+git pull
+git clean -fdX build
+pip install .
+```
+
+The second line deletes only the `build` folder that `pip` left there last time. Don't
+skip it: `pip` would also pack the old files from that folder, so files that the factory
+no longer has would still seem to be part of it.
+
+Then give the command the folder of your project:
+
+```sh
+factory install path/to/project --update
+```
+
+It compares each file with `.claude/factory-files.json`, the list from the install, and
+prints what it did in groups:
+
+- **Replaced:** you hadn't changed these files, so they now have the newest version.
+  The list itself is here too when it changed.
+- **Added:** these files are new in the factory.
+- **Left as they are:** you changed these files, or they were never from the factory. An
+  update never overwrites them. To get the improvements too, compare your file with the
+  one in the factory's folder and copy what you want by hand. The factory's version
+  of `factory.yml` is `src/software_factory/checks.yml`.
+- **Not brought back:** you deleted these files, so they stay away.
+- **No longer in the factory:** the factory doesn't have these files anymore. The command
+  never deletes them. Do that yourself if you don't use them.
+
+`factory.toml` is never changed by an update. The command doesn't use git or contact
+GitHub, so look through the changes, commit them and push them to `main` yourself.
+
+**If something fails halfway,** the command puts every file back as it was. If it can't
+put one back, it tells you where the old file is saved. After a power cut, run the
+update again to finish it. You can then delete a leftover folder whose name starts with
+`.factory-update-`.
+
+**If your project has no list,** the update refuses, because it can't tell which files
+you changed. Run the normal install again, with the same `--test` and `--name` as the
+first time. If all files are still the same as the factory's, that only adds the list.
+Otherwise it names the files that are in the way. Rename those, also an edited
+`factory.toml`, and install again. Then put your own changes back.
+
 ## Limits
 
 - `/run-benchmark` is installed too, but it only works in the factory's own repo.
 - The checks run on Linux with Python 3.13. If your project needs something else, add
-  it to `factory.yml`. After that, `factory install` lists the file as different.
+  it to `factory.yml`. After that, an update leaves the file alone, and a normal
+  `factory install` lists it as different.
 - Pull requests from forks can't read `FACTORY_TOKEN`, so their check fails while the
   factory's repo is private.
-- There is no command yet that updates the files when the factory changes.

@@ -99,6 +99,13 @@ explains it from the start. No run has been tested in another repo yet.
 factory install path/to/project --test "npm test"
 ```
 
+When the factory gets better, bring those files up to date. Files that you changed are
+left alone, as [Update the files](install.md#update-the-files) explains:
+
+```sh
+factory install path/to/project --update
+```
+
 The rest of this section is about one of the files it writes.
 
 Each project the factory works on has a `factory.toml` in its root. It tells the

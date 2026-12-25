@@ -108,7 +108,13 @@ def _parser() -> argparse.ArgumentParser:
 
     setup = add("install", _install, "put the factory's files in another git repo")
     setup.add_argument("root", type=Path, metavar="folder", help="the repo's folder")
-    setup.add_argument("--test", required=True, help="command that runs the tests")
+    action = setup.add_mutually_exclusive_group(required=True)
+    action.add_argument("--test", help="command that runs the tests")
+    action.add_argument(
+        "--update",
+        action="store_true",
+        help="bring the files up to date, but keep the ones you changed",
+    )
     setup.add_argument("--name", help="project name (default: the folder's name)")
 
     fresh = add("new", _new, "start a Python project or web page in a new folder")
@@ -293,6 +299,8 @@ def _init(args) -> list[str]:
 
 
 def _install(args) -> list[str]:
+    if args.update:
+        return _update(args)
     written = install.install(args.root, args.test, args.name)
     if written:
         count = "1 file" if len(written) == 1 else f"{len(written)} files"
@@ -301,6 +309,39 @@ def _install(args) -> list[str]:
     else:
         lines = [f"{args.root} already has everything, so nothing was changed."]
     _print_safely("\n".join([*lines, "", install.TO_DO]))
+    return []
+
+
+def _update(args) -> list[str]:
+    if args.name is not None:
+        return ["--name can't be used with --update, so nothing was changed"]
+    done = install.update(args.root)
+    groups = [
+        ("Replaced with the newest version:", done.replaced),
+        ("Added, because they are new in the factory:", done.added),
+        (
+            "Left as they are, because you changed them or they aren't from the "
+            "factory:",
+            done.kept,
+        ),
+        ("Not brought back, because you deleted them:", done.deleted),
+        ("No longer in the factory, so delete them if you don't use them:", done.gone),
+    ]
+    blocks = [
+        "\n".join([title, *(f"  {_on_one_line(name)}" for name in names)])
+        for title, names in groups
+        if names
+    ]
+    if done.replaced or done.added:
+        blocks.insert(0, f"Updated {args.root}.")
+        end = "Look through the changes, then commit them and push them to main."
+    else:
+        rest = "Apart from the files below, " if done.kept or done.deleted else ""
+        text = f"{rest}{args.root} is already up to date, so nothing was changed."
+        blocks.insert(0, text)
+        end = None
+    blocks.append("An update never changes factory.toml.")
+    _print_safely("\n\n".join([*blocks, *([end] if end else [])]))
     return []
 
 
