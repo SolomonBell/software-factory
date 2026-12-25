@@ -107,7 +107,7 @@ def _parser() -> argparse.ArgumentParser:
     record.add_argument("event", choices=runlog.STEPS + runlog.RESULTS)
     add_root(record)
 
-    add_root(add("report", _report, "show the run log as a table"))
+    add_root(add("report", _report, "show the run log as a table with totals"))
     return parser
 
 
@@ -208,5 +208,5 @@ def _record(args) -> list[str]:
 
 
 def _report(args) -> list[str]:
-    print(report.table(runlog.read(args.root)))
+    print(report.text(runlog.read(args.root)))
     return []
