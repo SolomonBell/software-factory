@@ -27,6 +27,7 @@ from software_factory import (
     settings,
     summary,
     task,
+    together,
     upcoming,
 )
 
@@ -40,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = args.run(args)
     except settings.SettingsError as error:
         problems = error.problems
-    except (plan.PlanError, pictures.PictureError) as error:
+    except (plan.PlanError, pictures.PictureError, together.TogetherError) as error:
         problems = error.problems
     except task.NotReady as error:
         problems = error.reasons
@@ -159,6 +160,12 @@ def _parser() -> argparse.ArgumentParser:
     steps = add("history", _history, "show what happened to one task")
     steps.add_argument("task", type=int)
     add_root(steps)
+
+    add(
+        "together",
+        _together,
+        "show which tasks could be built at once, given their files as JSON on stdin",
+    )
 
     measure = add("benchmark", _benchmark, "score the factory on its own past tasks")
     measure.add_argument("--root", type=Path, default=Path("."), help="the factory")
@@ -354,3 +361,13 @@ def _verify(args) -> list[str]:
         if not found:
             print(f"{name}: works", flush=True)
     return problems
+
+
+def _together(args) -> list[str]:
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        raise together.TogetherError([f"the input is not UTF-8: {error}"]) from None
+    found = together.lines(together.parse(text))
+    _print_safely("\n".join(_on_one_line(line) for line in found))
+    return []
