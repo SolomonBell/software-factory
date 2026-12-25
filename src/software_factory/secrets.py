@@ -5,9 +5,10 @@ and then deleted is still visible in the history of a public repo.
 """
 
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+
+from software_factory import git
 
 PATTERNS = {
     "private key": r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY",
@@ -29,10 +30,6 @@ COMPILED = {kind: re.compile(pattern) for kind, pattern in PATTERNS.items()}
 SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template"}
 
 
-class GitError(Exception):
-    """Git could not list the commits, so nothing was checked."""
-
-
 @dataclass(frozen=True)
 class Finding:
     """Where a secret is. Never holds the secret, so it is safe to print."""
@@ -45,16 +42,14 @@ class Finding:
 
 def scan(root: Path, base: str) -> list[Finding]:
     """Check every commit that is on HEAD but not on base."""
-    command = [
-        *("git", "-c", "core.quotePath=false", "log", "--patch", "--unified=0"),
+    log = git.run(
+        root,
+        *("-c", "core.quotePath=false", "log", "--patch", "--unified=0"),
         *("--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"),
         *("--diff-merges=first-parent", "--src-prefix=a/", "--dst-prefix=b/"),
         *("--format=commit %H", "--end-of-options", f"{base}..HEAD", "--"),
-    ]
-    result = subprocess.run(command, cwd=root, capture_output=True)
-    if result.returncode:
-        raise GitError(result.stderr.decode(errors="replace").strip())
-    return scan_log(result.stdout.decode(errors="replace"))
+    )
+    return scan_log(log)
 
 
 def scan_log(log: str) -> list[Finding]:

@@ -1,55 +1,89 @@
-"""The factory command."""
+"""The factory command. Every check exits with 1 when it does not pass."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from software_factory import secrets, settings
+from software_factory import changes, git, secrets, settings, task
 
 
 def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        problems = args.run(args)
+    except settings.SettingsError as error:
+        problems = error.problems
+    except task.NotReady as error:
+        problems = error.reasons
+    except git.GitError as error:
+        problems = [f"nothing was checked: {error}"]
+    for problem in problems:
+        print(f"error: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="factory")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    check = commands.add_parser("check", help="validate a project's factory.toml")
-    check.add_argument("root", nargs="?", type=Path, default=Path("."))
+    def add(name, run, help):
+        command = commands.add_parser(name, help=help)
+        command.set_defaults(run=run)
+        return command
 
-    protects = commands.add_parser("protects", help="say if a path is off limits")
+    def add_root(command):
+        command.add_argument("root", nargs="?", type=Path, default=Path("."))
+
+    def add_base(command):
+        command.add_argument("--base", default="origin/main", help="compare with this")
+
+    add_root(add("check", _check, "validate a project's factory.toml"))
+
+    protects = add("protects", _protects, "say if a path is off limits")
     protects.add_argument("path")
-    protects.add_argument("root", nargs="?", type=Path, default=Path("."))
+    add_root(protects)
 
-    scan = commands.add_parser("secrets", help="find passwords and keys in new commits")
-    scan.add_argument("root", nargs="?", type=Path, default=Path("."))
-    scan.add_argument("--base", default="origin/main", help="what is already public")
+    scan = add("secrets", _secrets, "find passwords and keys in new commits")
+    add_root(scan)
+    add_base(scan)
 
-    args = parser.parse_args(argv)
-    if args.command == "secrets":
-        return _secrets(args.root, args.base)
-    try:
-        project = settings.load(args.root)
-    except settings.SettingsError as error:
-        for problem in error.problems:
-            print(f"error: {problem}", file=sys.stderr)
-        return 1
+    changed = add("changes", _changes, "fail if a branch changes protected files")
+    add_root(changed)
+    add_base(changed)
 
-    if args.command == "check":
-        print(f"{project.name}: settings are valid")
-    else:
-        verdict = "protected" if project.protects(args.path) else "not protected"
-        print(f"{args.path}: {verdict}")
-    return 0
+    add("task", _task, "read an issue as JSON on stdin and say if it may start")
+    return parser
 
 
-def _secrets(root: Path, base: str) -> int:
-    try:
-        findings = secrets.scan(root, base)
-    except secrets.GitError as error:
-        print(f"error: nothing was checked: {error}", file=sys.stderr)
-        return 1
-    for found in findings:
-        where = f"{found.path}:{found.line} in commit {found.commit}"
-        print(f"error: {found.kind} at {where}", file=sys.stderr)
-    if findings:
-        return 1
-    print("no passwords or keys found")
-    return 0
+def _check(args) -> list[str]:
+    print(f"{settings.load(args.root).name}: settings are valid")
+    return []
+
+
+def _protects(args) -> list[str]:
+    protected = settings.load(args.root).protects(args.path)
+    print(f"{args.path}: {'protected' if protected else 'not protected'}")
+    return []
+
+
+def _secrets(args) -> list[str]:
+    findings = secrets.scan(args.root, args.base)
+    if not findings:
+        print("no passwords or keys found")
+    return [f"{f.kind} at {f.path}:{f.line} in commit {f.commit}" for f in findings]
+
+
+def _changes(args) -> list[str]:
+    paths = changes.protected_changes(args.root, args.base)
+    if not paths:
+        print("no protected files changed")
+    return [f"protected file changed: {path}" for path in paths]
+
+
+def _task(args) -> list[str]:
+    ready = task.from_issue(json.load(sys.stdin))
+    print(f"# {ready.number}: {ready.title}\n\n## Goal\n\n{ready.goal}\n")
+    print(f"## Done means\n\n{ready.done}\n")
+    print(f"## Do not touch\n\n{ready.avoid or 'Nothing listed.'}")
+    return []

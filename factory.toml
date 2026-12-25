@@ -9,6 +9,14 @@ setup = 'pip install -e ".[dev]"'
 test = "ruff check . && pytest"
 
 [rules]
-# Agents must not change the checks that judge their own work.
-protected_paths = [".github/**", "factory.toml"]
+# Agents must not change the rules and checks that judge their own work.
+protected_paths = [
+    ".claude/**",
+    ".github/**",
+    "factory.toml",
+    "src/software_factory/changes.py",
+    "src/software_factory/secrets.py",
+    "src/software_factory/settings.py",
+    "src/software_factory/task.py",
+]
 style = "Standard library first. Small functions. Every behavior has a test."

@@ -26,3 +26,10 @@ jobs:
       - run: pytest
       - run: factory check
       - run: factory secrets --base origin/main
+      - name: Agents must leave protected files alone
+        if: startsWith(github.head_ref, 'claude/factory-')
+        # Use the check from main, so a branch cannot weaken it for itself.
+        run: |
+          git worktree add --detach ../main origin/main
+          pip install ../main
+          factory changes --base origin/main
