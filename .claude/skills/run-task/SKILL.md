@@ -36,7 +36,9 @@ fails for another reason, try once more, then stop.
    continue from it. If it has an open pull request, start at step 5.
    If you posted a plan on the issue before, use it and skip step 3's planner.
 3. **Plan.** Update the main branch, run `factory check`, then run the project's
-   `setup` command in its own virtual environment, and its `test` command. If the tests already fail, stop as
+   `setup` command in its own virtual environment, and its `test` command. If the
+   tests already fail, don't start the task. Follow `/undo-change` to find out
+   whether a merged change broke them. If it doesn't end in a pull request, stop as
    described below. Give the `planner` the output of step 1.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.

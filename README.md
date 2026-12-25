@@ -115,6 +115,11 @@ there. Three things keep that safe:
   If it wakes up later, it finds out before it changes anything on GitHub.
 - **No endless retries.** A task that was cut off five times is skipped.
 
+If a merged change breaks something, tell Claude Code what is wrong with
+`/undo-change`. It finds the change, and opens a pull request that takes it out and
+adds a test for the problem. The queue does this by itself when the tests fail on
+main, and starts nothing new until you have merged or closed that pull request.
+
 If you don't want a task any more, close its issue as well as its pull request.
 Otherwise a later run may build it again.
 
