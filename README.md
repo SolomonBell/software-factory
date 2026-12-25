@@ -39,7 +39,7 @@ explains the design.
 | 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
 | 9. Many projects | One queue that balances work across repos | Not started |
 | 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
-| 11. One-command setup | Anyone can install the factory in their own repo | Not started |
+| 11. One-command setup | Anyone can install the factory in their own repo | In progress |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
 
 ## Running a task
@@ -154,6 +154,16 @@ If the folder exists and isn't empty, nothing is changed. The command doesn't ru
 git or create anything on GitHub.
 
 ## Connecting a project
+
+To let the factory work in another repo, install its agents, skills, task form and
+checks there with one command. [Install the factory in another repo](docs/install.md)
+explains it from the start. No run has been tested in another repo yet.
+
+```sh
+factory install path/to/project --test "npm test"
+```
+
+The rest of this section is about one of the files it writes.
 
 Each project the factory works on has a `factory.toml` in its root. It tells the
 agents how to test the project and what to leave alone. Write a starter file with
