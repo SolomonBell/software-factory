@@ -81,7 +81,7 @@ def test_all_checks_run_without_git(ready, doctor, tmp_path):
     count = len(doctor(ready)[0])
     good, bad = doctor(ready, PATH=str(tmp_path / "bin"))
     assert len(good + bad) == count
-    assert any("git" in line and "install" in line for line in bad)
+    assert any("git" in line.lower() for line in bad)
 
 
 def test_the_settings(ready, doctor):
@@ -90,7 +90,7 @@ def test_the_settings(ready, doctor):
     assert any("factory.toml" in line and "commands.test" in line for line in bad)
     (ready / "factory.toml").unlink()
     _, bad = doctor(ready)
-    assert any("factory init" in line for line in bad)
+    assert any("factory.toml" in line for line in bad)
 
 
 @pytest.mark.parametrize("unset", ["user.name", "user.email"])

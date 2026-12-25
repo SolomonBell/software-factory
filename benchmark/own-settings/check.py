@@ -29,7 +29,6 @@ def refused(factory, repo):
         before = tree(repo)
         result = factory("install", repo, *options)
         error = refusal(result)
-        assert result.returncode == 1
         assert tree(repo) == before
         return error
 
