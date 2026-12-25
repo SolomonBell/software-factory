@@ -322,6 +322,6 @@ def test_docs_explain_every_step_of_the_list():
 
 
 def test_readme_links_to_the_guide():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Connecting a project\n")[1].split("\n## ")[0]
-    assert "(docs/install.md)" in section
+    assert "(install.md)" in section

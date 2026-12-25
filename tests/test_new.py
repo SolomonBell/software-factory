@@ -263,13 +263,13 @@ def test_git_ignores_none_of_the_created_files(here, name):
 
 
 def test_readme_shows_the_command():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Starting a new project\n")[1].split("\n## ")[0]
     assert "\nfactory new my-app\n" in section
 
 
 def test_readme_explains_both_kinds():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Starting a new project\n")[1].split("\n## ")[0]
     assert "create a small Python project" in section
     assert "\nfactory new my-app\n" in section

@@ -37,7 +37,8 @@ def lines(tasks):
 
 
 def test_the_example_in_the_readme(monkeypatch, capsys):
-    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    page = Path(__file__).parent.parent / "docs" / "commands.md"
+    readme = page.read_text(encoding="utf-8")
     example = re.search(
         r"factory together <<'END'\n(.*?)END\n.*?```text\n(.*?)```", readme, re.DOTALL
     )
