@@ -27,9 +27,9 @@ name only some of the agents, such as "only security".
 4. **Check the findings yourself.** Repeat each proof. Drop a finding that you can't
    confirm, that an issue covers already, or that the owner rejected before. An issue that
    was closed as "not planned" is a rejection.
-5. **Pick at most three,** fewer if there are already open suggestions, so that no more
-   than five are open. Take real security problems first, then what helps most for the
-   least reading. Three weak ones are worse than one good one.
+5. **Pick the best,** so that no more than five suggestions are open. Take real security
+   problems first, then what helps most for the least reading. Five weak ones are worse
+   than one good one. Join findings that are really one task.
 6. **Suggest them.** Create one issue for each, with the label `suggestion` and only that
    label, in the text below. Write it for someone who has not read the code.
 7. **Finish.** Reply with a list of the suggestions with links, one line on why each is
@@ -58,5 +58,5 @@ The headings must stay exactly like this, because the factory reads them.
 If a task needs a protected file, say so in the goal. The night run can't build it, so the
 owner has to ask for it in Claude Code.
 
-This uses a fair amount of the weekly allowance, because five agents read the project. Run
+This uses a lot of the weekly allowance, because five agents read the whole project. Run
 it at most once a week for the same project, unless the owner asks again.
