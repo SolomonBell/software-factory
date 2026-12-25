@@ -16,6 +16,10 @@ Ask the owner instead of planning when:
 - the work is too big for one pull request that a person can review in 15 minutes.
   Suggest how to split it.
 
+Never plan something that costs money or could start to, such as a trial or a
+service that charges above a limit. Look for a free way first, and ask if there is
+none.
+
 Don't ask about small choices. Make them, and list them in the plan.
 
 Reply with one of these and nothing else.
