@@ -49,7 +49,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 6. Measure | Report, dashboard page with the merge rate, morning summary | Benchmark that scores the factory, and a chart of its scores on the dashboard page | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
-| 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
+| 8. Parallel builders | | Two builders at once, if their plans share no file | Three at once |
 | 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages | | A suggestion that you accepted and the factory built |
 | 11. Setup for others | | A command that installs the factory in another project and updates it | A license that lets others use it |
@@ -81,7 +81,7 @@ Claude Code:
 | Skill | What it does |
 | --- | --- |
 | [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
-| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one after another |
+| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one or two at a time |
 | [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
 | [`/find-work`](.claude/skills/find-work/SKILL.md) | Lets the specialists and the idea finder look, and suggests up to five tasks |
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
@@ -96,7 +96,8 @@ which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
-[`schedule.toml`](schedule.toml) says when it may work.
+[`schedule.toml`](schedule.toml) says when it may work, and if it may build two tasks at
+once.
 
 **The run log** remembers what every run did. It is a file on its own branch,
 `claude/factory-log`. It also makes sure that only one run works at a time.

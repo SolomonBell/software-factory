@@ -186,6 +186,12 @@ def _parser() -> argparse.ArgumentParser:
         "--run", dest="name", help="this run's name, if it already has one"
     )
     pick.add_argument("--now", action="store_true", help="ignore the schedule")
+    pick.add_argument(
+        "--beside",
+        type=int,
+        metavar="TASK",
+        help="claim a second task, while this run still works on this one",
+    )
 
     add_root(
         add("schedule", _schedule, "show the next seven nights the factory may work")
@@ -493,8 +499,11 @@ def _vulnerable(args) -> list[str]:
 
 
 def _next(args) -> list[str]:
+    if args.beside is not None and args.name is None:
+        return ["--beside needs --run, with the name of the run that has the task"]
+    items = json.load(sys.stdin)
     try:
-        run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
+        run, picked = runs.claim(args.root, items, args.name, args.now, args.beside)
     except queue.Stop as reason:
         print(f"Stop: {reason}")
         return []

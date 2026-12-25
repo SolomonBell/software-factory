@@ -10,9 +10,16 @@ from software_factory.runlog import Entry
 
 
 def claim(
-    root: Path, items: list[dict], run: str | None, ignore_schedule: bool
+    root: Path,
+    items: list[dict],
+    run: str | None,
+    ignore_schedule: bool,
+    beside: int | None = None,
 ) -> tuple[str, Pick]:
-    """Claim the next task. Raises Stop, and ends the run, if there is none."""
+    """Claim the next task. Raises Stop, and ends the run, if there is none.
+
+    With beside, the run is still working on that task, so it doesn't end.
+    """
     now = datetime.now(UTC)
     run = run or f"{now:%Y%m%d-%H%M}-{secrets.token_hex(2)}"
     # Even then the file matters, because it sets the time zone for a pause.
@@ -24,13 +31,14 @@ def claim(
 
     def start(entries):
         nonlocal picked
-        picked = queue.pick(items, entries, run, now, hours, ignore_schedule)
+        picked = queue.pick(items, entries, run, now, hours, ignore_schedule, beside)
         return Entry(now, run, runlog.START, picked.task)
 
     try:
         runlog.append(root, start)
     except Stop:
-        _end(root, run, now)
+        if beside is None:
+            _end(root, run, now)
         raise
     return run, picked
 

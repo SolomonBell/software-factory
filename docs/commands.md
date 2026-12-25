@@ -97,8 +97,8 @@ Waiting:
   16: lists no files, so it can't be grouped
 ```
 
-It takes up to 30 tasks. It only prints: it starts nothing, and the queue doesn't
-use it yet.
+It takes up to 30 tasks. It only prints and starts nothing. `/run-queue` uses it to
+decide if two tasks can be built at once.
 
 ## Starting a new project
 
