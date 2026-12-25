@@ -37,7 +37,7 @@ explains the design.
 | 7. Improve itself | Self-improvement loop, model routing | In progress |
 | **Bigger and wider** | | |
 | 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
-| 9. Many projects | One queue that balances work across repos | Not started |
+| 9. Many projects | One queue that balances work across repos | In progress |
 | 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
 | 11. One-command setup | Anyone can install the factory in their own repo | Not started |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
@@ -137,6 +137,9 @@ it can't find a change to undo, it opens a pause issue that says what is wrong.
 
 If you don't want a task any more, close its issue as well as its pull request.
 Otherwise a later run may build it again.
+
+You can [list the projects](docs/projects.md) the factory is to work on, though
+the queue does not use the list yet.
 
 ## Starting a new project
 

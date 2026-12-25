@@ -22,6 +22,7 @@ from software_factory import (
     outdated,
     pictures,
     plan,
+    projects,
     queue,
     report,
     runlog,
@@ -146,6 +147,8 @@ def _parser() -> argparse.ArgumentParser:
     add_root(
         add("schedule", _schedule, "show the next seven nights the factory may work")
     )
+
+    add_root(add("projects", _projects, "list the projects in the order of work"))
 
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
@@ -362,6 +365,17 @@ def _next(args) -> list[str]:
 
 def _schedule(args) -> list[str]:
     print(upcoming.text(schedule.load(args.root), datetime.now(UTC)))
+    return []
+
+
+def _projects(args) -> list[str]:
+    if not args.root.is_dir():
+        return [f"no such folder: {args.root}"]
+    found = projects.load(args.root)
+    if found is None:
+        print("No projects.toml, so the factory works on this project only.")
+    else:
+        print(projects.text(found))
     return []
 
 
