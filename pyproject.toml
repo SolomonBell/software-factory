@@ -30,7 +30,7 @@ packages = ["software_factory", "software_factory.claude", "software_factory.for
 [tool.setuptools.package-data]
 software_factory = ["checks.yml"]
 "software_factory.claude" = ["agents/*.md", "skills/**/*"]
-"software_factory.forms" = ["task.yml"]
+"software_factory.forms" = ["idea.yml", "pause.yml", "task.yml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

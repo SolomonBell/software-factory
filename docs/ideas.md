@@ -3,15 +3,44 @@
 1. **Make a place for it.** Create an empty GitHub repo. Run `factory new my-app`,
    or `factory new my-app --kind web` for an idea that people use in a browser or
    on a phone. Push the result.
-2. **Write the idea.** Open an issue in that repo with the headings Goal, Done
-   means and Do not touch, as in the [idea form](../.github/ISSUE_TEMPLATE/idea.yml).
-   Add the labels `idea` and `ready`.
+2. **Write the idea.** In a project with the factory
+   [installed](install.md), open an issue with the
+   [**New idea** form](../.github/ISSUE_TEMPLATE/idea.yml). In a project without
+   that form, use [the text below](#without-the-form). The issue needs the labels
+   `idea` and `ready`.
 3. **Run it.** Type `/run-task 1` in Claude Code, with the issue's number and the
    repo.
 4. **Approve the plan.** The factory posts a plan and stops. Edit it if you like,
    then remove the `needs-owner` label and run it again.
 5. **Approve the app.** You get one pull request with the whole app.
 6. **Put it online,** if it is a web app: [Putting an app online](launch.md).
+
+## Without the form
+
+Open a new issue, copy this text into it, and replace the examples with your own
+words:
+
+```markdown
+### Goal
+
+A tip calculator for friends who split a restaurant bill on their phones.
+
+### Done means
+
+- I enter the bill and the tip in percent, and see the total
+- I enter how many people pay, and see each person's share
+
+### Do not touch
+
+No accounts and no paid services.
+```
+
+Keep the three headings exactly as they are, or the factory refuses the issue. Add
+the labels `idea` and `ready` by hand.
+
+A project that already has the factory can get the **New idea** form, and the other
+forms, with `factory install path/to/project --update`. See
+[Update the files](install.md#update-the-files).
 
 ## Hidden tests
 

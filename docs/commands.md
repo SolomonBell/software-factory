@@ -127,7 +127,7 @@ git or create anything on GitHub. To connect the new project to the factory, run
 
 ## Connecting a project
 
-To let the factory work in another repo, install its agents, skills, task form and
+To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
 explains it from the start. No run has been tested in another repo yet.
 

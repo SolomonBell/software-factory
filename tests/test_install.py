@@ -19,6 +19,8 @@ from software_factory.settings import load
 REPO = Path(__file__).parents[1]
 CHECKS = REPO / "src" / "software_factory" / "checks.yml"
 FORM = ".github/ISSUE_TEMPLATE/task.yml"
+IDEA_FORM = ".github/ISSUE_TEMPLATE/idea.yml"
+PAUSE_FORM = ".github/ISSUE_TEMPLATE/pause.yml"
 WORKFLOW = ".github/workflows/factory.yml"
 LIST = ".claude/factory-files.json"
 BUILDER = ".claude/agents/builder.md"
@@ -37,8 +39,9 @@ def originals():
     copies = {path.relative_to(REPO).as_posix(): path.read_bytes() for path in paths}
     assert ".claude/agents/builder.md" in copies
     assert ".claude/skills/take-pictures/shoot.js" in copies
-    form = (REPO / FORM).read_bytes()
-    return copies | {FORM: form, WORKFLOW: CHECKS.read_bytes()}
+    forms = (FORM, IDEA_FORM, PAUSE_FORM)
+    copies |= {name: (REPO / name).read_bytes() for name in forms}
+    return copies | {WORKFLOW: CHECKS.read_bytes()}
 
 
 def tree(root):
@@ -560,7 +563,7 @@ def test_update_never_overwrites_what_the_owner_changed(
         assert (repo / ".github").is_symlink()
         assert not (repo / planner).exists()
         out = capsys.readouterr().out
-        kept = [BUILDER, REVIEWER, FORM, WORKFLOW, EXTRA]
+        kept = [BUILDER, REVIEWER, FORM, IDEA_FORM, PAUSE_FORM, WORKFLOW, EXTRA]
         assert sorted(block(out, "Left as they are")) == sorted(kept)
         assert block(out, "Not brought back") == [planner]
         assert out.startswith("Apart from the files below, ")
@@ -575,6 +578,20 @@ def test_update_lists_a_folder_in_place_of_a_file(repo, capsys, monkeypatch):
     assert update(repo) == 0
     assert (repo / BUILDER).is_dir()
     assert block(capsys.readouterr().out, "Left as they are") == [BUILDER]
+
+
+def test_update_adds_the_forms_to_an_older_install(repo, capsys, monkeypatch):
+    added = [IDEA_FORM, PAUSE_FORM]
+    newer(monkeypatch, without=added)
+    assert start(repo) == 0
+    assert not any((repo / name).exists() for name in added)
+    monkeypatch.undo()
+    capsys.readouterr()
+    assert update(repo) == 0
+    assert block(capsys.readouterr().out, "Added") == added
+    for name in added:
+        assert (repo / name).read_bytes() == (REPO / name).read_bytes()
+        assert name in listed(repo)
 
 
 @pytest.mark.parametrize("content", ["mine = 1\n", "not [ valid", None])
@@ -872,3 +889,10 @@ def test_readme_links_to_the_guide():
     text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Connecting a project\n")[1].split("\n## ")[0]
     assert "(install.md)" in section
+
+
+def test_the_guide_names_the_forms():
+    guide = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    section = guide.split("## 1. Run the command\n")[1].split("\n## ")[0]
+    for name in ("idea.yml", "pause.yml", "task.yml"):
+        assert name in section

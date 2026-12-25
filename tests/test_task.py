@@ -1,5 +1,7 @@
 import io
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -87,3 +89,19 @@ def test_command_refuses_and_says_why(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(issue(labels=[]))))
     assert main(["task"]) == 1
     assert capsys.readouterr().err == "error: it has no ready label\n"
+
+
+def test_the_text_to_copy_for_an_idea_is_accepted(monkeypatch):
+    repo = Path(__file__).parents[1]
+    guide = (repo / "docs" / "ideas.md").read_text(encoding="utf-8")
+    section = guide.split("## Without the form\n")[1].split("\n## ")[0]
+    body = section.split("```markdown\n")[1].split("```")[0]
+    form = repo / ".github" / "ISSUE_TEMPLATE" / "idea.yml"
+    labels = re.findall(r"^ +label: (.+)$", form.read_text(encoding="utf-8"), re.M)
+    assert re.findall(r"^### (.+)$", body, re.M) == labels
+
+    idea = issue(body=body, labels=[{"name": "idea"}, {"name": "ready"}])
+    task = from_issue(idea)
+    assert task.goal and task.done and task.avoid
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(idea)))
+    assert main(["task"]) == 0
