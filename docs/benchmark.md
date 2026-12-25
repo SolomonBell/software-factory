@@ -44,6 +44,7 @@ needs the repo's full history, and Node for the web page.
 To run the whole benchmark, ask Claude to use `/run-benchmark`. It uses a lot of the
 weekly allowance, so run it at most once a week. It never starts by itself. Results
 go in `benchmark/results.jsonl`.
+`factory dashboard` shows the score of each finished run from that file.
 
 ## Improving itself
 

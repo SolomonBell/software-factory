@@ -1,4 +1,7 @@
-"""Turns the run log into one web page that works without internet."""
+"""Turns the run log and the benchmark scores into one web page.
+
+The page works without internet.
+"""
 
 from collections import Counter
 from datetime import date, timedelta, tzinfo
@@ -7,9 +10,11 @@ from itertools import dropwhile
 
 from software_factory import report, runlog
 from software_factory.runlog import Entry
+from software_factory.scores import Run, Scores
 
 MAX_DAYS = 30
 NONE_YET = "None yet"
+NO_SCORES = Scores()
 
 STYLE = """\
 :root {
@@ -132,6 +137,10 @@ td {
   min-width: 2.5rem;
 }
 
+.count.wide {
+  min-width: 4.5rem;
+}
+
 .track {
   flex: 1;
 }
@@ -167,23 +176,22 @@ content="default-src 'none'; style-src 'unsafe-inline'">
 FOOT = "</main>\n</body>\n</html>\n"
 
 
-def page(entries: list[Entry], timezone: tzinfo) -> str:
-    """The whole HTML file. Days and times are in the time zone."""
+def page(entries: list[Entry], timezone: tzinfo, scores: Scores = NO_SCORES) -> str:
+    """The whole HTML file. The log's days and times are in the time zone."""
     by_task = report.group_by_task(entries)
-    if not by_task:
-        return "\n".join([HEAD, "<p>The run log is empty.</p>", FOOT])
-    parts = [
-        HEAD,
-        f'<p class="quiet">Times are in {_safe(timezone)}.</p>',
-        _numbers(by_task),
-        "<h2>Finished tasks per day</h2>",
-        '<p class="quiet">A task is finished when it has a pull request.</p>',
-        _chart(_finished_per_day(by_task, timezone)),
-        '<h2 id="tasks">Tasks</h2>',
-        _tasks(entries, by_task, timezone),
-        FOOT,
-    ]
-    return "\n".join(parts)
+    if by_task:
+        log = [
+            f'<p class="quiet">Times are in {_safe(timezone)}.</p>',
+            _numbers(by_task),
+            "<h2>Finished tasks per day</h2>",
+            '<p class="quiet">A task is finished when it has a pull request.</p>',
+            _chart(_finished_per_day(by_task, timezone)),
+            '<h2 id="tasks">Tasks</h2>',
+            _tasks(entries, by_task, timezone),
+        ]
+    else:
+        log = ["<p>The run log is empty.</p>"]
+    return "\n".join([HEAD, *log, _benchmark(scores), FOOT])
 
 
 def approved_at_first_review(entries: list[Entry]) -> bool | None:
@@ -256,14 +264,10 @@ def _chart(finished: Counter[date]) -> str:
     count = min((last - min(finished)).days + 1, MAX_DAYS)
     days = [last - timedelta(days=n) for n in range(count)]
     busiest = max(finished[day] for day in days)
-    parts = [
-        '<table class="chart">',
-        '<thead><tr><th scope="col">Day</th><th scope="col">Tasks</th></tr></thead>',
-        "<tbody>",
-        *(_day(day, finished[day], busiest) for day in days),
-        "</tbody>",
-        "</table>",
+    rows = [
+        _row(day, finished[day], round(100 * finished[day] / busiest)) for day in days
     ]
+    parts = [_bar_table("Day", "Tasks", rows)]
     older = finished.total() - sum(finished[day] for day in days)
     if older:
         tasks = "1 task" if older == 1 else f"{older} tasks"
@@ -272,12 +276,60 @@ def _chart(finished: Counter[date]) -> str:
     return "\n".join(parts)
 
 
-def _day(day: date, count: int, busiest: int) -> str:
-    width = round(100 * count / busiest)
+def _benchmark(scores: Scores) -> str:
+    parts = ["<h2>Benchmark score</h2>"]
+    if scores.finished:
+        note = (
+            "A task is solved when its hidden checks and the project's tests pass "
+            "and no protected file changed. Dates are in UTC."
+        )
+        rows = [_score(run) for run in reversed(scores.finished)]
+        parts.append(f'<p class="quiet">{note}</p>')
+        parts.append(_bar_table("Date", "Tasks solved", rows))
+    elif not scores.unfinished and not scores.unclear:
+        parts.append("<p>The benchmark hasn't been run yet.</p>")
+    if scores.unfinished:
+        start, end = "1 run isn't", "It is"
+        if scores.unfinished > 1:
+            start, end = f"{scores.unfinished} runs aren't", "They are"
+        note = f"{start} finished, because some tasks have no result. {end} left out."
+        parts.append(f'<p class="quiet">{note}</p>')
+    if scores.unclear:
+        start, end = "1 run", "It is"
+        if scores.unclear > 1:
+            start, end = f"{scores.unclear} runs", "They are"
+        note = (
+            f"{start} may not be finished. This copy of the project lacks the history "
+            f"to check it. {end} left out."
+        )
+        parts.append(f'<p class="quiet">{note}</p>')
+    return "\n".join(parts)
+
+
+def _score(run: Run) -> str:
+    # A full bar always means that every task was solved.
+    width = round(100 * run.solved / run.total)
+    return _row(run.date, f"{run.solved} of {run.total}", width, "count wide")
+
+
+def _bar_table(label: str, value: str, rows: list[str]) -> str:
+    parts = [
+        '<table class="chart">',
+        f'<thead><tr><th scope="col">{label}</th><th scope="col">{value}</th></tr>'
+        "</thead>",
+        "<tbody>",
+        *rows,
+        "</tbody>",
+        "</table>",
+    ]
+    return "\n".join(parts)
+
+
+def _row(label: object, value: object, width: int, kind: str = "count") -> str:
     bar = f'<span class="bar" style="width: {width}%"></span>'
     return (
-        f'<tr><th scope="row">{day}</th><td><div class="day">'
-        f'<span class="count">{count}</span><span class="track">{bar}</span>'
+        f'<tr><th scope="row">{label}</th><td><div class="day">'
+        f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'
         "</div></td></tr>"
     )
 
