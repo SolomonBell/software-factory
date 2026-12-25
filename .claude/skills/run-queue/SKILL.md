@@ -1,6 +1,6 @@
 ---
 name: run-queue
-description: Works through the factory's ready issues one by one until the queue is empty, the schedule ends or the usage limit stops it. Use for scheduled runs, or when asked to run the queue now.
+description: Works through the factory's ready issues, one or two at a time, until the queue is empty, the schedule ends or the usage limit stops it. Use for scheduled runs, or when asked to run the queue now.
 ---
 
 # Work through the queue
@@ -44,8 +44,8 @@ Two builders finish sooner, so less work is half done when the usage limit comes
 doesn't save any usage.
 
 1. When the first task, A, has its plan, repeat the commands of step 2 with
-   `--run RUN --beside A` added to `factory next`. On `Stop`, go on with A alone. That
-   doesn't end the run.
+   `--run RUN --beside A` added to `factory next`. On `Stop` or an error,
+   go on with A alone. Neither ends the run here.
 2. Take the second task, B, through steps 1 to 3 of `/run-task`. If it goes back to the
    owner there, go on with A alone.
 3. Compare the `Files` of both plans with `factory together`. Leave out `README.md`, which
@@ -57,18 +57,27 @@ doesn't save any usage.
    own environment:
 
    ```sh
-   git worktree add ../factory-A -b claude/factory-A refs/remotes/origin/main
+   git worktree add --no-track -b claude/factory-A ../factory-A refs/remotes/origin/main
    ```
 
-   Run the project's `setup` command in each. For earlier work, leave out `-b` and check
-   out the branch that exists. Never work on a task in the other one's copy.
-5. Do steps 4 to 9 of `/run-task` for each. Start both builders in one message, so that
+   If the branch is on GitHub already, from earlier work, use this instead:
+
+   ```sh
+   git fetch origin +refs/heads/claude/factory-A:refs/remotes/origin/claude/factory-A
+   git worktree add --no-track -B claude/factory-A ../factory-A refs/remotes/origin/claude/factory-A
+   ```
+
+   Run the project's `setup` command in each. Never work on a task in the other one's
+   copy, and push with the full name: `git push origin claude/factory-A`.
+5. Do steps 4 to 8 of `/run-task` for each. Start both builders in one message, so that
    they work at the same time, and tell each the path of its copy. Do the same for the
    reviewers when both are ready. Run the tests of one copy at a time. Record each step
    with the number of its own task.
-6. If the plan was wrong and both branches change the same file apart from `README.md`,
-   say so in both pull requests. `git diff --name-only refs/remotes/origin/main...HEAD`
-   shows the files of a branch.
+6. Before step 9, look at the files that the branch really changes, with
+   `git diff --name-only refs/remotes/origin/main...HEAD`, and compare them with the other
+   branch as it is now. If both change the same file apart from `README.md`, say so in the
+   text of the pull request. Then do step 9 for each task as soon as it is ready. Don't
+   change a pull request after its `pull-request` is recorded.
 7. When both have a result, remove the two copies with `git worktree remove`.
 
 If one task stops or goes back to the owner, the other goes on. Don't start a third one

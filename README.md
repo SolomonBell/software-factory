@@ -79,7 +79,7 @@ Claude Code:
 | Skill | What it does |
 | --- | --- |
 | [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
-| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one after another |
+| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one or two at a time |
 | [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
