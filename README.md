@@ -50,8 +50,8 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
-| 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
-| 10. Specialist agents | Commands that find broken links and outdated packages | | The agents for security, docs, tests and packages, and the one that suggests ideas |
+| 9. Many projects | | A list of projects | One task list that uses it |
+| 10. Specialist agents | Commands that find broken links and outdated packages | A command that finds packages with known security problems | The agents for security, docs, tests and packages, and the one that suggests ideas |
 | 11. Setup for others | | A command that installs the factory in another project | A license that lets others use it |
 | 12. Full-size app | | | All of it. It comes last and uses everything above |
 

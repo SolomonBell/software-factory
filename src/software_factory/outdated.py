@@ -13,6 +13,7 @@ from pathlib import Path
 FILENAME = "pyproject.toml"
 PYPI = "https://pypi.org/pypi"
 SECONDS = 10  # How long PyPI may stay silent.
+UNREADABLE = "PyPI gave an answer that can't be read"
 
 # A package's name, its extras, and then its range or address.
 ENTRY = re.compile(
@@ -88,7 +89,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for position, group, entry in entries:
         try:
             package = _package(entry, group, position)
-            name = _normal(package.name)
+            name = normal(package.name)
             if name not in answers:
                 answers[name] = _ask(name)
             if isinstance(answers[name], NotChecked):
@@ -259,13 +260,13 @@ def _entries(data: dict) -> list[tuple[int, str | None, str]]:
             if not isinstance(item, str):
                 raise OutdatedError(f"{label} in {FILENAME} must only hold text")
             entries.append((position, group, item))
-    own = _normal(str(project.get("name", "")))
+    own = normal(str(project.get("name", "")))
     return [entry for entry in entries if not _is_named(entry[2], own)]
 
 
 def _is_named(entry: str, name: str) -> bool:
     found = ENTRY.fullmatch(entry)
-    return found is not None and _normal(found[1]) == name
+    return found is not None and normal(found[1]) == name
 
 
 def _package(entry: str, group: str | None, position: int) -> Package:
@@ -287,7 +288,7 @@ def _package(entry: str, group: str | None, position: int) -> Package:
     return Package(name, group, range)
 
 
-def _normal(name: str) -> str:
+def normal(name: str) -> str:
     """The spelling PyPI uses: My_App and my.app are both my-app."""
     return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -300,20 +301,33 @@ def _ask(name: str) -> str | NotChecked:
         return error
 
 
-def newest(name: str) -> str:
-    """The newest release on PyPI that is finished and not withdrawn."""
+def ask(path: str, unknown: str = "this package") -> dict:
+    """What PyPI's JSON data says at a path, such as flask or flask/2.0."""
+    url = f"{PYPI}/{path}/json"
     try:
-        with urllib.request.urlopen(f"{PYPI}/{name}/json", timeout=SECONDS) as answer:
-            releases = json.loads(answer.read())["releases"]
-        usable = [text for text, files in releases.items() if _is_usable(text, files)]
+        with urllib.request.urlopen(url, timeout=SECONDS) as answer:
+            data = json.loads(answer.read())
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            raise NotChecked("PyPI does not know this package") from None
+            raise NotChecked(f"PyPI does not know {unknown}") from None
         raise NotChecked(f"PyPI answered with error {error.code}") from None
     except (OSError, HTTPException):
         raise NotChecked("PyPI could not be reached") from None
+    except ValueError:
+        raise NotChecked(UNREADABLE) from None
+    if not isinstance(data, dict):
+        raise NotChecked(UNREADABLE)
+    return data
+
+
+def newest(name: str) -> str:
+    """The newest release on PyPI that is finished and not withdrawn."""
+    data = ask(name)
+    try:
+        releases = data["releases"]
+        usable = [text for text, files in releases.items() if _is_usable(text, files)]
     except (AttributeError, KeyError, TypeError, ValueError):
-        raise NotChecked("PyPI gave an answer that can't be read") from None
+        raise NotChecked(UNREADABLE) from None
     if not usable:
         raise NotChecked("PyPI has no finished release of this package")
     return max(usable, key=parse)
