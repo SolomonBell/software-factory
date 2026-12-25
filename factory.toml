@@ -1,0 +1,14 @@
+# How the factory works on its own repo.
+
+[project]
+name = "software-factory"
+priority = 1
+
+[commands]
+setup = 'pip install -e ".[dev]"'
+test = "ruff check . && pytest"
+
+[rules]
+# Agents must not change the checks that judge their own work.
+protected_paths = [".github/**", "factory.toml"]
+style = "Standard library first. Small functions. Every behavior has a test."

@@ -1,0 +1,28 @@
+name: Factory task
+description: One piece of work for the factory to build
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be different when this is finished, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done means
+      description: Checks that a test or a reader can confirm, one per line.
+      placeholder: |
+        - Running `factory check` on an empty folder prints an error
+        - A test covers it
+    validations:
+      required: true
+  - type: textarea
+    id: avoid
+    attributes:
+      label: Do not touch
+      description: Files, behavior or ideas that are off limits for this task.
+  - type: markdown
+    attributes:
+      value: The owner adds the `ready` label when the factory may start.

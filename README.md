@@ -1,7 +1,96 @@
 # Software factory
 
 You write a task as a GitHub issue. Claude agents plan it, build it, test it and
-review it. You approve the merge. It is designed to run overnight on Claude
-subscription capacity that would otherwise go unused.
+review it. You approve the merge. It is designed to work through the task list
+overnight, at a set time or on demand, until your spare Claude usage runs out.
+The end goal: write an idea in a doc, and get a finished app with little help.
 
-**Status:** under construction.
+```mermaid
+flowchart LR
+    queue["Task queue<br/>you write an issue"] --> planner[Planner]
+    guard["Usage guard<br/>start, stop, resume"] --> planner
+    planner --> builder[Builder]
+    builder --> tests[Automated tests]
+    tests -- fail --> builder
+    tests -- pass --> reviewer[Reviewer]
+    reviewer -- changes needed --> builder
+    reviewer -- looks good --> merge["Merge<br/>you approve it"]
+    merge --> log[Run log]
+```
+
+## Status
+
+| Phase | What it adds | State |
+| --- | --- | --- |
+| **Core factory** | | |
+| 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | In progress |
+| 2. One supervised task | Planner, builder and reviewer, run while watched | Not started |
+| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | Not started |
+| **Proof that it works** | | |
+| 4. First idea to app | Idea to plan, starter template, hidden tests | Not started |
+| 5. Get it online | Previews, launch step, easy undo | Not started |
+| 6. Measure | Benchmark, dashboard, morning summary | Not started |
+| 7. Improve itself | Self-improvement loop, model routing | Not started |
+| **Bigger and wider** | | |
+| 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
+| 9. Many projects | One queue that balances work across repos | Not started |
+| 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
+| 11. One-command setup | Anyone can install the factory in their own repo | Not started |
+| 12. Idea to finished app | A full-size app, from a doc to online | Not started |
+
+No agents run yet. Everything in the diagram except the task queue and the
+automated tests is still to be built.
+
+## Connecting a project
+
+Each project the factory works on has a `factory.toml` in its root. It tells the
+agents how to test the project and what to leave alone.
+
+```toml
+[project]
+name = "my-app"
+priority = 1                  # lower numbers go first
+
+[commands]
+setup = "npm ci"              # optional
+test = "npm test"
+
+[rules]
+protected_paths = [".github/**", "secrets/**"]
+style = "Follow the existing code. Keep functions short."
+```
+
+Check the file, and see whether a path is protected:
+
+```sh
+factory check path/to/project
+factory protects src/app.js path/to/project
+```
+
+## Keeping secrets out
+
+Run this before every push. It checks each new commit for passwords and keys,
+including ones that a later commit deleted.
+
+```sh
+factory secrets
+```
+
+It recognizes common formats, not every possible secret. If it finds one, remove
+it from the commit, not just from the file. If the commit was already pushed,
+replace the key too.
+
+## Development
+
+Needs Python 3.11 or newer.
+
+```sh
+pip install -e ".[dev]"
+ruff check .
+pytest
+```
+
+## How it is made
+
+Claude agents write much of the code here. A person chooses the work, sets the
+rules and approves every merge.
