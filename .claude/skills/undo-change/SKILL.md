@@ -33,7 +33,9 @@ waiting.
    before the change and fails with it. If it fails on old commits too, a package
    update or an outage may be the cause, and undoing a change won't help.
 3. **Look for an earlier undo** in the open and closed pull requests of the branch
-   `claude/factory-undo-P`.
+   `claude/factory-undo-P`. Count only those whose branch is in this repo
+   (`head.repo.full_name` is this repo), because anyone can use that name in their
+   own copy.
    - One is open: go on with whatever step it still lacks. If nothing is missing,
      give its link and stop.
    - The owner closed one without merging it: that was a no. You can't propose it
@@ -54,6 +56,9 @@ waiting.
    that the task is to undo P and add the test, and that the removed code is meant
    to go. If `factory changes` fails, P changed protected files. Only the owner may
    undo those, so you can't propose it.
+
+   If the builder is stuck, or two rounds of review end without approval, you can't
+   propose the undo either. Don't use the way to stop from `/run-task`.
 7. **Offer the way back.** Open an issue called `Try again: TITLE OF P`, unless there
    is one. Give it the Goal, Done means and Do not touch of the original task, and
    add the problem to "Done means". Don't add the `ready` label: the owner decides
@@ -63,10 +68,14 @@ waiting.
 
 ## When you can't propose an undo
 
-Tell the owner what is broken, what you tried and what you suggest. If the owner
-started this, reply to them. In a scheduled run, open an issue called
-`Main is broken` with that text and the label `pause`, unless one is open. It stops the queue
-until the owner closes it. Without it, every later run would meet the same problem.
+This is the only way to end without an open undo pull request, unless the tests
+pass after all. Tell the owner what is broken, what you tried and what you suggest:
+
+- **Without a run name:** reply to the owner.
+- **With a run name,** also for `/run-queue now`: open an issue called
+  `Main is broken` with that text and the label `pause`, unless one is open. It
+  stops the queue until the owner closes it. Without it, the queue would meet the
+  same problem again and again.
 
 ## Pull request text
 
