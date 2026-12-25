@@ -121,16 +121,26 @@ factory new my-app --kind web
 ```
 
 If the folder exists and isn't empty, nothing is changed. The command doesn't run
-git or create anything on GitHub.
+git or create anything on GitHub. To connect the new project to the factory, run
+`git init -b main my-app` and then `factory install my-app`, as
+[the install guide](install.md) explains.
 
 ## Connecting a project
 
-To let the factory work in another repo, install its agents, skills, task form and
+To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
 explains it from the start. No run has been tested in another repo yet.
 
+If the project has no `factory.toml` yet, give the command that runs its tests:
+
 ```sh
 factory install path/to/project --test "npm test"
+```
+
+If it already has one, leave out `--test`. A valid file is kept exactly as it is:
+
+```sh
+factory install path/to/project
 ```
 
 When the factory gets better, bring those files up to date. Files that you changed are
@@ -166,7 +176,7 @@ setup = "npm ci"              # optional
 test = "npm test"
 
 [rules]
-protected_paths = ["factory.toml", ".github/**", "secrets/**"]
+protected_paths = ["factory.toml", ".github/**", ".claude/**", "schedule.toml", "secrets/**"]
 style = "Follow the existing code. Keep functions short."
 ```
 
@@ -189,7 +199,9 @@ factory doctor path/to/project
 It prints one line per check: the folder is a git repo with a remote called
 origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
 for commits, the programs in the test command can be found, and `schedule.toml`,
-if there is one, is valid. A line that starts with `error:` says how to fix the
+if there is one, is valid. Where the factory is installed, it also checks that
+`.claude/` and `schedule.toml` are protected, so that agents can't change their
+instructions or working hours. A line that starts with `error:` says how to fix the
 problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
 
 ## Keeping secrets out

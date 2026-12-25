@@ -1,4 +1,4 @@
-"""Puts the factory's agents, skills, task form and checks in another repo."""
+"""Puts the factory's agents, skills, forms and checks in another repo."""
 
 import hashlib
 import json
@@ -12,7 +12,7 @@ from software_factory import init, settings
 
 PACKAGE = Path(__file__).parent
 CHECKS = ".github/workflows/factory.yml"
-TASK_FORM = ".github/ISSUE_TEMPLATE/task.yml"
+FORMS = ".github/ISSUE_TEMPLATE"
 LIST = ".claude/factory-files.json"
 ABOUT = (
     "factory install wrote this list of its files, to tell later which ones you "
@@ -40,14 +40,16 @@ class Update:
     gone: list[str] = field(default_factory=list)
 
 
-def install(root: Path, test: str, name: str | None = None) -> list[str]:
+def install(root: Path, test: str | None = None, name: str | None = None) -> list[str]:
     """Write the files that are missing, and return their paths.
 
-    If any file is there with other content, nothing is written at all.
+    A factory.toml that is there stays as it is, if it is valid. Without one, test
+    says what to write in a new one. If factory.toml isn't valid, or another file
+    is there with other content, nothing is written at all.
     """
     _check_repo(root)
-    files = {settings.FILENAME: init.render(root, test, name), **_originals()}
     try:
+        files = _new_settings(root, test, name) | _originals()
         missing = _missing(root, files)
     except OSError as error:
         raise _unreadable(error) from None
@@ -130,6 +132,49 @@ def _check_repo(root: Path) -> None:
         raise settings.SettingsError([problem])
 
 
+def _new_settings(root: Path, test: str | None, name: str | None) -> dict[str, bytes]:
+    """The factory.toml to install, or nothing if the one that is there stays."""
+    path = root / settings.FILENAME
+    if path.is_file():
+        _check_kept(root, test, name)
+        return {}
+    if test is not None:
+        return {settings.FILENAME: init.render(root, test, name)}
+    if path.exists() or path.is_symlink():
+        # Never written: _missing refuses what is there but isn't a file.
+        return {settings.FILENAME: b""}
+    problem = (
+        f"there is no {settings.FILENAME} in {root}, so add --test with the command "
+        "that runs the tests. Nothing was changed"
+    )
+    raise settings.SettingsError([problem])
+
+
+def _check_kept(root: Path, test: str | None, name: str | None) -> None:
+    """Refuse options that the file already answers, and a file that isn't valid."""
+    given = [
+        (option, setting)
+        for option, setting, value in (
+            ("--test", "test command", test),
+            ("--name", "project name", name),
+        )
+        if value is not None
+    ]
+    if given:
+        options, what = (" and ".join(part) for part in zip(*given, strict=True))
+        problem = (
+            f"{settings.FILENAME} is already there, and the {what} must come from it. "
+            f"Leave out {options}, or edit that file instead. Nothing was changed"
+        )
+        raise settings.SettingsError([problem])
+    try:
+        settings.load(root)
+    except settings.SettingsError as error:
+        problem = f"{settings.FILENAME} is already there, but it isn't valid"
+        problems = [problem, *error.problems, "nothing was changed"]
+        raise settings.SettingsError(problems) from None
+
+
 def _unreadable(error: OSError) -> settings.SettingsError:
     problem = f"can't read {error.filename}: {error.strerror}, so nothing was changed"
     return settings.SettingsError([problem])
@@ -184,7 +229,9 @@ def _originals() -> dict[str, bytes]:
         if path.is_file() and "__pycache__" not in path.parts
     ]
     copies = {f".claude/{path.relative_to(claude).as_posix()}": path for path in paths}
-    copies |= {TASK_FORM: forms / "task.yml", CHECKS: PACKAGE / "checks.yml"}
+    names = ("idea.yml", "pause.yml", "task.yml")
+    copies |= {f"{FORMS}/{name}": forms / name for name in names}
+    copies[CHECKS] = PACKAGE / "checks.yml"
     return {name: path.read_bytes() for name, path in copies.items()}
 
 
