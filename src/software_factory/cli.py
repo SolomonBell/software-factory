@@ -17,6 +17,7 @@ from software_factory import (
     git,
     history,
     init,
+    install,
     markdown,
     new,
     outdated,
@@ -95,6 +96,11 @@ def _parser() -> argparse.ArgumentParser:
     add_root(start)
     start.add_argument("--test", required=True, help="command that runs the tests")
     start.add_argument("--name", help="project name (default: the folder's name)")
+
+    setup = add("install", _install, "put the factory's files in another git repo")
+    setup.add_argument("root", type=Path, metavar="folder", help="the repo's folder")
+    setup.add_argument("--test", required=True, help="command that runs the tests")
+    setup.add_argument("--name", help="project name (default: the folder's name)")
 
     fresh = add("new", _new, "start a Python project or web page in a new folder")
     fresh.add_argument("name", help="name of the project and its folder")
@@ -236,6 +242,18 @@ def _days(text: str) -> int:
 def _init(args) -> list[str]:
     created = init.create(args.root, args.test, args.name)
     print(f"{created.name}: wrote {args.root / settings.FILENAME}")
+    return []
+
+
+def _install(args) -> list[str]:
+    written = install.install(args.root, args.test, args.name)
+    if written:
+        count = "1 file" if len(written) == 1 else f"{len(written)} files"
+        lines = [f"Wrote {count} in {args.root}:"]
+        lines += [f"  {path}" for path in written]
+    else:
+        lines = [f"{args.root} already has everything, so nothing was changed."]
+    _print_safely("\n".join([*lines, "", install.TO_DO]))
     return []
 
 

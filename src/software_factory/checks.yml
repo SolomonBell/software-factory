@@ -1,0 +1,56 @@
+# The software factory's checks. `factory install` put this file here.
+name: Factory
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  factory:
+    name: factory
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # The secrets check reads every new commit.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Run the setup and test commands from factory.toml
+        shell: python
+        run: |
+          import subprocess
+          import sys
+          import tomllib
+
+          with open("factory.toml", "rb") as file:
+              commands = tomllib.load(file)["commands"]
+          for name in ("setup", "test"):
+              if name in commands:
+                  print(f"{name}: {commands[name]}", flush=True)
+                  if subprocess.run(commands[name], shell=True).returncode:
+                      sys.exit(f"the {name} command failed")
+      - name: Download the factory
+        uses: actions/checkout@v6
+        with:
+          repository: SolomonBell/software-factory
+          # Needed only while that repo is private. docs/install.md there explains it.
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+          persist-credentials: false
+          path: .factory
+      - name: Install the factory, apart from the project's own packages
+        run: |
+          python -m venv "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory/bin/pip" install ./.factory
+          echo "$RUNNER_TEMP/factory/bin" >> "$GITHUB_PATH"
+      - run: factory check
+      - run: factory secrets --base origin/main
+      - name: Agents must leave protected files alone
+        if: startsWith(github.head_ref, 'claude/factory-')
+        run: factory changes --base origin/main

@@ -65,7 +65,8 @@ def test_works_when_installed_and_the_project_works_too(tmp_path):
     for name in ("pyproject.toml", "README.md"):
         shutil.copy(REPO / name, source)
     skip = shutil.ignore_patterns("*.egg-info", "__pycache__")
-    shutil.copytree(REPO / "src", source / "src", ignore=skip)
+    for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
+        shutil.copytree(REPO / name, source / name, ignore=skip)
 
     factory = make_venv(tmp_path / "factory-venv")
     run("pip install .", source, factory)
