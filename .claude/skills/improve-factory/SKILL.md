@@ -33,10 +33,11 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    and stop.
 
    If `results.jsonl` on main has a finished run from the last seven days, use it as the
-   first round of OLD. That is only fair if `.claude/` and `benchmark/`, apart from
-   `results.jsonl`, are the same on main as in the commit that the run names, and its
-   pull request says that it used the same models as you will. If that round solved 9 or
-   10 of the 10 tasks, no change could turn out clearly better, so say so and stop.
+   first round of OLD. That is only fair if `.claude/`, `benchmark/` apart from
+   `results.jsonl`, and `src/software_factory/benchmark.py` are the same on main as in the
+   commit that the run names, and its pull request says that it used the same models as
+   you will. If that round solved 9 or 10 of the 10 tasks, a change could hardly turn out
+   clearly better, so testing one isn't worth the usage. Say so and stop.
 2. **Study.** Look for one thing that went wrong in at least two tasks. Use
    `factory report` and `factory history N`, the plans and `needs-owner` comments on
    the issues, the reviews and fixes in the pull requests, and the named tasks in
@@ -59,8 +60,10 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    - Add each result to `benchmark/results.jsonl` on your `claude/improve-DATE` branch,
      then commit and push. Leave the instructions alone from now on. The lines of an
      earlier run that you use go in first, exactly as they are on main.
-   - Do one round of all tasks with OLD, unless an earlier run counts as that round. Stop
-     if it solved 9 or 10 of 10. Then do one with NEW. If NEW solved no more than
+   - Do one round of all tasks with OLD, unless an earlier run counts as that round. If it
+     solved 9 or 10 of 10, skip the rest and the comparison: finish as under "Anything
+     else" in step 5, with `Finished: too few failures to improve on`. Otherwise do one
+     with NEW. If NEW solved no more than
      OLD, go to step 5. Otherwise do a second round of both.
 5. **Compare.** Run `factory benchmark compare OLD NEW` on your branch. Follow its
    answer, and don't add rounds to change it. After opening the pull request below, push

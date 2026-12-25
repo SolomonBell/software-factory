@@ -52,7 +52,7 @@ With `/improve-factory`, the factory looks for a pattern in its failed tasks, ch
 one agent's instructions, and does the benchmark twice with the old and twice with the
 new version. A benchmark run from the last seven days counts as the first one with the
 old version. If the old version solves 9 or 10 of the 10 tasks there, the factory stops,
-because no change could then turn out clearly better. Then this command decides:
+because a change could then hardly turn out clearly better. Then this command decides:
 
     factory benchmark compare OLD NEW
 
