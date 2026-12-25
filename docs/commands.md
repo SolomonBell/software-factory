@@ -1,0 +1,198 @@
+# Commands
+
+Every command of the `factory` program that a person would type. `factory --help` lists
+all of them, also those that only the agents use.
+
+## Seeing what the factory does
+
+- **See when it works next:** `factory schedule` lists the next seven nights with
+  their hours and task limits, and says if it is within working hours right now.
+- **See what it did:** `factory report` lists each task with its result, working
+  time, runs and reviews. With `--days 7` it shows only tasks with work in the
+  last 7 days, with their full numbers.
+  Below that it shows how many tasks have a pull request,
+  went back to the owner or are unfinished, and the average working time of those
+  with a pull request.
+- **See it as a web page:** `factory dashboard --out page.html` writes the same
+  numbers to one HTML file, with a chart of finished tasks per day, a table of all
+  tasks and the share of tasks that were approved at the first review. The log
+  doesn't store the reviewer's verdict, so that share is worked out from the order
+  of the steps. The page works without internet, on a phone and in dark mode. An
+  existing file is replaced.
+- **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
+  ready for your yes, waiting for an answer or unfinished. A pull request that
+  undoes a broken change comes first. It also lists factory
+  pull requests that have been open for longer. It only prints, and sends nothing.
+
+  ```sh
+  open="state=open&per_page=100&sort=created&direction=asc"
+  { gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
+    gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
+  ```
+- **See what happened to one task:** `factory history 12` lists each step of issue
+  12 with the date, time and run. A blank line means that a different run picked
+  it up. Times are in the time zone from `schedule.toml`, or in UTC without that
+  file.
+
+## Finding tasks that could be built at the same time
+
+`factory together` shows which waiting tasks change different files, so that they
+could be built at the same time. Give it each task's number and the files its plan
+changes. A file can be a pattern: `*` stays within one folder, and `docs/**` is
+everything in `docs`.
+
+```sh
+factory together <<'END'
+[
+  {"number": 12, "files": ["src/app.py", "docs/**"]},
+  {"number": 14, "files": ["src/clock.py"]},
+  {"number": 15, "files": ["docs/start.md"]},
+  {"number": 16, "files": []}
+]
+END
+```
+
+It prints the largest group without a clash, and why each other task has to wait:
+
+```text
+Together: 12, 14
+Waiting:
+  15: clashes with 12 on docs/start.md (12 lists docs/**)
+  16: lists no files, so it can't be grouped
+```
+
+It takes up to 30 tasks. It only prints: it starts nothing, and the queue doesn't
+use it yet.
+
+## Starting a new project
+
+There are two kinds of project. Both come with a passing test, a README, a
+`.gitignore` and a `factory.toml`, in a new folder called `my-app` where you are.
+
+For a tool, a script or anything else in Python, create a small Python project.
+It already installs, and has a package called `my_app`:
+
+```sh
+factory new my-app
+```
+
+For something people open in a browser or on a phone, create a small web page. It
+is plain HTML, CSS and JavaScript, with nothing to install or build. Its test needs
+[Node](https://nodejs.org) 22 or newer:
+
+```sh
+factory new my-app --kind web
+```
+
+If the folder exists and isn't empty, nothing is changed. The command doesn't run
+git or create anything on GitHub.
+
+## Connecting a project
+
+To let the factory work in another repo, install its agents, skills, task form and
+checks there with one command. [Install the factory in another repo](install.md)
+explains it from the start. No run has been tested in another repo yet.
+
+```sh
+factory install path/to/project --test "npm test"
+```
+
+The rest of this section is about one of the files it writes.
+
+Each project the factory works on has a `factory.toml` in its root. It tells the
+agents how to test the project and what to leave alone. Write a starter file with
+the command that runs the project's tests:
+
+```sh
+factory init path/to/project --test "npm test"
+```
+
+Leave out the path to use the current folder. The project gets the folder's name
+unless you add `--name "my-app"`. If there is already a `factory.toml`, it is left
+unchanged.
+
+Then edit the file to fit the project. For example:
+
+```toml
+[project]
+name = "my-app"
+priority = 1                  # lower numbers go first
+
+[commands]
+setup = "npm ci"              # optional
+test = "npm test"
+
+[rules]
+protected_paths = ["factory.toml", ".github/**", "secrets/**"]
+style = "Follow the existing code. Keep functions short."
+```
+
+Check the file, and see whether a path is protected:
+
+```sh
+factory check path/to/project
+factory protects src/app.js path/to/project
+```
+
+`factory check` also shows the settings it found, so you can see whether it
+understood your file.
+
+Before the first night run, check the rest of the setup:
+
+```sh
+factory doctor path/to/project
+```
+
+It prints one line per check: the folder is a git repo with a remote called
+origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
+for commits, the programs in the test command can be found, and `schedule.toml`,
+if there is one, is valid. A line that starts with `error:` says how to fix the
+problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
+
+## Keeping secrets out
+
+Run this before every push. It checks each new commit for passwords and keys,
+including ones that a later commit deleted.
+
+```sh
+factory secrets
+```
+
+It recognizes common formats, not every possible secret. If it finds one, remove
+it from the commit, not just from the file. If the commit was already pushed,
+replace the key too.
+
+## Checking the docs
+
+This lists links to files and headings that don't exist, and `factory` commands that
+the installed version doesn't have. It reads every Markdown file that git tracks, and
+changes nothing:
+
+```sh
+factory docs
+```
+
+Add a path to check another project. Links to websites are not checked.
+
+## Checking for newer packages
+
+See which packages of a Python project are behind. Leave out the path to use the
+current folder:
+
+```sh
+factory outdated path/to/project
+```
+
+It reads the packages in `pyproject.toml`, including the optional groups. For each
+one it prints the version range in the file, the newest release on PyPI and if the
+range already allows it:
+
+```text
+pytest (dev): >=9,<10, newest 9.2.0, allowed
+ruff (dev): >=0.16,<0.17, newest 0.17.8, not allowed
+```
+
+Test versions and withdrawn releases don't count. A package that can't be checked
+gets an error line, and the others are still shown. The command changes and
+installs nothing. It sends only the names of the packages to
+[PyPI](https://pypi.org), which is free and needs no account.

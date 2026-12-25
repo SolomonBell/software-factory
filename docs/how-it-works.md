@@ -76,7 +76,9 @@ lighter model builds it, and the run's own model takes over when that goes wrong
 Planning and review always use the run's own model. A light model that fails can cost
 more than it saves, so this still has to be measured.
 
-**No automatic merges.** A person decides what goes in. Agents act as the owner's
+**No automatic merges.** A person decides what goes in. For now, the owner lets
+Claude merge finished work from the project's outline, outside the runs, once the tests
+and the reviewer pass it. Agents act as the owner's
 GitHub account, so GitHub can't tell their merges from the owner's. Requiring an
 approval wouldn't help: nobody can approve their own pull request, so every merge
 would be blocked.
