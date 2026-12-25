@@ -15,15 +15,6 @@ from software_factory.runlog import Entry, LogError
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
 
 
-@pytest.fixture
-def online(repo, tmp_path_factory):
-    """The repo from conftest, with a stand-in for GitHub as its origin."""
-    github = tmp_path_factory.mktemp("github")
-    git(github, "init", "--quiet", "--bare")
-    git(repo, "remote", "add", "origin", str(github))
-    return repo
-
-
 def add(root, run, event, task=None, at=NOW):
     return runlog.append(root, lambda _: Entry(at, run, event, task))
 
