@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from software_factory import git, schedule, settings
+from software_factory.install import CHECKS, LIST
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ def run(root: Path) -> list[Result]:
         Result("git name and email", *_identity(root)),
         Result("test command", *_test_command(root)),
         Result("schedule", *_schedule(root)),
+        Result("protected files", *_protected(root)),
     ]
 
 
@@ -133,6 +135,35 @@ def _test_command(root: Path) -> tuple[bool, str]:
         names = ", ".join(missing)
         return False, f"can't find {names}; {setup}install what is missing{rest}"
     return True, f"no program is missing{rest}"
+
+
+# Each entry that must be protected, with made-up or real paths that it covers.
+# A file at the top of .claude/ is not enough, because agents/ is a folder in it.
+_RULES = {
+    ".claude/**": (".claude/made-up", ".claude/made-up/deeper/made-up"),
+    schedule.FILENAME: (schedule.FILENAME,),
+}
+
+
+def _protected(root: Path) -> tuple[bool, str]:
+    try:
+        # Installs from before the list existed have only the checks.
+        if not any((root / name).exists() for name in (LIST, CHECKS)):
+            return True, "the factory is not installed here, so nothing was checked"
+        found = settings.load(root)
+    except (settings.SettingsError, OSError):
+        return False, f"fix {settings.FILENAME} first"
+    missing = [
+        f'"{entry}"'
+        for entry, paths in _RULES.items()
+        if not all(found.protects(path) for path in paths)
+    ]
+    if missing:
+        return False, (
+            f"agents may change the factory's rules; add {', '.join(missing)}"
+            f" to protected_paths in {settings.FILENAME}"
+        )
+    return True, "the agents' instructions and the schedule are protected"
 
 
 # Words that can change what a later name means, or that start text which is not

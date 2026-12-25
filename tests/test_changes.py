@@ -71,3 +71,35 @@ def test_command_fails_on_a_protected_change(project, capsys):
 def test_command_fails_when_main_has_no_settings(repo, capsys):
     assert main(["changes", str(repo), "--base", "main"]) == 1
     assert "nothing was checked" in capsys.readouterr().err
+
+
+@pytest.fixture
+def initialized(repo):
+    """A project whose main has the settings that init writes, and some rules."""
+    git(repo, "checkout", "--quiet", "main")
+    assert main(["init", str(repo), "--test", "npm test"]) == 0
+    git(repo, "add", "factory.toml")
+    commit(repo, ".claude/agents/builder.md", "be careful\n")
+    git(repo, "checkout", "--quiet", "-B", "work")
+    return repo
+
+
+@pytest.mark.parametrize(
+    ("path", "on_main"),
+    [
+        (".claude/agents/builder.md", False),
+        ("schedule.toml", False),
+        ("schedule.toml", True),
+    ],
+)
+def test_new_settings_protect_the_agents_rules(initialized, capsys, path, on_main):
+    if on_main:
+        git(initialized, "checkout", "--quiet", "main")
+        commit(initialized, path, "tasks_per_night = 1\n")
+        git(initialized, "checkout", "--quiet", "-B", "work")
+    commit(initialized, "app.js", "1\n")
+    assert main(["changes", str(initialized), "--base", "main"]) == 0
+    commit(initialized, path, "do anything\n")
+    capsys.readouterr()
+    assert main(["changes", str(initialized), "--base", "main"]) == 1
+    assert capsys.readouterr().err == f"error: protected file changed: {path}\n"

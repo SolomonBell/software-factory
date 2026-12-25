@@ -65,7 +65,8 @@ test = {_quote(test)}
 
 [rules]
 # Files that agents must not change. ** matches any folders and files.
-protected_paths = ["factory.toml", ".github/**"]
+# The agents' instructions are in .claude/, and schedule.toml says when they may work.
+protected_paths = ["factory.toml", ".github/**", ".claude/**", "schedule.toml"]
 # How code should be written here, in plain words.
 style = ""
 """
