@@ -35,6 +35,7 @@ from software_factory import (
     summary,
     task,
     together,
+    untested,
     upcoming,
 )
 
@@ -58,7 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         problems = [str(error)]
     except improve.NotComparable as error:
         problems = error.problems
-    except (benchmark.BenchmarkError, outdated.OutdatedError) as error:
+    except (
+        benchmark.BenchmarkError,
+        outdated.OutdatedError,
+        untested.UntestedError,
+    ) as error:
         problems = [str(error)]
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
@@ -143,6 +148,18 @@ def _parser() -> argparse.ArgumentParser:
         add("outdated", _outdated, "compare a Python project's packages with PyPI")
     )
 
+    lacking = add("untested", _untested, "list the lines that no test ran")
+    lacking.add_argument(
+        "report", type=Path, metavar="REPORT", help="a coverage report in LCOV format"
+    )
+    lacking.add_argument(
+        "--limit",
+        type=_one_or_more,
+        default=10,
+        metavar="N",
+        help="show at most N files (default: %(default)s); totals cover all files",
+    )
+
     pick = add(
         "next",
         _next,
@@ -169,7 +186,7 @@ def _parser() -> argparse.ArgumentParser:
     shown = add("report", _report, "show the run log as a table with totals")
     shown.add_argument(
         "--days",
-        type=_days,
+        type=_one_or_more,
         metavar="N",
         help="show only tasks with work in the last N days",
     )
@@ -237,15 +254,15 @@ def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str
     return names
 
 
-def _days(text: str) -> int:
+def _one_or_more(text: str) -> int:
     try:
-        days = int(text)
+        number = int(text)
     except ValueError:
-        days = 0
-    if days < 1:
+        number = 0
+    if number < 1:
         message = f"must be a whole number, 1 or more, not '{text}'"
         raise argparse.ArgumentTypeError(message)
-    return days
+    return number
 
 
 def _init(args) -> list[str]:
@@ -384,6 +401,12 @@ def _outdated(args) -> list[str]:
     for line in lines:
         _print_safely(_on_one_line(line))
     return [_on_one_line(problem) for problem in problems]
+
+
+def _untested(args) -> list[str]:
+    found = untested.text(untested.read(args.report), args.limit)
+    _print_safely("\n".join(_on_one_line(line) for line in found.split("\n")))
+    return []
 
 
 def _next(args) -> list[str]:
