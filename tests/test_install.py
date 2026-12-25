@@ -147,6 +147,9 @@ def test_the_steps_in_the_guide_get_only_the_newest_files(repo, tmp_path_factory
     for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
         shutil.copytree(REPO / name, source / name, ignore=skip)
     git(source, "init", "-b", "main")
+    git(source, "config", "user.name", "Test")
+    git(source, "config", "user.email", "test@example.com")
+    git(source, "config", "commit.gpgsign", "false")
     git(source, "add", "--all")
     commit(source, EXTRA, "extra\n")
     clone = tmp_path_factory.mktemp("clone") / "software-factory"
