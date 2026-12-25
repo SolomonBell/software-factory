@@ -24,7 +24,10 @@ agents use.
 
   It also shows the [benchmark](benchmark.md) score of each finished run: the date
   and how many tasks were solved, newest first. Held-back tasks count only in the
-  total. A run that isn't finished is left out, and the page says so. The results
+  total. A run that isn't finished is left out, and the page says so. Each run is
+  checked against the list of tasks from its own time, which comes from the project's
+  Git history. If your copy lacks that history, the page may say that a run may not
+  be finished. `git fetch --unshallow` gets the full history. The results
   come from `benchmark/results.jsonl` in the project folder, as it is checked out.
   If a line there can't be read, the command says which one and writes no page.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:

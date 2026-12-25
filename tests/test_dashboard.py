@@ -4,7 +4,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from conftest import commit as save
+from conftest import git
 
+from software_factory import git as software_git
 from software_factory import report, runlog
 from software_factory.cli import main
 from software_factory.dashboard import approved_at_first_review, page
@@ -362,7 +365,10 @@ held_back = true
 """
 
 
-def result(task, solved, date="2027-01-05", commit="abc1234", **more):
+START = "START"
+
+
+def result(task, solved, date="2027-01-05", commit=START, **more):
     found = {"date": date, "factory": commit, "task": task, "solved": solved}
     return json.dumps(found | more)
 
@@ -377,13 +383,22 @@ def full_run(alpha=True, bravo=True, held=2, **more):
 
 @pytest.fixture
 def benchmark_page(command, tmp_path):
-    """Runs the command with these lines of results and gives the page."""
-    folder = tmp_path / "project" / "benchmark"
-    folder.mkdir(parents=True)
-    (folder / "tasks.toml").write_text(TASKS)
+    """Runs the command with these lines of results and gives the page.
+
+    The list of tasks is in the project's history, at the commit START.
+    """
+    project = tmp_path / "project"
+    folder = project / "benchmark"
+    git(project, "init", "--quiet")
+    git(project, "config", "user.name", "Test")
+    git(project, "config", "user.email", "test@example.com")
+    git(project, "config", "commit.gpgsign", "false")
+    save(project, "benchmark/tasks.toml", TASKS)
+    git(project, "tag", "start")
+    start = software_git.run(project, "rev-parse", "--short", "start").strip()
 
     def run(*lines, entries=MIXED):
-        text = "".join(f"{line}\n" for line in lines)
+        text = "".join(f"{line}\n" for line in lines).replace(START, start)
         (folder / "results.jsonl").write_text(text, encoding="utf-8")
         assert command(entries)[0] == 0
         return Page((tmp_path / "page.html").read_text(encoding="utf-8"))
@@ -450,6 +465,36 @@ def test_an_unfinished_run_is_left_out(benchmark_page, partial, first):
     assert score_rows(shown) == [["2027-01-12", "3 of 4"]]
     note = "1 run isn't finished, because some tasks have no result. It is left out."
     assert note in shown.text
+
+
+def test_adding_a_task_keeps_the_earlier_runs(benchmark_page, tmp_path):
+    more = '[echo]\nissue = 5\nsolution = "e"\n'
+    save(tmp_path / "project", "benchmark/tasks.toml", TASKS + more)
+    shown = benchmark_page(
+        *full_run(bravo=False),
+        *full_run(date="2027-01-12"),
+        result("alpha", True),
+    )
+    assert score_rows(shown) == [["2027-01-12", "4 of 4"], ["2027-01-05", "3 of 4"]]
+    assert "1 run isn't finished" in shown.text
+    assert "may not be" not in shown.text
+
+
+@pytest.mark.parametrize(
+    ("count", "note"),
+    [
+        (1, "1 run may not be finished. This copy of the project lacks the history"),
+        (2, "2 runs may not be finished. This copy of the project lacks the history"),
+    ],
+)
+def test_a_run_that_cant_be_checked_is_not_called_unfinished(
+    benchmark_page, count, note
+):
+    shown = benchmark_page(*[result("alpha", True, commit="abc1234")] * count)
+    assert note in shown.text
+    assert score_rows(shown) is None
+    assert "n't finished" not in shown.text
+    assert "hasn't been run yet" not in shown.text
 
 
 def test_several_unfinished_runs_and_no_finished_one(benchmark_page):

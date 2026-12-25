@@ -286,13 +286,22 @@ def _benchmark(scores: Scores) -> str:
         rows = [_score(run) for run in reversed(scores.finished)]
         parts.append(f'<p class="quiet">{note}</p>')
         parts.append(_bar_table("Date", "Tasks solved", rows))
-    elif not scores.unfinished:
+    elif not scores.unfinished and not scores.unclear:
         parts.append("<p>The benchmark hasn't been run yet.</p>")
     if scores.unfinished:
         start, end = "1 run isn't", "It is"
         if scores.unfinished > 1:
             start, end = f"{scores.unfinished} runs aren't", "They are"
         note = f"{start} finished, because some tasks have no result. {end} left out."
+        parts.append(f'<p class="quiet">{note}</p>')
+    if scores.unclear:
+        start, end = "1 run", "It is"
+        if scores.unclear > 1:
+            start, end = f"{scores.unclear} runs", "They are"
+        note = (
+            f"{start} may not be finished. This copy of the project lacks the history "
+            f"to check it. {end} left out."
+        )
         parts.append(f'<p class="quiet">{note}</p>')
     return "\n".join(parts)
 
