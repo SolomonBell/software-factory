@@ -168,3 +168,15 @@ def test_the_log_branch_tells_vercel_not_to_publish_it(online):
     settings = json.loads((online / "vercel.json").read_text())
     assert settings == {"git": {"deploymentEnabled": False}}
     assert len(runlog.read(online)) == 2
+
+
+def test_an_older_log_branch_without_that_file_gets_it(online):
+    entry = {"at": NOW.isoformat(), "run": "old", "event": "stop", "task": None}
+    git(online, "checkout", "--quiet", "--orphan", "log")
+    git(online, "rm", "-r", "--quiet", "--cached", ".")
+    commit(online, runlog.FILENAME, json.dumps(entry) + "\n")
+    git(online, "push", "--quiet", "origin", f"HEAD:{runlog.REF}")
+    added = add(online, "a", "start", 7)
+    assert runlog.read(online) == [Entry(NOW, "old", "stop"), added]
+    git(online, "fetch", "origin", runlog.REF)
+    git(online, "cat-file", "-e", "FETCH_HEAD:vercel.json")

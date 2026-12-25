@@ -533,3 +533,9 @@ def test_folder_with_a_file_gets_no_web_page(here, capsys):
     assert main(["new", "my-app", "--kind", "web"]) == 1
     assert contents(here) == {"my-app/index.html": b"mine"}
     assert "so nothing was changed" in capsys.readouterr().err
+
+
+def test_a_web_page_does_not_publish_its_tests_and_settings(page):
+    hidden = (page / ".vercelignore").read_text().split()
+    assert {"tests/", "factory.toml"} <= set(hidden)
+    assert not {"index.html", "style.css", "greet.js", "app.js"} & set(hidden)
