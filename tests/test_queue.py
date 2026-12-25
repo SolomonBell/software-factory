@@ -366,6 +366,7 @@ def test_a_project_that_could_not_be_read_is_skipped():
         ({"me/game": []}, [HOME, GAME], "the issues of me/factory are missing"),
         ({"me/game": []}, [GAME], "no project in projects.toml has home = true"),
         ({"me/factory": [], "a/b": []}, [HOME], "not in projects.toml: a/b"),
+        ({"me/factory": [pause()], "Me/Factory": []}, [HOME], "given twice"),
     ],
 )
 def test_wrong_lists_are_errors(lists, listed, problem):
@@ -375,18 +376,33 @@ def test_wrong_lists_are_errors(lists, listed, problem):
 
 def test_nothing_to_do_when_every_project_is_paused():
     home = Project("me/factory", 1, paused=True, home=True)
-    with pytest.raises(Stop, match="every project is paused"):
+    with pytest.raises(Stop, match="projects.toml pauses it"):
         pick_project({"me/factory": [issue()]}, [home], [], "new", NOW, None, True)
 
 
-def test_a_second_task_of_the_same_project():
+def test_a_second_task_comes_from_the_same_project():
     entries = [work(0.1, "new", "start"), work(0.1, "new", "plan")]
     issues = [issue(), issue(number=9)]
-    two = parse(**TWO)
+    listed = [HOME, GAME, SITE]
 
-    def beside(project):
-        return pick(issues, entries, "new", NOW, two, True, 7, project)
+    def beside(project, number=7, home=(), listed=listed):
+        lists = {"me/factory": [*home, issue(number=2)], "me/game": issues}
+        lists["me/site"] = issues
+        two, chosen = parse(**TWO), (project, number)
+        found, picked = pick_project(
+            lists, listed, entries, "new", NOW, two, True, chosen
+        )
+        return found.name, picked.task
 
-    assert beside("me/game").task == 9
-    with pytest.raises(Stop, match="not working on task 7"):
-        beside(None)
+    assert beside("ME/game") == ("me/Game", 9)
+    for project, number in (("me/factory", 7), ("me/site", 7), ("me/game", 9)):
+        with pytest.raises(Stop, match=f"not working on task {number}"):
+            beside(project, number)
+    with pytest.raises(Stop, match="paused by issue 1"):
+        beside("me/game", home=[pause()])
+    with pytest.raises(Stop, match="main is broken"):
+        beside("me/game", home=[pull("claude/factory-undo-30")])
+    with pytest.raises(Stop, match="projects.toml pauses it"):
+        beside("me/game", listed=[HOME, replace(GAME, paused=True), SITE])
+    with pytest.raises(SettingsError, match="not in projects.toml: a/b"):
+        beside("a/b")

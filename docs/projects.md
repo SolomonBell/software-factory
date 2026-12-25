@@ -7,6 +7,9 @@ project yet,** so this repo has no `projects.toml` for now.
 
 Before you add a project, [install the factory in it](install.md), so that it has a
 `factory.toml`, the task form and the checks. Claude also needs access to its repo.
+**Leave out the guide's steps for a `schedule.toml` and a scheduled task,** or switch that
+task off if the project already has one. Otherwise two factories work on the same tasks,
+and neither knows about the other.
 
 An example:
 

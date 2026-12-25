@@ -250,6 +250,22 @@ def test_a_run_through_two_projects(online, monkeypatch, capsys):
     assert main(["history", "7", str(online)]) == 1
 
 
+def test_a_second_task_of_another_project(online, monkeypatch, capsys):
+    listed(online)
+    text = Path(__file__).parent.parent.joinpath("schedule.toml").read_text()
+    (online / "schedule.toml").write_text(text)
+    add(online, "mine", "start", 7, at=datetime.now(UTC))
+    lists = {"me/factory": [issue(), issue(number=8)], "me/game": [issue()]}
+    options = ["--projects", "--now", "--run", "mine", "--beside", "7"]
+    options += ["--project", "me/factory"]
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert "Project: me/factory\nTask: 8\n" in capsys.readouterr().out
+    # A refused second task doesn't end the run.
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert "already working on two tasks" in capsys.readouterr().out
+    assert runlog.read(online)[-1].event == "start"
+
+
 def git_show(root):
     text = git_output(root, "show", f"origin/{runlog.BRANCH}:{runlog.FILENAME}")
     return [json.loads(line) for line in text.splitlines()]
@@ -278,9 +294,10 @@ def test_a_run_ends_when_no_project_has_a_task(online, monkeypatch, capsys):
     [
         (["--projects"], [], "must be an object"),
         ([], {}, "must be a list"),
-        (["--projects", "--project", "me/game"], {}, "leave out the other"),
+        (["--projects", "--project", "me/game"], {}, "needs --projects and --beside"),
+        (["--project", "me/game"], [], "needs --projects and --beside"),
+        (["--projects", "--run", "a", "--beside", "7"], {}, "needs --project too"),
         (["--projects"], {"me/factory": []}, "no projects.toml"),
-        (["--project", "game"], [], "must be like"),
     ],
 )
 def test_wrong_project_options(online, monkeypatch, capsys, options, issues, problem):

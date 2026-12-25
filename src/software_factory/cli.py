@@ -526,22 +526,26 @@ def _vulnerable(args) -> list[str]:
 def _next(args) -> list[str]:
     if args.beside is not None and args.name is None:
         return ["--beside needs --run, with the name of the run that has the task"]
-    if args.projects and (args.beside is not None or args.project):
-        return ["--projects chooses the project itself, so leave out the other options"]
+    if args.project and not (args.projects and args.beside is not None):
+        return ["--project needs --projects and --beside, to name that task's project"]
+    if args.projects and args.beside is not None and not args.project:
+        return ["--beside needs --project too, with the project of that task"]
     items = json.load(sys.stdin)
     if not isinstance(items, dict if args.projects else list):
         wanted = "an object with a list for each project" if args.projects else "a list"
         return [f"the input must be {wanted}"]
-    project = args.project
+    project = None
     try:
         if args.projects:
             run, project, picked = runs.claim_in_projects(
-                args.root, items, args.name, args.now
+                args.root,
+                items,
+                args.name,
+                args.now,
+                (args.project, args.beside) if args.project else None,
             )
         else:
-            run, picked = runs.claim(
-                args.root, items, args.name, args.now, args.beside, project
-            )
+            run, picked = runs.claim(args.root, items, args.name, args.now, args.beside)
     except queue.Stop as reason:
         print(f"Stop: {reason}")
         return []

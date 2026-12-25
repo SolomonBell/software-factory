@@ -75,8 +75,9 @@ in it stops everything. A pause in another project stops only that project.
    - Run the project's `setup` in an environment of its own, and use the `factory` command
      from this repo's main branch for every check.
    - Change nothing in one project for a task of another.
-3. For two at once, both tasks come from the same project. Make its lists as in step 2 of
-   "Steps", and add `--project OWNER/REPO` to `factory next --run RUN --beside A`.
+3. For two at once, both tasks come from the same project. Collect the lists of all
+   projects again as in step 1, because a pause may be new, and end with
+   `factory next --projects --run RUN --beside A --project OWNER/REPO`.
 4. When you finish, show `factory report --project OWNER/REPO` for each project you worked
    on.
 

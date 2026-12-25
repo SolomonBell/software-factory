@@ -16,39 +16,43 @@ def claim(
     run: str | None,
     ignore_schedule: bool,
     beside: int | None = None,
-    project: str | None = None,
 ) -> tuple[str, Pick]:
     """Claim the next task. Raises Stop, and ends the run, if there is none.
 
     With beside, the run is still working on that task, so it doesn't end.
     """
-    name = projects.log_name(root, project)
 
     def choose(entries, run, now, hours):
-        picked = queue.pick(
-            items, entries, run, now, hours, ignore_schedule, beside, name
+        return None, queue.pick(
+            items, entries, run, now, hours, ignore_schedule, beside
         )
-        return name, picked
 
     run, (_, picked) = _claim(root, choose, run, ignore_schedule, beside is None)
     return run, picked
 
 
 def claim_in_projects(
-    root: Path, lists: dict[str, list[dict]], run: str | None, ignore_schedule: bool
+    root: Path,
+    lists: dict[str, list[dict]],
+    run: str | None,
+    ignore_schedule: bool,
+    beside: tuple[str, int] | None = None,
 ) -> tuple[str, str, Pick]:
-    """Claim the next task of all projects. Also gives the project's name."""
+    """Claim the next task of all projects. Also gives the project's name.
+
+    With beside, a project and a task in it, the second task is of that project.
+    """
     listed = projects.load(root)
     if listed is None:
         raise settings.SettingsError([f"no {projects.FILENAME} in {root}"])
 
     def choose(entries, run, now, hours):
         found, picked = queue.pick_project(
-            lists, listed, entries, run, now, hours, ignore_schedule
+            lists, listed, entries, run, now, hours, ignore_schedule, beside
         )
         return projects.log_name(root, found.name), picked
 
-    run, (name, picked) = _claim(root, choose, run, ignore_schedule, ends=True)
+    run, (name, picked) = _claim(root, choose, run, ignore_schedule, beside is None)
     home = next(project.name for project in listed if project.home)
     return run, name or home, picked
 

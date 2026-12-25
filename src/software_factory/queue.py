@@ -99,11 +99,16 @@ def pick_project(
     now: datetime,
     schedule: Schedule | None,
     ignore_schedule: bool = False,
+    beside: tuple[str, int] | None = None,
 ) -> tuple[Project, Pick]:
     """Choose a task from several projects, given GitHub's lists for each name.
 
     One run, one schedule and one nightly limit count for all of them together.
+    beside is a project and the task in it that this run is working on, to choose a
+    second one of the same project.
     """
+    if len({name.lower() for name in lists}) < len(lists):
+        raise SettingsError(["a project is given twice"])
     lists = {name.lower(): items for name, items in lists.items()}
     if unknown := lists.keys() - {project.name.lower() for project in listed}:
         raise SettingsError([f"not in {projects.FILENAME}: {name}" for name in unknown])
@@ -118,6 +123,10 @@ def pick_project(
     _check_pause([item for item in items if "head" not in item], now, schedule)
     _check_undo({_branch(item) for item in items if "head" in item})
 
+    if beside:
+        listed = [p for p in listed if p.name.lower() == beside[0].lower()]
+        if not listed:
+            raise SettingsError([f"not in {projects.FILENAME}: {beside[0]}"])
     found, reasons = [], []
     for project in listed:
         if project.paused:
@@ -133,7 +142,8 @@ def pick_project(
                 now,
                 schedule,
                 ignore_schedule,
-                project=name,
+                beside[1] if beside else None,
+                name,
             )
         except Stop as reason:
             reasons.append((project.name, str(reason)))
@@ -152,7 +162,7 @@ def pick_project(
 
 def _why_nowhere(reasons: list[tuple[str, str]]) -> str:
     if not reasons:
-        return "every project is paused"
+        return f"nothing may start, because {projects.FILENAME} pauses it"
     if len({reason for _, reason in reasons}) == 1:
         return reasons[0][1]
     return "; ".join(f"{name}: {reason}" for name, reason in reasons)
