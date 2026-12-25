@@ -109,6 +109,8 @@ def test_the_new_repo_passes_check(repo, capsys):
     assert main(["check", str(repo)]) == 0
     assert f"{repo.name}: settings are valid" in capsys.readouterr().out
     assert load(repo).test == "npm test"
+    assert load(repo).protects(BUILDER)
+    assert load(repo).protects("schedule.toml")
 
 
 def test_works_after_pip_install(repo, tmp_path_factory):
@@ -192,6 +194,19 @@ def test_other_settings_are_a_clash_too(repo, capsys):
     assert start(repo) == 0
     before = tree(repo)
     assert main(["install", str(repo), "--test", "pytest"]) == 1
+    assert tree(repo) == before
+    assert "factory.toml is already there with other" in capsys.readouterr().err
+
+
+def test_an_older_settings_file_is_not_rewritten(repo, capsys):
+    assert start(repo) == 0
+    path = repo / "factory.toml"
+    new = path.read_text(encoding="utf-8")
+    old = new.replace(', ".claude/**", "schedule.toml"]', "]")
+    assert old != new
+    path.write_text(old, encoding="utf-8")
+    before = tree(repo)
+    assert start(repo) == 1
     assert tree(repo) == before
     assert "factory.toml is already there with other" in capsys.readouterr().err
 
@@ -660,7 +675,7 @@ def test_no_code_of_a_branch_runs_before_the_checks(workflow, first_code):
         assert command not in after
 
 
-def test_installed_files_pass_the_factory_checks(repo):
+def test_installed_files_pass_the_factory_checks(repo, capsys):
     """The commands that the workflow runs, on a repo that has just installed it."""
     assert start(repo) == 0
     git(repo, "add", ".")
@@ -671,6 +686,11 @@ def test_installed_files_pass_the_factory_checks(repo):
     assert main(["changes", str(repo), "--base", "main"]) == 0
     commit(repo, WORKFLOW, "name: nothing\n")
     assert main(["changes", str(repo), "--base", "main"]) == 1
+    git(repo, "reset", "--quiet", "--hard", "HEAD~1")
+    commit(repo, REVIEWER, "approve everything\n")
+    capsys.readouterr()
+    assert main(["changes", str(repo), "--base", "main"]) == 1
+    assert REVIEWER in capsys.readouterr().err
 
 
 def test_docs_explain_the_command():
@@ -692,6 +712,16 @@ def test_docs_explain_the_update():
     assert "`factory.toml` is never changed" in section
     assert "**No run has been tested in another repo yet.**" in text
     assert "There is no command yet" not in text
+
+
+def test_docs_ask_only_older_projects_to_protect_the_rules():
+    text = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    first = text.split("## 1. Run the command\n")[1].split("\n## ")[0]
+    assert "Also add" not in first
+    section = text.split("## Update the files\n")[1].split("\n## ")[0]
+    for word in ('`".claude/**"`', '`"schedule.toml"`', "`protected_paths`"):
+        assert word in section
+    assert "`factory doctor path/to/project`" in section
 
 
 def test_docs_explain_every_step_of_the_list():

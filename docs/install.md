@@ -51,14 +51,15 @@ never commits, pushes or contacts GitHub.
 
 **If a file is already there** with other content, nothing is changed at all, and the
 command lists every file that is in the way. Rename or move those files, then run it
-again. A `factory.toml` that you edited counts as other content too.
+again. A `factory.toml` that you edited counts as other content too, and so does one
+that an older version of the factory wrote.
 
 **If you run it again** when everything is there, it changes nothing and says so.
 
 Open `factory.toml` and make it fit the project. If the project has to install
-something before its tests work, set `setup`. Also add `".claude/**"` to
-`protected_paths`, so that agents can't change their own instructions. Check the
-result with `factory check path/to/project`.
+something before its tests work, set `setup`. A new `factory.toml` already stops agents
+from changing itself, `.github/`, their own instructions in `.claude/` and the hours in
+`schedule.toml`. Check the result with `factory check path/to/project`.
 
 ## 2. Finish the setup
 
@@ -157,6 +158,11 @@ prints what it did in groups:
 `factory.toml` is never changed by an update. The command doesn't use git or contact
 GitHub, so look through the changes, commit them and push them to `main` yourself.
 
+**If your `factory.toml` is from an older version,** agents may be able to change their
+own instructions or the hours when they work. Add `".claude/**"` and `"schedule.toml"`
+to `protected_paths` yourself, and push that to `main`. To see whether something is
+missing, run `factory doctor path/to/project`.
+
 **If something fails halfway,** the command puts every file back as it was. If it can't
 put one back, it tells you where the old file is saved. After a power cut, run the
 update again to finish it. You can then delete a leftover folder whose name starts with
@@ -165,8 +171,8 @@ update again to finish it. You can then delete a leftover folder whose name star
 **If your project has no list,** the update refuses, because it can't tell which files
 you changed. Run the normal install again, with the same `--test` and `--name` as the
 first time. If all files are still the same as the factory's, that only adds the list.
-Otherwise it names the files that are in the way. Rename those, also an edited
-`factory.toml`, and install again. Then put your own changes back.
+Otherwise it names the files that are in the way. Rename those, also an edited or
+older `factory.toml`, and install again. Then put your own changes back.
 
 ## Limits
 
