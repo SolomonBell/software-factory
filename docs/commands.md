@@ -121,7 +121,9 @@ factory new my-app --kind web
 ```
 
 If the folder exists and isn't empty, nothing is changed. The command doesn't run
-git or create anything on GitHub.
+git or create anything on GitHub. To connect the new project to the factory, run
+`git init -b main my-app` and then `factory install my-app`, as
+[the install guide](install.md) explains.
 
 ## Connecting a project
 
@@ -129,8 +131,16 @@ To let the factory work in another repo, install its agents, skills, task form a
 checks there with one command. [Install the factory in another repo](install.md)
 explains it from the start. No run has been tested in another repo yet.
 
+If the project has no `factory.toml` yet, give the command that runs its tests:
+
 ```sh
 factory install path/to/project --test "npm test"
+```
+
+If it already has one, leave out `--test`. A valid file is kept exactly as it is:
+
+```sh
+factory install path/to/project
 ```
 
 When the factory gets better, bring those files up to date. Files that you changed are

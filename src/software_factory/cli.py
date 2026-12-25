@@ -111,14 +111,20 @@ def _parser() -> argparse.ArgumentParser:
 
     setup = add("install", _install, "put the factory's files in another git repo")
     setup.add_argument("root", type=Path, metavar="folder", help="the repo's folder")
-    action = setup.add_mutually_exclusive_group(required=True)
-    action.add_argument("--test", help="command that runs the tests")
+    action = setup.add_mutually_exclusive_group()
+    action.add_argument(
+        "--test",
+        help=f"command that runs the tests, only if there is no {settings.FILENAME}",
+    )
     action.add_argument(
         "--update",
         action="store_true",
         help="bring the files up to date, but keep the ones you changed",
     )
-    setup.add_argument("--name", help="project name (default: the folder's name)")
+    setup.add_argument(
+        "--name",
+        help=f"project name for a new {settings.FILENAME} (default: the folder's name)",
+    )
 
     fresh = add("new", _new, "start a Python project or web page in a new folder")
     fresh.add_argument("name", help="name of the project and its folder")
@@ -324,6 +330,9 @@ def _install(args) -> list[str]:
         lines += [f"  {path}" for path in written]
     else:
         lines = [f"{args.root} already has everything, so nothing was changed."]
+    if settings.FILENAME not in written:
+        kept = f"Kept your {settings.FILENAME} exactly as it is, because it is valid."
+        lines += ["", kept]
     _print_safely("\n".join([*lines, "", install.TO_DO]))
     return []
 
