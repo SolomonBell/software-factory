@@ -173,6 +173,13 @@ def test_the_tools_of_an_agent_cannot_change(factory, capsys):
     assert "tools must stay" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("above", ["\n", "Be bold.\n\n"])
+def test_nothing_goes_above_the_settings_of_an_agent(factory, above, capsys):
+    change(factory, "---\nname", above + "---\nname")
+    assert check_rules(factory) == 1
+    assert "tools must stay" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(
     "path", ["benchmark/tasks.toml", ".claude/skills/a/SKILL.md", "factory.toml"]
 )

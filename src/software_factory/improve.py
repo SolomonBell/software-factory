@@ -226,9 +226,9 @@ def _show(root: Path, commit: str, name: str) -> str:
 
 
 def _heading(text: str) -> str:
-    """The settings between the first two lines of dashes."""
-    parts = text.split("---\n", 2)
-    return parts[1] if len(parts) == 3 else ""
+    """The settings between two lines of dashes, which only count at the very top."""
+    found = re.match(r"---\n.*?^---$", text, re.DOTALL | re.MULTILINE)
+    return found[0] if found else ""
 
 
 def _sentences(text: str) -> list[str]:
