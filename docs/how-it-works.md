@@ -99,7 +99,8 @@ Only an instruction to an agent:
   run commands.
 - Keeping the builder's explanation from the reviewer.
 - Stopping after two rounds of review.
-- Never merging, and never spending money.
+- Never merging, never spending money, and putting an app online only after the
+  owner's yes.
 
 The code checks have limits too:
 

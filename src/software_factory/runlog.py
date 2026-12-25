@@ -16,6 +16,8 @@ from software_factory import git
 BRANCH = "claude/factory-log"
 REF = f"refs/heads/{BRANCH}"
 FILENAME = "log.jsonl"
+# Vercel publishes every branch unless a file on the branch says no.
+OFFLINE = ("vercel.json", '{"git": {"deploymentEnabled": false}}\n')
 TRIES = 5
 
 START = "start"
@@ -74,12 +76,18 @@ def _parse(line: str) -> Entry:
     return Entry(at=at, **data)
 
 
+def file_line(root: Path, name: str, text: str) -> str:
+    """Save a file in git and return its line for `git mktree`."""
+    blob = git.run(root, "hash-object", "-w", "--stdin", input=text).strip()
+    return f"100644 blob {blob}\t{name}\n"
+
+
 def _push(root: Path, entries: list[Entry], parent: str | None) -> bool:
     """Whether GitHub accepted the new version."""
     lines = [json.dumps(asdict(e) | {"at": e.at.isoformat()}) for e in entries]
     text = "\n".join(lines) + "\n"
-    blob = git.run(root, "hash-object", "-w", "--stdin", input=text).strip()
-    tree = git.run(root, "mktree", input=f"100644 blob {blob}\t{FILENAME}\n").strip()
+    lines = [file_line(root, FILENAME, text), file_line(root, *OFFLINE)]
+    tree = git.run(root, "mktree", input="".join(lines)).strip()
     last = entries[-1]
     about = f" task {last.task}" if last.task else ""
     parents = ["-p", parent] if parent else []

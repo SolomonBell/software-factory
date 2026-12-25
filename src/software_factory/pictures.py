@@ -7,7 +7,7 @@ pictures go on their own branch, and the pull request links to them.
 import re
 from pathlib import Path
 
-from software_factory import git
+from software_factory import git, runlog
 
 BRANCH = "claude/factory-pictures"
 REF = f"refs/heads/{BRANCH}"
@@ -38,11 +38,12 @@ def publish(root: Path, repo: str, number: int, files: list[Path]) -> str:
         ).strip()
         for file in files
     }
+    offline = runlog.file_line(root, *runlog.OFFLINE).strip()
     folder = _tree(root, [f"100644 blob {b}\t{name}" for name, b in blobs.items()])
     for _ in range(TRIES):
         parent = _newest(root)
         others = _other_folders(root, parent, number) if parent else []
-        tree = _tree(root, [*others, f"040000 tree {folder}\t{number}"])
+        tree = _tree(root, [offline, *others, f"040000 tree {folder}\t{number}"])
         parents = ["-p", parent] if parent else []
         message = f"Pictures for task {number}"
         commit = git.run(root, "commit-tree", tree, *parents, "-m", message).strip()
@@ -90,7 +91,8 @@ def _newest(root: Path) -> str | None:
 
 def _other_folders(root: Path, commit: str, number: int) -> list[str]:
     lines = git.run(root, "ls-tree", "--full-tree", commit).splitlines()
-    return [line for line in lines if line.split("\t")[1] != str(number)]
+    replaced = {str(number), runlog.OFFLINE[0]}
+    return [line for line in lines if line.split("\t")[1] not in replaced]
 
 
 def _tree(root: Path, lines: list[str]) -> str:
