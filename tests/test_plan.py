@@ -112,6 +112,14 @@ def test_a_step_that_does_not_exist_is_an_error(monkeypatch, capsys, number):
         ("1. Ada", "Ada", "Stories must be a list"),
         ("2. Bo", "3. Bo", "Stories must be a list"),
         ("2. Bo", "2) Bo", "Stories must be a list"),
+        ("2. Bo", "2.Bo", "Stories must be a list"),
+        ("2. Bo", "4.Bo", "Stories must be a list"),
+        ("2. Bo", "(2) Bo", "Stories must be a list"),
+        ("2. Bo", "2: Bo", "Stories must be a list"),
+        ("2. Bo", "**2.** Bo", "Stories must be a list"),
+        ("2. Bo", "Story 2: Bo", "Stories must be a list"),
+        ("## Step 2", "---\n\n## Step 2", "must not contain dividers"),
+        ("## Step 2", "* * *\n\n## Step 2", "must not contain dividers"),
         ("2. Bo", "  2. Bo", "Stories must be a list"),
         ("2. Bo", "- Bo", "Stories must be a list"),
         ("2. Bo enters nothing,", "2. ", "Stories must be a list"),
@@ -140,4 +148,19 @@ def test_a_plan_needs_stories_and_a_sensible_number_of_steps():
     many = start + "".join(step.format(n) for n in range(1, 12))
     assert "the plan needs 1 to 10 steps, and it has 11" in problems(many)
     without = start.split("## Stories")[0] + step.format(1)
-    assert problems(without) == ["Stories must be a list numbered 1. 2. 3. and so on"]
+    assert problems(without) == [
+        "Stories must be a list numbered 1. 2. 3. and so on, "
+        "with the other lines of a story indented"
+    ]
+
+
+@pytest.mark.parametrize("heading", ["#", " ##", "##", " ###", "####"])
+@pytest.mark.parametrize("before", ["- 100 with 20% gives 120", "Don't round."])
+def test_no_other_heading_can_carry_a_story_to_the_builder(heading, before):
+    text = PLAN.replace(before, f"{before}\n\n{heading} Stories\n\n1. Zed sees 7.")
+    assert problems(text)
+
+
+def test_lines_with_only_spaces_count_as_blank():
+    text = PLAN.replace("2. Bo", "   \n2. Bo")
+    assert plan.parse(text).story_count == 2

@@ -54,6 +54,10 @@ def parse(text: str) -> Plan:
     if not title:
         problems.append("the plan must start with its title, and nothing else")
 
+    # The plan is posted with a note below such a line, so it must not hold one.
+    if re.search(r"^\s*([-*_])(\s*\1){2,}\s*$", text, re.MULTILINE):
+        problems.append("the plan must not contain dividers such as ---")
+
     for block in blocks:
         name, _, body = block.partition("\n")
         name = name.strip()
@@ -67,7 +71,7 @@ def parse(text: str) -> Plan:
             problems += [f"step {number}: {problem}" for problem in wrong]
         elif name in ("Summary", "Stories") and name not in parts:
             parts[name] = body.strip()
-            if re.search(r"^\s*#", body, re.MULTILINE):
+            if _has_heading(body):
                 problems.append(f"{name} must not contain headings")
         else:
             problems.append(f"unexpected section: {name}")
@@ -77,7 +81,10 @@ def parse(text: str) -> Plan:
     if not parts.get("Summary"):
         problems.append("Summary is empty")
     if not count:
-        problems.append("Stories must be a list numbered 1. 2. 3. and so on")
+        problems.append(
+            "Stories must be a list numbered 1. 2. 3. and so on, "
+            "with the other lines of a story indented"
+        )
     if not 1 <= len(steps) <= MAX_STEPS:
         problems.append(
             f"the plan needs 1 to {MAX_STEPS} steps, and it has {len(steps)}"
@@ -89,12 +96,21 @@ def parse(text: str) -> Plan:
 
 def _count(stories: str) -> int:
     """How many stories there are, or 0 if the list is not numbered in order."""
-    # Finds everything that looks like a list item, however it is written.
-    items = re.findall(r"^\s*(?:\d+[.)]|[-*+])(?:\s.*)?$", stories, re.MULTILINE)
-    for number, item in enumerate(items, 1):
-        if not re.match(rf"{number}\. +\S", item.lstrip("\n")):
+    count = 0
+    for line in stories.splitlines():
+        next_item = rf"{count + 1}\. +\S"
+        if re.match(next_item, line):
+            count += 1
+        elif re.match(r"\d+[.)]\s", line):
             return 0
-    return len(items)
+        elif count and re.match(rf"\S|\s+{count + 1}[.)]\s", line):
+            return 0  # After the first story, other lines must be indented.
+    return count
+
+
+def _has_heading(text: str) -> bool:
+    """Whether a line could be read as a heading. Those may only be the plan's own."""
+    return re.search(r"^\s*#", text, re.MULTILINE) is not None
 
 
 def _step(title: str, body: str) -> tuple[Step, list[str]]:
@@ -111,6 +127,8 @@ def _step(title: str, body: str) -> tuple[Step, list[str]]:
             problems.append(f"{name} appears twice")
         else:
             fields[name] = text.strip()
+            if _has_heading(text):
+                problems.append(f"{name} must not contain headings")
     for name in ("Goal", "Done means"):
         if not fields[name]:
             problems.append(f"{name} is empty")

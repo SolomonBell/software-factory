@@ -29,10 +29,10 @@ tester only the output of `factory plan --stories`.
      back. Then add the `needs-owner` label first, and post the plan as a comment
      after that. In this order, a run that is cut off can't leave a plan that
      looks approved. The comment starts with the plan's title. Below the plan,
-     after a line with `---`, tell the owner to edit it if they like and to remove
+     add the line `_End of the plan_`, and after it tell the owner to edit it if they like and to remove
      the label to approve it. Record `needs-owner`, and stop.
 3. **Read the approved plan.** Get the plan comment again, because the owner may
-   have edited it. Leave out the first `---` line and what follows it, save the
+   have edited it. Leave out the line `_End of the plan_` and what follows it, save the
    rest outside the project and run `factory plan` on it. Stop if it isn't valid.
 4. **Build each step** that has no "Step K is done" comment yet, in order:
    - Give the `builder` the output of `factory plan --step K`.

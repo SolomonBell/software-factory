@@ -100,6 +100,18 @@ there. Three things keep that safe:
 If you don't want a task any more, close its issue as well as its pull request.
 Otherwise a later run may build it again.
 
+## Starting a new project
+
+Create a small Python project that already installs and has a passing test:
+
+```sh
+factory new my-app
+```
+
+This makes the folder `my-app` where you are, with a package called `my_app`, a
+README, a `.gitignore` and a `factory.toml`. If the folder exists and isn't empty,
+nothing is changed. The command doesn't run git or create anything on GitHub.
+
 ## Connecting a project
 
 Each project the factory works on has a `factory.toml` in its root. It tells the
