@@ -283,7 +283,7 @@ def test_ends_with_what_is_left_to_do(repo, capsys):
         steps = re.findall(r"^  \d\. (.+)$", last, re.MULTILINE)
         assert len(steps) == 6
         for word in (
-            *("FACTORY_TOKEN", "push", "ready, needs-owner, pause and idea"),
+            *("FACTORY_TOKEN", "push", "ready, needs-owner, pause, idea, suggestion"),
             *("require pull requests", "schedule.toml", "claude.ai", "credits off"),
         ):
             assert any(word in step for step in steps), word
