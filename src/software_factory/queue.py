@@ -9,6 +9,7 @@ from software_factory.runlog import Entry
 from software_factory.schedule import Schedule
 
 PAUSE = "pause"  # The label on an issue that pauses the factory.
+UNDO = "claude/factory-undo-"  # The start of a branch that undoes a change.
 
 # A run that hits the usage limit can't say so. It counts as over once it has
 # been silent for longer than any one step should take.
@@ -50,6 +51,7 @@ def pick(
     issues = [item for item in items if "head" not in item]
     in_review = {_branch(item) for item in items if "head" in item}
     _check_pause(issues, now, schedule)
+    _check_undo(in_review)
     _check_other_runs(entries, run, now)
     night = None if ignore_schedule else _check_hours(now, schedule)
 
@@ -100,6 +102,14 @@ def _check_pause(issues: list[dict], now: datetime, schedule: Schedule | None) -
         if until is None or today < until:
             when = f"until {until}" if until else "until that issue is closed"
             raise Stop(f"paused by issue {issue['number']} {when}")
+
+
+def _check_undo(branches: set[str | None]) -> None:
+    """Build nothing on a main branch that is known to be broken."""
+    numbers = [b.removeprefix(UNDO) for b in branches if b and b.startswith(UNDO)]
+    if numbers:
+        changes = ", ".join(sorted(numbers))
+        raise Stop(f"main is broken until the undo of {changes} is merged or closed")
 
 
 def _pause_end(body: str) -> date | None:

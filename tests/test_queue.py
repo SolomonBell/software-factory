@@ -56,6 +56,14 @@ def test_a_strangers_pull_request_cannot_block_a_task(from_repo):
     assert choose([issue(), pull("claude/factory-7", from_repo)]).task == 7
 
 
+def test_nothing_starts_while_an_undo_waits_for_the_owner():
+    entries = [ago(5, "old", "start", 7), ago(4, "old", "plan", 7)]
+    with pytest.raises(Stop, match="main is broken until the undo of 30 is merged"):
+        choose([issue(), pull("claude/factory-undo-30")], entries)
+    stranger = pull("claude/factory-undo-30", from_repo=2)
+    assert choose([issue(), stranger], entries).task == 7
+
+
 def test_a_task_can_start_again_once_the_owner_has_answered():
     entries = [ago(5, "old", "review", 7), ago(4, "old", "needs-owner", 7)]
     assert choose([issue()], entries) == Pick(7, None)

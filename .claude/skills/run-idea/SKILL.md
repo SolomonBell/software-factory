@@ -43,5 +43,7 @@ tester only the output of `factory plan --stories`.
    - `PASS`: go on.
    - `FAIL`: give the builder only the part under "Fix", check, push and review
      it, then test again with a new tester. After two rounds of fixes, stop.
-6. **Open one pull request** as `/run-task` does. Under "How it was checked", list
+6. **Open one pull request** as `/run-task` does, with pictures if the app can be
+   seen in a browser. A fix made because of a picture counts as a round of fixes in
+   step 5, and needs a new tester too. Under "How it was checked", list
    each story and what the tester saw. Show how to try the app.

@@ -15,6 +15,15 @@ def repo(tmp_path):
     return tmp_path
 
 
+@pytest.fixture
+def online(repo, tmp_path_factory):
+    """The repo above, with a stand-in for GitHub as its origin."""
+    github = tmp_path_factory.mktemp("github")
+    git(github, "init", "--quiet", "--bare")
+    git(repo, "remote", "add", "origin", str(github))
+    return repo
+
+
 def git(root, *args):
     subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
 

@@ -83,7 +83,7 @@ the commands:
 
 - **Which tasks may start.** The owner wrote the issue, and it has the `ready` label.
 - **When the queue may work.** `factory next` checks for a pause, the hours, the
-  nightly limit and other runs. It skips a task after five unfinished attempts.
+  nightly limit, other runs and a waiting undo. It skips a task after five unfinished attempts.
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
 - **What is in the change.** Tests, protected files and secrets are checked before

@@ -40,8 +40,10 @@ fails for another reason, try once more, then stop.
    continue from it. If it has an open pull request, start at step 5.
    If you posted a plan on the issue before, use it and skip step 3's planner.
 3. **Plan.** Update the main branch, run `factory check`, then run the project's
-   `setup` command in its own virtual environment, and its `test` command. If the tests already fail, stop as
-   described below. Give the `planner` the output of step 1.
+   `setup` command in its own virtual environment, and its `test` command. If the
+   tests already fail, main is broken and no task can start. Follow `/undo-change`
+   instead, and end there unless it finds that the tests pass after all. Leave the
+   issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
 4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task
@@ -54,10 +56,11 @@ fails for another reason, try once more, then stop.
 6. **Push the branch.** Only after `factory secrets` passes.
 7. **Review.** Give the `reviewer` the task, the branch and the base. Do not pass
    on what the builder said.
-   - `APPROVE`: go to step 8.
+   - `APPROVE`: go on.
    - `CHANGES`: send the points to the builder, then repeat from step 5. After
      two rounds of changes, stop as described below.
-8. **Open the pull request** for `claude/factory-N`, with the text below, or update
+8. **Take pictures** with `/take-pictures` if the change can be seen in a browser.
+9. **Open the pull request** for `claude/factory-N`, with the text below, or update
    the one that is open. Then record `pull-request` if you have a run name. Tell
    the owner it is ready, with the link.
 
@@ -66,6 +69,8 @@ fails for another reason, try once more, then stop.
     Closes #N
 
     ## What changed
+    ## How it looks
+    <the output of `factory pictures`. Leave this part out if nothing can be seen>
     ## Why it was built this way
     ## How it was checked
     <each "Done means" item and the reviewer's check>
