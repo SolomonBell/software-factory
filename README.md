@@ -98,7 +98,8 @@ password slipped in. [Commands](docs/commands.md) explains the ones you may want
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and if it may build two tasks at
-once.
+once. Through January 17, 2027, it works around the clock. After that, it works from 2 to
+7 AM Pacific time.
 
 **The run log** remembers what every run did. It is a file on its own branch,
 `claude/factory-log`. It also makes sure that only one run works at a time.
