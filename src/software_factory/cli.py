@@ -25,6 +25,7 @@ from software_factory import (
     pictures,
     plan,
     projects,
+    pulls,
     queue,
     report,
     runlog,
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         benchmark.BenchmarkError,
         outdated.OutdatedError,
+        pulls.PullsError,
         untested.UntestedError,
     ) as error:
         problems = [str(error)]
@@ -223,6 +225,12 @@ def _parser() -> argparse.ArgumentParser:
     about = "write the run log and benchmark scores as a web page"
     web = add("dashboard", _dashboard, about)
     web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
+    web.add_argument(
+        "--pulls",
+        type=Path,
+        metavar="FILE",
+        help="GitHub's list of open and closed pull requests, as JSON",
+    )
     add_root(web)
 
     add_root(
@@ -551,8 +559,9 @@ def _report(args) -> list[str]:
 
 def _dashboard(args) -> list[str]:
     # Make the whole page first, so an error leaves an old one alone.
+    found = None if args.pulls is None else pulls.load(args.pulls)
     entries, timezone = runlog.read(args.root), _timezone(args.root)
-    page = dashboard.page(entries, timezone, scores.load(args.root))
+    page = dashboard.page(entries, timezone, scores.load(args.root), pulls=found)
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
     except OSError as error:
