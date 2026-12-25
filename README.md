@@ -113,9 +113,10 @@ explains the design.
 - **Nothing goes into `main` without the owner's OK.** Agents may never merge during a
   run. For now, the owner lets Claude merge finished work from the project's outline
   once the tests and the reviewer pass it. Changes to the factory's own rules
-  need a yes for each one. Until January 15, 2027, the owner has given that yes in
-  advance for reviewed changes, and for new tasks from the outline. Spending money, other projects, an app's first launch, accounts and anything that can't
-  be undone still need a new yes each time.
+  need a yes for each one, and so do new tasks. Until January 15, 2027, the owner accepts
+  the option that Claude recommends for such choices, and gets a list of them each
+  morning. Spending money, other projects, an app's first launch, accounts and anything
+  that can't be undone still need the owner's own yes each time.
 - **Agents can't quietly change their own rules.** `factory changes` fails if a branch
   touches a protected file, such as the agents' instructions or the schedule.
 - **Until the lock on `main` is on, GitHub shows failed checks but doesn't block the
