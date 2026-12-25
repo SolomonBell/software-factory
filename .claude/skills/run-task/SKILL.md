@@ -37,9 +37,9 @@ fails for another reason, try once more, then stop.
    If you posted a plan on the issue before, use it and skip step 3's planner.
 3. **Plan.** Update the main branch, run `factory check`, then run the project's
    `setup` command in its own virtual environment, and its `test` command. If the
-   tests already fail, don't start the task. Follow `/undo-change` to find out
-   whether a merged change broke them. If it doesn't end in a pull request, stop as
-   described below. Give the `planner` the output of step 1.
+   tests already fail, main is broken and no task can start. Follow `/undo-change`
+   instead, and end there unless it finds that the tests pass after all. Leave the
+   issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
 4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task

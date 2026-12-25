@@ -31,8 +31,8 @@ explains the design.
 | 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | In use, first nights being tested |
 | **Proof that it works** | | |
 | 4. First idea to app | Idea to plan, starter template, hidden tests | In progress |
-| 5. Get it online | Previews, launch step, easy undo | Not started |
-| 6. Measure | Benchmark, dashboard, morning summary | Not started |
+| 5. Get it online | Previews, launch step, easy undo | In progress |
+| 6. Measure | Benchmark, dashboard, morning summary | In progress |
 | 7. Improve itself | Self-improvement loop, model routing | Not started |
 | **Bigger and wider** | | |
 | 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
@@ -91,7 +91,8 @@ schedule](docs/schedule.md) explains how to switch it on.
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
-  ready for your yes, waiting for an answer or unfinished. It also lists factory
+  ready for your yes, waiting for an answer or unfinished. A pull request that
+  undoes a broken change comes first. It also lists factory
   pull requests that have been open for longer. It only prints, and sends nothing.
 
   ```sh
@@ -118,7 +119,8 @@ there. Three things keep that safe:
 If a merged change breaks something, tell Claude Code what is wrong with
 `/undo-change`. It finds the change, and opens a pull request that takes it out and
 adds a test for the problem. The queue does this by itself when the tests fail on
-main, and starts nothing new until you have merged or closed that pull request.
+main, and starts nothing new until you have merged or closed that pull request. If
+it can't find a change to undo, it opens a pause issue that says what is wrong.
 
 If you don't want a task any more, close its issue as well as its pull request.
 Otherwise a later run may build it again.
