@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from software_factory.cli import main
+from software_factory.init import create
 from software_factory.settings import load
 
 TRICKY = [
@@ -76,6 +77,14 @@ def test_each_setting_has_a_comment_above_it(project, setting):
 def test_setup_is_not_guessed(project):
     main(["init", str(project), "--test", "npm test"])
     assert load(project).setup is None
+
+
+@pytest.mark.parametrize("value", ['pip install -e ".[dev]"', *TRICKY])
+def test_given_setup_is_written_and_kept(project, value):
+    create(project, "npm test", setup=value)
+    assert load(project).setup == value
+    text = (project / "factory.toml").read_text(encoding="utf-8")
+    assert "Remove the #" not in text
 
 
 @pytest.mark.parametrize("value", TRICKY)

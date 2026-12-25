@@ -6,9 +6,11 @@ from pathlib import Path
 from software_factory import settings
 
 
-def create(root: Path, test: str, name: str | None = None) -> settings.Settings:
+def create(
+    root: Path, test: str, name: str | None = None, setup: str | None = None
+) -> settings.Settings:
     """Write the file, but only if it would load and none exists yet."""
-    text = _render(root.resolve().name if name is None else name, test)
+    text = _render(root.resolve().name if name is None else name, test, setup)
     created = settings.loads(text)
     try:
         content = text.encode("utf-8")
@@ -32,7 +34,15 @@ def create(root: Path, test: str, name: str | None = None) -> settings.Settings:
     return created
 
 
-def _render(name: str, test: str) -> str:
+def _render(name: str, test: str, setup: str | None) -> str:
+    if setup is None:
+        setup_lines = """\
+# Optional: installs what the project needs. Remove the # to use it.
+# setup = "npm ci\""""
+    else:
+        setup_lines = f"""\
+# Installs what the project needs.
+setup = {_quote(setup)}"""
     return f"""\
 # Tells the software factory how to work on this project.
 
@@ -43,8 +53,7 @@ name = {_quote(name)}
 priority = 100
 
 [commands]
-# Optional: installs what the project needs. Remove the # to use it.
-# setup = "npm ci"
+{setup_lines}
 # Runs the tests. It must fail when a test fails.
 test = {_quote(test)}
 
