@@ -3,6 +3,8 @@
 import argparse
 import json
 import sys
+import textwrap
+from importlib import metadata
 from pathlib import Path
 
 from software_factory import changes, git, init, secrets, settings, task
@@ -23,8 +25,23 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if problems else 0
 
 
+class _Version(argparse.Action):
+    """Looks the version up only when asked, so other commands can't fail on it."""
+
+    def __call__(self, parser, *_):
+        print(f"factory {metadata.version('software-factory')}")
+        parser.exit()
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="factory")
+    parser.add_argument(
+        "--version",
+        action=_Version,
+        nargs=0,
+        default=argparse.SUPPRESS,
+        help="show the installed version and exit",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
     def add(name, run, help):
@@ -68,8 +85,29 @@ def _init(args) -> list[str]:
 
 
 def _check(args) -> list[str]:
-    print(f"{settings.load(args.root).name}: settings are valid")
+    found = settings.load(args.root)
+    print(f"{found.name}: settings are valid")
+    print("\n".join(_describe(found)))
     return []
+
+
+def _describe(found: settings.Settings) -> list[str]:
+    is_default = found.priority == settings.Settings.priority
+    note = "the default; " if is_default else ""
+    paths = [f"  {path}" for path in found.protected_paths]
+    return [
+        f"Priority: {found.priority} ({note}lower numbers go first)",
+        f"Setup command: {_text_or_not_set(found.setup)}",
+        f"Test command: {_text_or_not_set(found.test)}",
+        "Protected paths:" if paths else "Protected paths: not set",
+        *paths,
+        f"Style: {_text_or_not_set(found.style)}",
+    ]
+
+
+def _text_or_not_set(text: str | None) -> str:
+    """Indent every line after the first, so it can't look like a new setting."""
+    return textwrap.indent(text or "", "  ").strip() or "not set"
 
 
 def _protects(args) -> list[str]:
