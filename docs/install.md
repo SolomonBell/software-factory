@@ -74,10 +74,11 @@ The command ends with this list. Do the steps in order.
 2. **Commit and push.** Look through the new files, commit them and push them to
    `main`. If git doesn't list the files in `.claude`, your `.gitignore` leaves them
    out, so change that first.
-3. **Add the labels** `ready`, `needs-owner`, `pause` and `idea` under **Issues >
-   Labels**. An issue starts only when you add `ready`. The factory adds `needs-owner`
+3. **Add the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
+   **Issues > Labels**. An issue starts only when you add `ready`. The factory adds `needs-owner`
    when it needs you. An open issue with `pause` stops new tasks. `idea` is for
-   [a whole small app](ideas.md).
+   [a whole small app](ideas.md). `suggestion` marks a task that the factory suggests
+   with `/find-work`. It starts only when you add `ready` too.
 4. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset
    for the default branch. Require a pull request with 0 approvals, and require the
    status check `factory`. [Merge rules](merge-rules.md) explains why no approval is
