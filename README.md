@@ -53,7 +53,8 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages | | A suggestion that you accepted and the factory built |
 | 11. Setup for others | | A command that installs the factory in another project and updates it | A license that lets others use it |
-| 12. Full-size app | | | All of it. It comes last and uses everything above |
+| 12. Full-size app | | | All of it. It uses everything above |
+| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. It only needs phase 9, so it can start before 10 to 12 are done |
 
 ## The parts and how they fit together
 
@@ -111,8 +112,11 @@ explains the design.
 
 - **Nothing goes into `main` without the owner's OK.** Agents may never merge during a
   run. For now, the owner lets Claude merge finished work from the project's outline
-  once the tests and the reviewer pass it. Changes to the factory's own rules still
-  wait for a separate yes.
+  once the tests and the reviewer pass it. Changes to the factory's own rules
+  need a yes for each one, and so do new tasks. Until January 15, 2027, the owner accepts
+  the option that Claude recommends for such choices, and gets a list of them each
+  morning. Spending money, other projects, an app's first launch, accounts and anything
+  that can't be undone still need the owner's own yes each time.
 - **Agents can't quietly change their own rules.** `factory changes` fails if a branch
   touches a protected file, such as the agents' instructions or the schedule.
 - **Until the lock on `main` is on, GitHub shows failed checks but doesn't block the
