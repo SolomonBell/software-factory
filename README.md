@@ -74,6 +74,8 @@ schedule](docs/schedule.md) explains how to switch it on.
 - **Start now:** type `/run-queue now` in Claude Code.
 - **Pause:** open an issue with the **Pause the factory** form. You can give a
   date, such as the end of exams, or close the issue when you want it to go on.
+- **See when it works next:** `factory schedule` lists the next seven nights with
+  their hours and task limits, and says if it is within working hours right now.
 - **See what it did:** `factory report` lists each task with its result, working
   time, runs and reviews. Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
