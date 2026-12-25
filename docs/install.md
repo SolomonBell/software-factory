@@ -76,9 +76,12 @@ run it again.
 out `--test` and `--name`, because `factory.toml` is there now.
 
 Open `factory.toml` and make it fit the project. If the project has to install
-something before its tests work, set `setup`. Whether the file is new or was kept,
-make sure that `protected_paths` lists `".claude/**"`, so that agents can't change
-their own instructions. Check the result with `factory check path/to/project`.
+something before its tests work, set `setup`. A new `factory.toml` already stops agents
+from changing itself, `.github/`, their own instructions in `.claude/` and the hours in
+`schedule.toml`. If your file was kept, make sure that its `protected_paths` lists all
+four: `"factory.toml"`, `".github/**"`, `".claude/**"` and `"schedule.toml"`. Check the
+result with `factory check path/to/project`. After the steps below, `factory doctor
+path/to/project` also says whether the last two are missing.
 
 ## 2. Finish the setup
 
@@ -176,6 +179,11 @@ prints what it did in groups:
 
 `factory.toml` is never changed by an update. The command doesn't use git or contact
 GitHub, so look through the changes, commit them and push them to `main` yourself.
+
+**If your `factory.toml` is from an older version,** agents may be able to change their
+own instructions or the hours when they work. Add `".claude/**"` and `"schedule.toml"`
+to `protected_paths` yourself, and push that to `main`. To see whether something is
+missing, run `factory doctor path/to/project`.
 
 **If something fails halfway,** the command puts every file back as it was. If it can't
 put one back, it tells you where the old file is saved. After a power cut, run the

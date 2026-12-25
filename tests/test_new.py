@@ -48,6 +48,14 @@ def test_new_project_passes_check(here, capsys):
     created = load(here / "my-app")
     assert created.setup == 'pip install -e ".[dev]"'
     assert created.test == "pytest"
+    assert_protects_the_rules(created)
+
+
+def assert_protects_the_rules(created):
+    assert created.protects(".claude/agents/builder.md")
+    assert created.protects(".claude/settings.json")
+    assert created.protects("schedule.toml")
+    assert not created.protects("src/app.js")
 
 
 def test_readme_of_the_project_shows_its_commands(here):
@@ -325,6 +333,7 @@ def test_web_page_passes_check(page, capsys):
     assert "my-app: settings are valid" in capsys.readouterr().out
     assert load(page).test == "node --test"
     assert load(page).setup is None
+    assert_protects_the_rules(load(page))
 
 
 def test_test_of_the_web_page_passes_and_can_fail(page):

@@ -13,5 +13,5 @@ tasks_at_once = 2                 # two builders, if their plans share no file
 unlimited_nights = 2              # no limit on the last two nights of the week
 
 # Around the clock with no task limit, up to and including this day. After it, the
-# settings above count again. Approved by the owner on 2026-12-24.
-nonstop_until = 2026-12-31
+# settings above count again. Set by the owner on 2026-12-25.
+nonstop_until = 2027-01-17
