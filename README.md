@@ -190,6 +190,28 @@ No program checks it.
 Needs Python 3.11 or newer. The tests of the web page also need Node 22 or newer, and
 are skipped without it.
 
+A virtual environment is a folder with its own copy of Python's tools, so that what you
+install for one project stays apart from your system and other projects.
+Create one in your copy of this repo, and activate it, before you install anything.
+
+On a Mac or Linux:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows, in Command Prompt:
+
+```bat
+py -m venv .venv
+.venv\Scripts\activate
+```
+
+In each new terminal, go to that folder and run the activate line again before you use
+`factory`, the tests or `pip`. If a step fails, see
+[the help in the install guide](docs/install.md#1-run-the-command).
+
 ```sh
 pip install -e ".[dev]"
 ruff check .
