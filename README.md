@@ -78,6 +78,10 @@ schedule](docs/schedule.md) explains how to switch it on.
   time, runs and reviews. Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
+- **See what happened to one task:** `factory history 12` lists each step of issue
+  12 with the date, time and run. A blank line means that a different run picked
+  it up. Times are in the time zone from `schedule.toml`, or in UTC without that
+  file.
 
 Claude can't tell a run how much usage is left, so a run simply works until it is
 cut off. Finished steps are already on GitHub, and a later run continues from
