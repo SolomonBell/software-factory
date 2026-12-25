@@ -51,7 +51,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | Two builders at once, if their plans share no file | Three at once |
 | 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
-| 10. Specialist agents | Commands that find broken links and outdated packages | Commands that find packages with known security problems, and code that no test runs | The agents for security, docs, tests and packages, and the one that suggests ideas |
+| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages | | A suggestion that you accepted and the factory built |
 | 11. Setup for others | | A command that installs the factory in another project and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It comes last and uses everything above |
 
@@ -70,6 +70,8 @@ gets only what it needs. So the reviewer can't be talked into anything by the bu
 | [Reviewer](.claude/agents/reviewer.md) | Tries the result and sends it back if something is wrong | No |
 | [Idea planner](.claude/agents/idea-planner.md) | Turns an idea for an app into build steps | No |
 | [Tester](.claude/agents/tester.md) | Uses a finished app like a visitor would | No |
+| Specialists for [security](.claude/agents/security-checker.md), [docs](.claude/agents/docs-checker.md), [tests](.claude/agents/test-checker.md) and [packages](.claude/agents/package-checker.md) | Each looks for one kind of problem | No |
+| [Idea finder](.claude/agents/idea-finder.md) | Suggests the next useful task | No |
 
 "No" is an instruction, not a lock. These agents can still run commands.
 
@@ -81,6 +83,7 @@ Claude Code:
 | [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
 | [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one or two at a time |
 | [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
+| [`/find-work`](.claude/skills/find-work/SKILL.md) | Lets the specialists and the idea finder look, and suggests up to five tasks |
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
@@ -133,6 +136,10 @@ Some of these are checked by code, and some are only instructions to an agent.
 **Give it a task.** Open an issue with the **Factory task** form and add the label
 `ready`. The next scheduled run builds it. To start at once, open this repo in Claude
 Code and type `/run-task 12` with your issue number, or `/run-queue now` for all.
+
+**Ask for suggestions.** Type `/find-work` in Claude Code. It opens up to five issues
+with the label `suggestion`. Add `ready` to accept one, or close it to say no. Nothing is
+built until you accept it.
 
 **Look at the result.** Read the pull request, and merge it if you're happy. If you
 don't want it, close both the pull request and its issue, or a later run may build it
