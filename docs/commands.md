@@ -21,6 +21,12 @@ agents use.
   doesn't store the reviewer's verdict, so that share is worked out from the order
   of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
+
+  It also shows the [benchmark](benchmark.md) score of each finished run: the date
+  and how many tasks were solved, newest first. Held-back tasks count only in the
+  total. A run that isn't finished is left out, and the page says so. The results
+  come from `benchmark/results.jsonl` in the project folder, as it is checked out.
+  If a line there can't be read, the command says which one and writes no page.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
   ready for your yes, waiting for an answer or unfinished. A pull request that
   undoes a broken change comes first. It also lists factory

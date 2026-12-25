@@ -30,6 +30,7 @@ from software_factory import (
     runlog,
     runs,
     schedule,
+    scores,
     secrets,
     settings,
     summary,
@@ -175,7 +176,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     add_root(shown)
 
-    web = add("dashboard", _dashboard, "write the run log as one web page")
+    about = "write the run log and benchmark scores as a web page"
+    web = add("dashboard", _dashboard, about)
     web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
     add_root(web)
 
@@ -429,8 +431,9 @@ def _report(args) -> list[str]:
 
 
 def _dashboard(args) -> list[str]:
-    # Make the whole page first, so an error in the log leaves an old one alone.
-    page = dashboard.page(runlog.read(args.root), _timezone(args.root))
+    # Make the whole page first, so an error leaves an old one alone.
+    entries, timezone = runlog.read(args.root), _timezone(args.root)
+    page = dashboard.page(entries, timezone, scores.load(args.root))
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
     except OSError as error:
