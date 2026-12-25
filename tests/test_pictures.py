@@ -60,7 +60,7 @@ def test_new_pictures_replace_the_old_ones_but_old_links_still_work(online, fold
     assert online_file(online, other) == PNG + b"one"
     github = git_text(online, "remote", "get-url", "origin").decode().strip()
     names = git_text(github, "ls-tree", "-r", "--name-only", pictures.REF).split()
-    assert names == [b"7/a.png", b"8/b.png"]
+    assert names == [b"7/a.png", b"8/b.png", b"vercel.json"]
 
 
 def test_other_tasks_keep_their_pictures_from_any_folder(online, folder):

@@ -307,6 +307,7 @@ def test_creates_a_web_page(here, capsys):
     page = here / "my-app"
     assert files(page) == {
         ".gitignore",
+        ".vercelignore",
         "README.md",
         "app.js",
         "factory.toml",

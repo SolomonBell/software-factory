@@ -158,3 +158,13 @@ def test_working_time_leaves_out_the_wait_between_runs():
     ]
     assert table(entries).endswith("| #7 | unfinished | 90 min | 2 | 1 |")
     assert table([]) == "The run log is empty."
+
+
+def test_the_log_branch_tells_vercel_not_to_publish_it(online):
+    add(online, "a", "start", 7)
+    add(online, "a", "plan", 7)
+    git(online, "fetch", "origin", runlog.REF)
+    git(online, "checkout", "--quiet", "FETCH_HEAD")
+    settings = json.loads((online / "vercel.json").read_text())
+    assert settings == {"git": {"deploymentEnabled": False}}
+    assert len(runlog.read(online)) == 2
