@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from software_factory import changes, git, secrets, settings, task
+from software_factory import changes, git, init, secrets, settings, task
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,6 +38,11 @@ def _parser() -> argparse.ArgumentParser:
     def add_base(command):
         command.add_argument("--base", default="origin/main", help="compare with this")
 
+    start = add("init", _init, "write a starter factory.toml for a project")
+    add_root(start)
+    start.add_argument("--test", required=True, help="command that runs the tests")
+    start.add_argument("--name", help="project name (default: the folder's name)")
+
     add_root(add("check", _check, "validate a project's factory.toml"))
 
     protects = add("protects", _protects, "say if a path is off limits")
@@ -54,6 +59,12 @@ def _parser() -> argparse.ArgumentParser:
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
     return parser
+
+
+def _init(args) -> list[str]:
+    created = init.create(args.root, args.test, args.name)
+    print(f"{created.name}: wrote {args.root / settings.FILENAME}")
+    return []
 
 
 def _check(args) -> list[str]:
