@@ -18,8 +18,6 @@ The stories are the hidden tests. The builder gets one step at a time, without t
 import re
 from dataclasses import dataclass
 
-from software_factory import task
-
 MAX_STEPS = 10  # A longer plan should be split into two ideas.
 
 
@@ -49,23 +47,28 @@ class Plan:
 
 
 def parse(text: str) -> Plan:
+    """Read a plan. Text that would reach nobody is a problem, not ignored."""
     head, *blocks = re.split(r"^## ", text.replace("\r\n", "\n"), flags=re.MULTILINE)
-    title = re.search(r"^# (.+)$", head, re.MULTILINE)
-    problems = [] if title else ["the plan has no title"]
+    problems, parts, steps = [], {}, []
+    title = re.fullmatch(r"# +(\S.*)", head.strip())
+    if not title:
+        problems.append("the plan must start with its title, and nothing else")
 
-    parts, steps = {}, []
     for block in blocks:
         name, _, body = block.partition("\n")
         name = name.strip()
         found = re.fullmatch(r"Step (\d+): (.+)", name)
         if found:
-            if int(found[1]) != len(steps) + 1:
-                problems.append(
-                    f"expected step {len(steps) + 1}, found step {found[1]}"
-                )
-            steps.append(_step(found[2], body))
+            number = len(steps) + 1
+            if int(found[1]) != number:
+                problems.append(f"expected step {number}, found step {found[1]}")
+            step, wrong = _step(found[2], body)
+            steps.append(step)
+            problems += [f"step {number}: {problem}" for problem in wrong]
         elif name in ("Summary", "Stories") and name not in parts:
             parts[name] = body.strip()
+            if re.search(r"^\s*#", body, re.MULTILINE):
+                problems.append(f"{name} must not contain headings")
         else:
             problems.append(f"unexpected section: {name}")
 
@@ -74,35 +77,45 @@ def parse(text: str) -> Plan:
     if not parts.get("Summary"):
         problems.append("Summary is empty")
     if not count:
-        problems.append("Stories must be a list numbered 1, 2, 3 and so on")
+        problems.append("Stories must be a list numbered 1. 2. 3. and so on")
     if not 1 <= len(steps) <= MAX_STEPS:
         problems.append(
             f"the plan needs 1 to {MAX_STEPS} steps, and it has {len(steps)}"
         )
-    for number, step in enumerate(steps, 1):
-        if not step.goal:
-            problems.append(f"step {number}: Goal is empty")
-        if not step.done:
-            problems.append(f"step {number}: Done means is empty")
     if problems:
         raise PlanError(problems)
-    return Plan(title[1].strip(), parts["Summary"], stories, count, tuple(steps))
+    return Plan(title[1], parts["Summary"], stories, count, tuple(steps))
 
 
 def _count(stories: str) -> int:
-    """How many stories there are, or 0 if they aren't numbered in order."""
-    found = re.findall(r"^(\d+)\. +\S", stories, re.MULTILINE)
-    return len(found) if found == [str(n) for n in range(1, len(found) + 1)] else 0
+    """How many stories there are, or 0 if the list is not numbered in order."""
+    # Finds everything that looks like a list item, however it is written.
+    items = re.findall(r"^\s*(?:\d+[.)]|[-*+])(?:\s.*)?$", stories, re.MULTILINE)
+    for number, item in enumerate(items, 1):
+        if not re.match(rf"{number}\. +\S", item.lstrip("\n")):
+            return 0
+    return len(items)
 
 
-def _step(title: str, body: str) -> Step:
-    fields = task.split_sections(body)
-    return Step(
-        title=title,
-        goal=fields.get("Goal", ""),
-        done=fields.get("Done means", ""),
-        avoid=fields.get("Do not touch", ""),
-    )
+def _step(title: str, body: str) -> tuple[Step, list[str]]:
+    """The step, and what is wrong with it."""
+    start, *blocks = re.split(r"^### ", body, flags=re.MULTILINE)
+    problems = ["text before its first section"] if start.strip() else []
+    fields = dict.fromkeys(("Goal", "Done means", "Do not touch"))
+    for block in blocks:
+        name, _, text = block.partition("\n")
+        name = name.strip()
+        if name not in fields:
+            problems.append(f"unexpected section: {name}")
+        elif fields[name] is not None:
+            problems.append(f"{name} appears twice")
+        else:
+            fields[name] = text.strip()
+    for name in ("Goal", "Done means"):
+        if not fields[name]:
+            problems.append(f"{name} is empty")
+    goal, done, avoid = (text or "" for text in fields.values())
+    return Step(title, goal, done, avoid), problems
 
 
 def for_builder(plan: Plan, number: int) -> str:

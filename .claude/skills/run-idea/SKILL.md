@@ -26,13 +26,14 @@ tester only the output of `factory plan --stories`.
    project and a new file path outside the project to the `idea-planner`.
    - `QUESTIONS`: stop as `/run-task` describes.
    - `PLAN`: run `factory plan` on the file. If it isn't valid, send the problems
-     back. Then post the plan as a comment
-     that starts with its title. Below it, tell the owner to edit it if they like
-     and to remove the `needs-owner` label to approve it. Add that label, record
-     `needs-owner`, and stop.
+     back. Then add the `needs-owner` label first, and post the plan as a comment
+     after that. In this order, a run that is cut off can't leave a plan that
+     looks approved. The comment starts with the plan's title. Below the plan,
+     after a line with `---`, tell the owner to edit it if they like and to remove
+     the label to approve it. Record `needs-owner`, and stop.
 3. **Read the approved plan.** Get the plan comment again, because the owner may
-   have edited it. Leave out the text below the plan, save the rest outside the
-   project and run `factory plan` on it. Stop if it isn't valid.
+   have edited it. Leave out the first `---` line and what follows it, save the
+   rest outside the project and run `factory plan` on it. Stop if it isn't valid.
 4. **Build each step** that has no "Step K is done" comment yet, in order:
    - Give the `builder` the output of `factory plan --step K`.
    - Check, push and review it as `/run-task` does in its steps 5 to 7. As the

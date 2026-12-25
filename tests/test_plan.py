@@ -105,10 +105,21 @@ def test_a_step_that_does_not_exist_is_an_error(monkeypatch, capsys, number):
 @pytest.mark.parametrize(
     "old, new, problem",
     [
-        ("# Tip calculator\n", "", "no title"),
+        ("# Tip calculator\n", "", "must start with its title"),
+        ("# Tip calculator\n", "# Tip calculator\n\nHi\n", "must start with its title"),
+        ("# Tip calculator\n", "# Tip\n# Calculator\n", "must start with its title"),
         ("Splits a restaurant bill between friends.", "", "Summary is empty"),
         ("1. Ada", "Ada", "Stories must be a list"),
         ("2. Bo", "3. Bo", "Stories must be a list"),
+        ("2. Bo", "2) Bo", "Stories must be a list"),
+        ("2. Bo", "  2. Bo", "Stories must be a list"),
+        ("2. Bo", "- Bo", "Stories must be a list"),
+        ("2. Bo enters nothing,", "2. ", "Stories must be a list"),
+        ("Splits a", "### Stories\n\nAda.\n\nSplits a", "Summary must not contain"),
+        ("### Goal\n\nAdd", "Hi\n\n### Goal\n\nAdd", "step 1: text before"),
+        ("### Goal\n\nAdd", "### Goal\n\nx\n\n### Goal\n\nAdd", "Goal appears twice"),
+        ("### Do not touch", "### Don't touch", "step 2: unexpected section: Don't"),
+        ("### Do not touch", "### Stories", "step 2: unexpected section: Stories"),
         ("1. Ada enters 100 and 20%, and sees 120.", "1. ", "Stories must be a list"),
         ("## Stories", "## Story", "unexpected section: Story"),
         ("## Step 2", "## Step 3", "expected step 2, found step 3"),
@@ -129,4 +140,4 @@ def test_a_plan_needs_stories_and_a_sensible_number_of_steps():
     many = start + "".join(step.format(n) for n in range(1, 12))
     assert "the plan needs 1 to 10 steps, and it has 11" in problems(many)
     without = start.split("## Stories")[0] + step.format(1)
-    assert problems(without) == ["Stories must be a list numbered 1, 2, 3 and so on"]
+    assert problems(without) == ["Stories must be a list numbered 1. 2. 3. and so on"]
