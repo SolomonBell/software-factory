@@ -2,7 +2,7 @@
 
 import tomllib
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -27,6 +27,7 @@ KEYS = {
     "tasks_per_night",
     "unlimited_nights",
 }
+OPTIONAL = {"nonstop_until"}
 
 
 @dataclass(frozen=True)
@@ -38,10 +39,18 @@ class Schedule:
     weekly_reset_time: time
     tasks_per_night: int
     unlimited_nights: int
+    nonstop_until: date | None = None  # The last day of working around the clock.
+
+    def is_nonstop(self, now: datetime) -> bool:
+        """Whether the hours and the nightly limit are off for now."""
+        today = now.astimezone(self.timezone).date()
+        return self.nonstop_until is not None and today <= self.nonstop_until
 
     def night_start(self, now: datetime) -> datetime | None:
         """When the current night began, or None outside working hours."""
         local = now.astimezone(self.timezone)
+        if self.is_nonstop(now):
+            return self._at(local, time.min, 0)
         for days_ago in (0, 1):  # A night can begin before midnight.
             opened = self._at(local, self.start, -days_ago)
             closes_next_day = self.end <= self.start
@@ -52,6 +61,8 @@ class Schedule:
 
     def task_limit(self, now: datetime) -> int | None:
         """How many tasks may start tonight. None means no limit."""
+        if self.is_nonstop(now):
+            return None
         local = now.astimezone(self.timezone)
         days_left = (self.weekly_reset_day - local.weekday()) % 7
         reset = self._at(local, self.weekly_reset_time, days_left)
@@ -78,7 +89,9 @@ def load(root: Path) -> Schedule:
 
 
 def parse(data: dict) -> Schedule:
-    problems = [f"unknown setting: {key}" for key in sorted(data.keys() - KEYS)]
+    problems = [
+        f"unknown setting: {key}" for key in sorted(data.keys() - KEYS - OPTIONAL)
+    ]
     problems += [f"{key} is required" for key in sorted(KEYS - data.keys())]
     if problems:
         raise SettingsError(problems)
@@ -105,6 +118,10 @@ def parse(data: dict) -> Schedule:
     nights = data["unlimited_nights"]
     if type(nights) is not int or not 0 <= nights <= 7:
         problems.append("unlimited_nights must be a whole number from 0 to 7")
+    nonstop_until = data.get("nonstop_until")
+    # A TOML date with a time also counts as a date, so rule it out by type.
+    if nonstop_until is not None and type(nonstop_until) is not date:
+        problems.append("nonstop_until must be a date without quotes: 2026-12-31")
 
     if problems:
         raise SettingsError(problems)
@@ -116,4 +133,5 @@ def parse(data: dict) -> Schedule:
         weekly_reset_time=clocks["weekly_reset_time"],
         tasks_per_night=data["tasks_per_night"],
         unlimited_nights=nights,
+        nonstop_until=nonstop_until,
     )

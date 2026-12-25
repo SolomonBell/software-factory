@@ -20,6 +20,17 @@ These are example values. `end` is when the last task may start, so a task can
 finish a little later. `unlimited_nights = 0` always keeps the limit, and
 `tasks_per_night = 0` runs only on the unlimited nights.
 
+For a week off, add the last day of it, without quotes:
+
+```toml
+nonstop_until = 2026-12-31
+```
+
+Through that day the factory may start tasks at any hour, with no limit. The next
+day the normal hours and limits count again by themselves. The scheduled task below
+also has to start runs at those hours. Extra starts after that day do no work. A
+`pause` issue still stops everything.
+
 After changing the hours, check the next seven nights:
 
 ```sh

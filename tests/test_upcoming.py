@@ -145,3 +145,11 @@ def test_errors_are_the_same_as_for_next(
     assert shown.err == capsys.readouterr().err
     assert message in shown.err
     assert shown.out == ""
+
+
+def test_days_around_the_clock_are_shown():
+    found = lines(at("2027-01-04 12:00"), nonstop_until=date(2027, 1, 5))
+    assert found[0] == "Working around the clock through 2027-01-05."
+    assert found[1] == "Tuesday 2027-01-05, all day America/New_York, no limit"
+    assert found[2] == WEEK.splitlines()[2]
+    assert len(found) == 8
