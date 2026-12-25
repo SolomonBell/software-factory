@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 import textwrap
+import tomllib
 from importlib import metadata
 from pathlib import Path
 
@@ -128,15 +129,29 @@ def _new(args) -> list[str]:
 
 def _check(args) -> list[str]:
     found = settings.load(args.root)
-    print(f"{found.name}: settings are valid")
-    print("\n".join(_describe(found)))
+    lines = _describe(found, _sets_priority(args.root))
+    _print_safely("\n".join([f"{found.name}: settings are valid", *lines]))
     return []
 
 
-def _describe(found: settings.Settings) -> list[str]:
-    is_default = found.priority == settings.Settings.priority
-    note = "the default; " if is_default else ""
-    paths = [f"  {path}" for path in found.protected_paths]
+def _sets_priority(root: Path) -> bool:
+    """Whether a valid file sets the priority, which Settings doesn't record."""
+    text = (root / settings.FILENAME).read_text(encoding="utf-8")
+    return "priority" in tomllib.loads(text)["project"]
+
+
+def _print_safely(text: str) -> None:
+    """Print text, escaping what the output's encoding can't show."""
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        encoding = sys.stdout.encoding
+        print(text.encode(encoding, "backslashreplace").decode(encoding))
+
+
+def _describe(found: settings.Settings, sets_priority: bool) -> list[str]:
+    note = "" if sets_priority else "the default; "
+    paths = [f"  {_on_one_line(path)}" for path in found.protected_paths]
     return [
         f"Priority: {found.priority} ({note}lower numbers go first)",
         f"Setup command: {_text_or_not_set(found.setup)}",
@@ -145,6 +160,11 @@ def _describe(found: settings.Settings) -> list[str]:
         *paths,
         f"Style: {_text_or_not_set(found.style)}",
     ]
+
+
+def _on_one_line(text: str) -> str:
+    """Show each line break as an escape, such as \\n."""
+    return "".join(ascii(c)[1:-1] if c.splitlines() == [""] else c for c in text)
 
 
 def _text_or_not_set(text: str | None) -> str:
