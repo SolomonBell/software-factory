@@ -46,7 +46,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
-| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Its first score, on December 25, 2026, was 10 of 10 tasks | A chart of the scores on the dashboard page | |
+| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Its first score, on December 25, 2026, was 10 of 10, on easy tasks | Six harder tasks for the next score, and a chart of the scores on the dashboard page | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
@@ -58,10 +58,12 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 
 **What comes next,** in this order:
 
-1. Phase 7: let it try to improve itself. By its own rule it stops while the score is
-   9 or 10 of 10, because a change could then hardly do clearly better. The first score
-   was 10, so this needs harder benchmark tasks first.
-2. Phase 9: connect a first other project, once you choose one.
+1. Phase 6: score the factory on six harder tasks. The first score was 10 of 10, but
+   those tasks were easy, and only an instruction kept the agents from looking up the old
+   solutions on the same computer. Now those are deleted while the agents work.
+2. Phase 7: let it try to improve itself. By its own rule it stops if that score misses
+   at most one task, because a change could then hardly do clearly better.
+3. Phase 9: connect a first other project, once you choose one.
 
 Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
 and its launch (phases 4 and 5) and the full-size app (phase 12) come later. Phase 11
@@ -99,7 +101,7 @@ Claude Code:
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
-| [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on ten of its own old tasks |
+| [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on six of its own old tasks |
 | [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Changes one agent's instructions, and suggests the change only if the score gets better |
 
 **The `factory` program** is ordinary Python code in [`src`](src/software_factory). It

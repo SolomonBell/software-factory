@@ -1,48 +1,35 @@
 # The factory's own finished tasks, used again to measure it. A run gets the repo as
-# it was just before `solution` was merged, and the task's text from task.md.
+# it was just before `solution` was merged, and the task's text from task.md. That text
+# asks for more than the issue did where the solution already does more.
 #
 # held_back tasks count in the score, but whoever changes the factory's instructions
 # must not be told which of them failed. This shows if a change only fits the others.
+#
+# They are in the order in which they were first done. A run keeps that order, so that
+# the code of one task can't show the solution of a later one.
 
-[version]
-issue = 3
-solution = "64d0916"
-
-[settings]
-issue = 4
-solution = "c44d6cb"
-
-[init]
-issue = 5
-solution = "3cc2b8c"
+[doctor]
+issue = 26
+solution = "5151728"
 held_back = true
 
-[rare-problems]
-issue = 10
-solution = "49557cc"
+[docs-links]
+issue = 37
+solution = "90a2bd0"
 
-[totals]
-issue = 11
-solution = "90e77d1"
+[parallel]
+issue = 40
+solution = "77f607c"
 
-[new-python]
-issue = 12
-solution = "edfcc90"
+[coverage]
+issue = 59
+solution = "f1d16bb"
+
+[update]
+issue = 60
+solution = "5a54a18"
+
+[own-settings]
+issue = 68
+solution = "d1ca51d"
 held_back = true
-
-[schedule]
-issue = 15
-solution = "aa5482e"
-
-[history]
-issue = 16
-solution = "cd2ebdf"
-
-[summary]
-issue = 17
-solution = "d77db41"
-held_back = true
-
-[new-web]
-issue = 20
-solution = "f63dde6"

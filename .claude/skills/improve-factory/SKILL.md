@@ -29,8 +29,8 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    is finished if its last commit message starts with `Finished`. If one is not, go on
    with it: OLD is the commit on main it started from, and NEW is its first commit
    after that. If all are finished and the newest is from the last seven days, or
-   `results.jsonl` on main has lines for two versions from the last seven days, say so
-   and stop.
+   `results.jsonl` on main has lines for two versions from the last seven days that did
+   the same tasks as `benchmark/tasks.toml` has now, say so and stop.
 
    Only when you start a new branch: if `results.jsonl` on main has a finished run from
    the last seven days, use it as the first round of OLD. That is only fair if
@@ -39,9 +39,9 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    names, and its pull request says that it used the same models as you will. If
    `/run-task` or `/run-benchmark` changed on main between that commit and the run's last
    result, use the run only if the change makes no difference to how the tasks are
-   planned, built, checked, reviewed or scored. If that round solved 9 or 10 of the
-   10 tasks, a change could hardly turn out clearly better, so testing one isn't worth the
-   usage. Say so and stop.
+   planned, built, checked, reviewed or scored. If that round missed at most one task,
+   a change could hardly turn out clearly better, so testing one isn't worth the usage.
+   Say so and stop.
 2. **Study.** Look for one thing that went wrong in at least two tasks. Use
    `factory report` and `factory history N`, the plans and `needs-owner` comments on
    the issues, the reviews and fixes in the pull requests, and the named tasks in
@@ -53,23 +53,25 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    instead of the newest main. Put the pattern and the tasks that show it in the commit
    message. This first commit is NEW, and the commit it started from is OLD. Check it
    with `--rules`, then push the branch.
-4. **Test both versions.** Do the tasks and score them as in steps 2 and 3 of
-   `/run-benchmark`. Its other steps, its weekly limit and its branch don't apply here.
-   - Make a git worktree for OLD and one for NEW, and use
+4. **Test both versions.** Prepare everything, do the tasks and score them as in steps 1
+   to 3 of `/run-benchmark`, also deleting the finished code while the agents work. Its
+   branch, its pull request and its weekly limit don't apply here.
+   - Make a git worktree for OLD and one for NEW in the SOLUTIONS folder, and use
      `factory benchmark --root WORKTREE` for each. That way a result says which version
-     it is for.
-   - Start every agent as a general agent, with the text of its file in that worktree
-     as its instructions. Do this for OLD as well, so that the comparison is fair.
+     it is for. Copy the `.claude` folder of both before you delete SOLUTIONS. Its clone
+     is on your `claude/improve-DATE` branch.
+   - Start every agent as a general agent, with the text of its file in the copy of that
+     version as its instructions. Do this for OLD as well, so that the comparison is fair.
      Choose the same models for both.
    - In every round and every session, follow `/run-task` and `/run-benchmark` as they are
-     in the worktree of OLD, by reading the files there. The newest versions may work in
+     in OLD, by reading the files in its copy. The newest versions may work in
      another way. The safety rules and limits on the newest main always count too. If one
      of them changes how the tasks are done, stop and tell the owner.
    - Add each result to `benchmark/results.jsonl` on your `claude/improve-DATE` branch,
      then commit and push. Leave the instructions alone from now on. The lines of an
      earlier run that you use go in first, exactly as they are on main.
    - Do one round of all tasks with OLD, unless an earlier run counts as that round. If it
-     solved 9 or 10 of 10, skip everything else but this: open the pull request described
+     missed at most one task, skip everything else but this: open the pull request described
      under "Anything else" in step 5, then push an empty commit to your
      `claude/improve-DATE` branch with the message `Finished: too few failures`.
    - Otherwise do one round with NEW. If NEW solved no more than OLD, go to step 5. If it

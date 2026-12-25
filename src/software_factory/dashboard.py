@@ -357,6 +357,9 @@ def _benchmark(scores: Scores) -> str:
         rows = [_score(run) for run in reversed(scores.finished)]
         parts.append(f'<p class="quiet">{note}</p>')
         parts.append(_bar_table("Date", "Tasks solved", rows))
+        if any(run.old_tasks for run in scores.finished):
+            note = "Runs with an older list of tasks can't be compared with the others."
+            parts.append(f'<p class="quiet">{note}</p>')
     elif not scores.unfinished and not scores.unclear:
         parts.append("<p>The benchmark hasn't been run yet.</p>")
     if scores.unfinished:
@@ -380,7 +383,10 @@ def _benchmark(scores: Scores) -> str:
 def _score(run: Run) -> str:
     # A full bar always means that every task was solved.
     width = round(100 * run.solved / run.total)
-    return _row(run.date, f"{run.solved} of {run.total}", width, "count wide")
+    solved = f"{run.solved} of {run.total}"
+    if run.old_tasks:
+        solved += " (older tasks)"
+    return _row(run.date, solved, width, "count wide")
 
 
 def _bar_table(label: str, value: str, rows: list[str]) -> str:

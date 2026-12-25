@@ -121,13 +121,15 @@ def test_a_run_is_checked_against_the_tasks_of_its_own_time(repo, at):
     old = at(TASKS)
     new = at(TASKS.replace("alpha", "renamed") + NEW)
     found = load_from(repo, *whole(old), *whole(new, day=6))
-    assert found == Scores((Run(date(2027, 1, 5), 2, 2),), unfinished=1)
+    old_run = Run(date(2027, 1, 5), 2, 2, old_tasks=True)
+    assert found == Scores((old_run,), unfinished=1)
 
 
 def test_a_new_task_that_is_done_first_is_not_part_of_the_run_before(repo, at):
     old, new = at(TASKS), at(NEW + TASKS)
     lines = [*whole(old), line("new", False, day=6, factory=new), *whole(new, day=6)]
-    expected = (Run(date(2027, 1, 5), 2, 2), Run(date(2027, 1, 6), 2, 3))
+    old_run = Run(date(2027, 1, 5), 2, 2, old_tasks=True)
+    expected = (old_run, Run(date(2027, 1, 6), 2, 3))
     assert load_from(repo, *lines) == Scores(expected)
 
 
@@ -147,7 +149,8 @@ def test_commits_that_are_gone_use_the_list_before_them(repo, at):
     at(TASKS + NEW)
     first, last = whole(old)
     lines = [first, last.replace(old, "abc1234"), *whole("abc1234", 0, 6), ALPHA]
-    expected = (Run(date(2027, 1, 5), 2, 2), Run(date(2027, 1, 6), 1, 2))
+    runs = (date(2027, 1, 5), 2, 2), (date(2027, 1, 6), 1, 2)
+    expected = tuple(Run(*run, old_tasks=True) for run in runs)
     assert load_from(repo, *lines) == Scores(expected, unfinished=1)
 
 
@@ -174,4 +177,9 @@ def test_a_project_inside_a_bigger_repo(repo):
     old = git.run(repo, "rev-parse", "--short", "HEAD").strip()
     commit(repo, "inner/benchmark/tasks.toml", TASKS + NEW)
     found = load_from(repo / "inner", *whole(old))
-    assert found == Scores((Run(date(2027, 1, 5), 2, 2),))
+    assert found == Scores((Run(date(2027, 1, 5), 2, 2, old_tasks=True),))
+
+
+def test_another_number_of_held_back_tasks_is_another_list(load):
+    (run,) = load(ALPHA, line("held back", 1, total=3)).finished
+    assert run == Run(date(2027, 1, 5), 2, 4, old_tasks=True)
