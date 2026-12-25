@@ -12,6 +12,7 @@ from pathlib import Path
 from software_factory import (
     changes,
     git,
+    history,
     init,
     new,
     plan,
@@ -22,6 +23,7 @@ from software_factory import (
     schedule,
     secrets,
     settings,
+    summary,
     task,
     upcoming,
 )
@@ -42,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = error.reasons
     except git.GitError as error:
         problems = [f"git failed, so nothing was checked or saved: {error}"]
-    except (queue.Stop, runlog.LogError) as error:
+    except (queue.Stop, runlog.LogError, history.NoHistory) as error:
         problems = [str(error)]
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
@@ -136,6 +138,17 @@ def _parser() -> argparse.ArgumentParser:
     add_root(record)
 
     add_root(add("report", _report, "show the run log as a table with totals"))
+
+    add_root(
+        add(
+            "summary",
+            _summary,
+            "sum up the last day, given GitHub's issues and pull requests on stdin",
+        )
+    )
+    steps = add("history", _history, "show what happened to one task")
+    steps.add_argument("task", type=int)
+    add_root(steps)
     return parser
 
 
@@ -260,4 +273,22 @@ def _record(args) -> list[str]:
 
 def _report(args) -> list[str]:
     print(report.text(runlog.read(args.root)))
+    return []
+
+
+def _summary(args) -> list[str]:
+    items = json.load(sys.stdin)
+    _print_safely(summary.text(items, runlog.read(args.root), _now()))
+    return []
+
+
+def _now() -> datetime:
+    """The current time, in one place so that tests can fix it."""
+    return datetime.now(UTC)
+
+
+def _history(args) -> list[str]:
+    has_schedule = (args.root / schedule.FILENAME).exists()
+    timezone = schedule.load(args.root).timezone if has_schedule else UTC
+    print(history.text(runlog.read(args.root), args.task, timezone))
     return []

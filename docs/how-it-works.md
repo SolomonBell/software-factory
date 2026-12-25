@@ -1,0 +1,112 @@
+# How it works
+
+The software factory turns a GitHub issue into a pull request. Claude agents plan,
+build and review the work. A person picks the tasks and approves every merge.
+
+```mermaid
+flowchart TD
+    issue["Issue<br/>the owner adds ready"] --> claim["Claim<br/>one run at a time"]
+    claim --> plan[Plan]
+    plan --> build[Build]
+    build --> checks["Checks<br/>tests, protected files, secrets"]
+    checks -- fail --> build
+    checks -- pass --> review[Review]
+    review -- changes needed --> build
+    review -- approved --> pull["Pull request<br/>GitHub checks again"]
+    pull --> merge["Merge<br/>the owner decides"]
+    plan -- questions --> owner["Back to the owner<br/>needs-owner label"]
+    build -- stuck --> owner
+    review -- not approved after two rounds --> owner
+```
+
+## One task, from issue to merge
+
+1. **Issue.** The owner fills in the [task form](../.github/ISSUE_TEMPLATE/task.yml)
+   and adds the `ready` label.
+2. **Claim.** [`/run-queue`](../.claude/skills/run-queue/SKILL.md) asks
+   [`factory next`](../src/software_factory/queue.py) for a task. Unfinished work
+   goes first, then the oldest issue. The claim is saved in the
+   [run log](../src/software_factory/runlog.py). Typing `/run-task 12` starts issue
+   12 directly, without a claim.
+3. **Read.** [`/run-task`](../.claude/skills/run-task/SKILL.md) leads the remaining
+   steps. First, [`factory task`](../src/software_factory/task.py) checks that the
+   issue may start.
+4. **Plan.** The [planner](../.claude/agents/planner.md) writes a short plan, which
+   is posted on the issue. If something is unclear, it asks the owner instead.
+5. **Build.** The [builder](../.claude/agents/builder.md) writes code and tests on
+   its own branch, such as `claude/factory-12`.
+6. **Check.** `/run-task` runs the test command from
+   [`factory.toml`](../factory.toml),
+   [`factory changes`](../src/software_factory/changes.py) for protected files and
+   [`factory secrets`](../src/software_factory/secrets.py) for passwords and keys.
+   Then it pushes the branch.
+7. **Review.** The [reviewer](../.claude/agents/reviewer.md) tries the result. It
+   approves, or lists what to fix.
+8. **Pull request.** `/run-task` opens it, and
+   [GitHub repeats the checks](../.github/workflows/tests.yml).
+9. **Merge.** The owner reads the pull request and decides. See the
+   [merge rules](merge-rules.md).
+
+## Why it works this way
+
+**A separate reviewer.** A builder's explanation can make a mistake sound right. The
+reviewer isn't given it, so it has to judge what the code does.
+
+**The log branch as a lock.** The run log is a file on the `claude/factory-log`
+branch. GitHub refuses a push that isn't based on the newest version. If two runs
+claim at once, one is refused. It reads the log again, sees the other run and stops.
+This needs no extra service. The lock covers the whole queue, not one task.
+
+**Two hours of silence.** A run that hits the usage limit is cut off and can't say
+so. After two hours without a log entry, another run may take over. No single step
+should take that long. If another run has taken over and the old run wakes up, its
+next `factory record` fails, which tells it to stop.
+
+**Hours and limits.** A run can't see how much Claude usage is left. So
+[`schedule.toml`](../schedule.toml) sets the working hours and a number of tasks per
+night, which leaves usage for the owner. The last nights before the weekly reset can
+have no limit, because usage left over at the reset is lost.
+
+**Protected files.** Agents must not change the checks that judge them. The list is
+in `factory.toml`. `factory changes` reads it from the point where the branch left
+main, so a branch can't loosen its own rules.
+
+**No automatic merges.** A person decides what goes in. Agents act as the owner's
+GitHub account, so GitHub can't tell their merges from the owner's. Requiring an
+approval wouldn't help: nobody can approve their own pull request, so every merge
+would be blocked.
+
+## What is enforced and what is only asked
+
+Checked by code. GitHub runs its own checks. The rest work only when the agent runs
+the commands:
+
+- **Which tasks may start.** The owner wrote the issue, and it has the `ready` label.
+- **When the queue may work.** `factory next` checks for a pause, the hours, the
+  nightly limit and other runs. It skips a task after five unfinished attempts.
+  `/run-queue now` ignores the hours and the nightly limit.
+- **Who may write to the log.** `factory record` refuses a run that was replaced.
+- **What is in the change.** Tests, protected files and secrets are checked before
+  work goes to review, and again by GitHub on the pull request. When a task has to
+  stop, unfinished work may be pushed after only the secrets check. Without a pull
+  request, GitHub doesn't check it either.
+
+Only an instruction to an agent:
+
+- Running these commands at all, and stopping when they say so.
+- Recording each step, so that other runs can see it.
+- Changing no files as planner or reviewer. They have no editing tools, but they can
+  run commands.
+- Keeping the builder's explanation from the reviewer.
+- Stopping after two rounds of review.
+- Never merging.
+
+The code checks have limits too:
+
+- The secrets check knows common formats, not every secret. GitHub's copy runs
+  after the push, when a secret may already be public.
+- GitHub checks protected files only on branches that start with `claude/factory-`.
+  It also runs the workflow file from the pull request, so a branch that changes that
+  file could switch the check off. The owner has to watch for that.
+- The [merge rules file](../.github/rulesets/main.json) does nothing until the owner
+  imports it in GitHub's settings.
