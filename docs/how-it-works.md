@@ -59,7 +59,7 @@ This needs no extra service. The lock covers the whole queue, not one task.
 
 **Two hours of silence.** A run that hits the usage limit is cut off and can't say
 so. After two hours without a log entry, another run may take over. No single step
-should take that long. If one has and the old run wakes up, its
+should take that long. If another run has taken over and the old run wakes up, its
 next `factory record` fails, which tells it to stop.
 
 **Hours and limits.** A run can't see how much Claude usage is left. So
@@ -78,7 +78,8 @@ would be blocked.
 
 ## What is enforced and what is only asked
 
-Checked by code:
+Checked by code. GitHub runs its own checks. The rest work only when the agent runs
+the commands:
 
 - **Which tasks may start.** The owner wrote the issue, and it has the `ready` label.
 - **When the queue may work.** `factory next` checks for a pause, the hours, the
@@ -86,7 +87,9 @@ Checked by code:
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
 - **What is in the change.** Tests, protected files and secrets are checked before
-  the push, and again by GitHub on the pull request.
+  work goes to review, and again by GitHub on the pull request. When a task has to
+  stop, unfinished work may be pushed after only the secrets check. Without a pull
+  request, GitHub doesn't check it either.
 
 Only an instruction to an agent:
 
