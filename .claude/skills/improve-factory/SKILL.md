@@ -36,9 +36,12 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    the last seven days, use it as the first round of OLD. That is only fair if
    `.claude/agents/`, `benchmark/` apart from `results.jsonl`, and
    `src/software_factory/benchmark.py` are the same on main as in the commit that the run
-   names, and its pull request says that it used the same models as you will. If that
-   round solved 9 or 10 of the 10 tasks, a change could hardly turn out clearly better,
-   so testing one isn't worth the usage. Say so and stop.
+   names, and its pull request says that it used the same models as you will. If
+   `/run-task` or `/run-benchmark` changed on main between that commit and the run's last
+   result, use the run only if the change makes no difference to how the tasks are
+   planned, built, checked, reviewed or scored. If that round solved 9 or 10 of the
+   10 tasks, a change could hardly turn out clearly better, so testing one isn't worth the
+   usage. Say so and stop.
 2. **Study.** Look for one thing that went wrong in at least two tasks. Use
    `factory report` and `factory history N`, the plans and `needs-owner` comments on
    the issues, the reviews and fixes in the pull requests, and the named tasks in
@@ -47,9 +50,9 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
 3. **Write one change** on a new branch `claude/improve-DATE` from main. Make it
    general. It may not mention a benchmark task or fit only one of them. If you use an
    earlier run as the first round, start the branch from the commit that the run names
-   instead of the newest main. Put the pattern
-   and the tasks that show it in the commit message. This first commit is NEW, and the
-   commit it started from is OLD. Check it with `--rules`, then push the branch.
+   instead of the newest main. Put the pattern and the tasks that show it in the commit
+   message. This first commit is NEW, and the commit it started from is OLD. Check it
+   with `--rules`, then push the branch.
 4. **Test both versions.** Do the tasks and score them as in steps 2 and 3 of
    `/run-benchmark`. Its other steps, its weekly limit and its branch don't apply here.
    - Make a git worktree for OLD and one for NEW, and use
