@@ -138,6 +138,37 @@ def test_works_after_pip_install(repo, tmp_path_factory):
     assert "already up to date" in updated
 
 
+def test_the_steps_in_the_guide_get_only_the_newest_files(repo, tmp_path_factory):
+    """Slow, and needs internet: it follows the guide in a clone of a copy."""
+    source = tmp_path_factory.mktemp("source")
+    for name in ("pyproject.toml", "README.md", ".gitignore"):
+        shutil.copy(REPO / name, source)
+    skip = shutil.ignore_patterns("*.egg-info", "__pycache__")
+    for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
+        shutil.copytree(REPO / name, source / name, ignore=skip)
+    git(source, "init", "-b", "main")
+    git(source, "add", "--all")
+    commit(source, EXTRA, "extra\n")
+    clone = tmp_path_factory.mktemp("clone") / "software-factory"
+    git(source, "clone", str(source), str(clone))
+    factory = make_venv(tmp_path_factory.mktemp("venv") / "factory")
+    run("pip install .", clone, factory)
+    run('factory install . --test "npm test"', repo, factory)
+
+    git(source, "rm", EXTRA)
+    commit(source, BUILDER, "newer\n")
+    guide = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    section = guide.split("## Update the files\n")[1]
+    for command in section.split("```sh\n")[1].split("```")[0].splitlines():
+        run(command, clone, factory)
+
+    out = run("factory install . --update", repo, factory)
+    assert block(out, "No longer") == [EXTRA]
+    assert block(out, "Replaced") == [BUILDER, LIST]
+    assert (repo / BUILDER).read_bytes() == b"newer\n"
+    assert (repo / EXTRA).read_bytes() == b"extra\n"
+
+
 def test_all_files_with_other_content_are_listed_and_nothing_changes(repo, capsys):
     for name in (".claude/agents/builder.md", WORKFLOW):
         (repo / name).parent.mkdir(parents=True)

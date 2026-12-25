@@ -125,8 +125,13 @@ First get the newest factory, in the folder where you cloned it:
 
 ```sh
 git pull
+git clean -fdX build
 pip install .
 ```
+
+The second line deletes only the `build` folder that `pip` left there last time. Don't
+skip it: `pip` would also pack the old files from that folder, so files that the factory
+no longer has would still seem to be part of it.
 
 Then give the command the folder of your project:
 
