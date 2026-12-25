@@ -47,7 +47,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory | A first score |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | | The loop that tests changes to its own instructions ([written](https://github.com/SolomonBell/software-factory/pull/43), waits for the owner's yes) |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
 | 9. Many projects | | A list of projects | One task list that uses it |
@@ -85,6 +85,7 @@ Claude Code:
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
 | [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on ten of its own old tasks |
+| [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Changes one agent's instructions, and suggests the change only if the score gets better |
 
 **The `factory` program** is ordinary Python code in [`src`](src/software_factory). It
 makes the decisions that shouldn't depend on an agent reading its instructions well:
