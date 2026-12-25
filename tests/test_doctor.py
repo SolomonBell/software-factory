@@ -155,6 +155,8 @@ def test_no_name_or_email(project, capsys, monkeypatch, unset):
         "true # a comment \\\nno-such-program",
         "no-such-program <<END\nx\nEND",
         "no-such-program && check() { true; }",
+        "true && no-such-program",
+        "true t.c -o t && ./t && no-such-program",
     ],
 )
 def test_missing_program(project, capsys, command):
@@ -199,6 +201,8 @@ def test_programs_that_are_there(project, command):
         "~/bin/x && no-such-program",
         "cat <<END\nno-such-program\nEND",
         "cd sub && ./run",
+        "true t.c -o t && ./t",
+        "if [ -x ./gradlew ]; then ./gradlew test; else true; fi",
         "check() { true; }; check",
         "check () { true; }; check",
         "function check { true; }; check",
@@ -234,6 +238,14 @@ def test_script_in_the_project(project, capsys, monkeypatch):
     assert "./run.sh" in failure(capsys, project.name, "test command")
     script.chmod(0o755)
     passing(Path(project.name), "test command")
+
+
+@pytest.mark.parametrize("command", ["./run.sh && true", "CI=1 ./run.sh; ./run.sh"])
+def test_missing_script_that_comes_first(project, capsys, command):
+    set_test(project, command)
+    line = failure(capsys, project, "test command")
+    assert "can't find ./run.sh; install what is missing" in line
+    assert "can't be checked" not in line
 
 
 def test_unclosed_quote(project, capsys):

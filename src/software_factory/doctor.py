@@ -170,6 +170,7 @@ def _missing_programs(root: Path, command: str) -> tuple[list[str], bool]:
     missing = []
     commands, checked_all = _commands(command)
     moved = False
+    is_first = True
     for words in commands:
         name = _program(words)
         if name is None:
@@ -178,9 +179,13 @@ def _missing_programs(root: Path, command: str) -> tuple[list[str], bool]:
             return missing, False
         if "/" in name and moved:
             checked_all = False  # There is no telling which folder it is in.
-        elif not _can_find(root, name) and name not in missing:
-            missing.append(name)
+        elif name not in missing and not _can_find(root, name):
+            if "/" in name and not is_first:
+                checked_all = False  # An earlier command may make it or test for it.
+            else:
+                missing.append(name)
         moved = moved or name == "cd"
+        is_first = False
     return missing, checked_all
 
 
