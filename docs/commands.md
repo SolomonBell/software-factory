@@ -198,3 +198,41 @@ Test versions and withdrawn releases don't count. A package that can't be checke
 gets an error line, and the others are still shown. The command changes and
 installs nothing. It sends only the names of the packages to
 [PyPI](https://pypi.org), which is free and needs no account.
+
+## Checking for known security problems
+
+See if a Python project uses a package version with a known security problem. Run
+this in the project's own Python environment, so that `pip freeze` lists the
+project's packages:
+
+```sh
+pip freeze | factory vulnerable
+```
+
+It looks up each `name==version` line in [PyPI](https://pypi.org)'s data and prints a
+line for each problem: the package, the version, the problem's id, a CVE id (the
+number most other places use for it) if there is one, and the versions that fix it.
+For example, shortened, for an old version of jinja2:
+
+```text
+jinja2 2.4.1: PYSEC-2014-82 (CVE-2014-0012), fixed in 2.7.3, 2.7.2
+...
+jinja2 2.4.1: GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516), fixed in 3.1.6
+error: found 9 known security problems in 1 package
+```
+
+Problems that have been withdrawn don't count. If everything was checked and nothing
+was found, it says `no known security problems in 8 packages`, with your number.
+
+A line that isn't `name==version`, and a package that can't be looked up, get an
+error line that says it was not checked. The others are still checked. The command
+ends with an error code if it found a problem or couldn't check something, also if it
+got no packages at all.
+
+A project installed from its own folder is such a line, so the command then ends
+with an error. `pip freeze --exclude-editable` leaves out the packages installed in
+editable mode, as with `pip install -e`. `pip freeze` also leaves out pip itself,
+unless you add `--all`.
+
+The command changes and installs nothing. Only package names and versions are sent to
+PyPI, which is free and needs no account.

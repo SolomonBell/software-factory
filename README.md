@@ -51,7 +51,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
 | 9. Many projects | | A list of projects | One task list that uses it |
-| 10. Specialist agents | Commands that find broken links and outdated packages | | The agents for security, docs, tests and packages, and the one that suggests ideas |
+| 10. Specialist agents | Commands that find broken links and outdated packages | A command that finds packages with known security problems | The agents for security, docs, tests and packages, and the one that suggests ideas |
 | 11. Setup for others | | A command that installs the factory in another project | A license that lets others use it |
 | 12. Full-size app | | | All of it. It comes last and uses everything above |
 

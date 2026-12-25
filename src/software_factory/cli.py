@@ -36,6 +36,7 @@ from software_factory import (
     task,
     together,
     upcoming,
+    vulnerable,
 )
 
 # What factory new can create, and what to call it.
@@ -141,6 +142,12 @@ def _parser() -> argparse.ArgumentParser:
 
     add_root(
         add("outdated", _outdated, "compare a Python project's packages with PyPI")
+    )
+
+    add(
+        "vulnerable",
+        _vulnerable,
+        "find known security problems in the output of pip freeze on stdin",
     )
 
     pick = add(
@@ -381,6 +388,17 @@ def _plan(args) -> list[str]:
 
 def _outdated(args) -> list[str]:
     lines, problems = outdated.check(args.root)
+    for line in lines:
+        _print_safely(_on_one_line(line))
+    return [_on_one_line(problem) for problem in problems]
+
+
+def _vulnerable(args) -> list[str]:
+    try:
+        text = sys.stdin.read()
+    except UnicodeDecodeError as error:
+        return [f"the input is not UTF-8: {error}"]
+    lines, problems = vulnerable.check(text)
     for line in lines:
         _print_safely(_on_one_line(line))
     return [_on_one_line(problem) for problem in problems]
