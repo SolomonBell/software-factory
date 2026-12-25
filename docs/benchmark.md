@@ -57,8 +57,8 @@ It says "clearly better" only if luck alone would give such a gain at most 10% o
 time, by [Fisher's exact test](https://en.wikipedia.org/wiki/Fisher%27s_exact_test), and
 the held-back tasks did not get worse. For example, 10 solved of 20 against 14 of 20
 isn't enough, and 10 against 15 is. It also refuses a change that touches anything but
-one agent's instructions, or that drops one of the agent's rules. The owner decides on
-every change that passes.
+one agent's instructions, or that does more than add to them. The owner decides on every
+change that passes.
 
 This hasn't been done yet. It needs more finished tasks to learn from, and it uses a lot
 of the weekly allowance.

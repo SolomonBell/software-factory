@@ -23,6 +23,7 @@ Rules:
 - Work in small steps.
 """
 BUILDER = ".claude/agents/builder.md"
+AGENTS = Path(__file__).parents[1] / ".claude/agents"
 TASKS = """\
 [easy]
 issue = 1
@@ -44,7 +45,7 @@ def factory(repo):
     commit(repo, "benchmark/tasks.toml", TASKS)
     git(repo, "branch", "old")
     git(repo, "checkout", "--quiet", "-b", "new")
-    commit(repo, BUILDER, AGENT.replace("Read the plan first.", "Read it twice."))
+    commit(repo, BUILDER, AGENT + "- Read the plan twice.\n")
     return repo
 
 
@@ -154,7 +155,7 @@ def test_a_rule_cannot_be_dropped_or_weakened(factory, before, after, capsys):
     change(factory, before, after)
     assert compare(factory, "--rules") == 1
     error = capsys.readouterr().err
-    assert "a rule is gone or changed: Never delete a test to make it pass." in error
+    assert "gone or changed: Never delete a test to make it pass." in error
 
 
 def test_the_tools_of_an_agent_cannot_change(factory, capsys):
@@ -186,11 +187,47 @@ def test_removing_an_agent_is_refused(factory, capsys):
     git(factory, "rm", "--quiet", BUILDER)
     git(factory, "commit", "--quiet", "-m", "Remove")
     assert compare(factory, "--rules") == 1
-    assert "a rule is gone" in capsys.readouterr().err
+    assert "gone or changed" in capsys.readouterr().err
 
 
-def test_the_real_agents_have_rules_that_are_found():
-    agents = Path(__file__).parents[1] / ".claude/agents"
-    for name in ("builder", "planner", "reviewer"):
-        found = improve._sentences((agents / f"{name}.md").read_text())
-        assert any(improve.RULE.search(sentence) for sentence in found)
+@pytest.mark.parametrize(
+    "agent, line",
+    [
+        ("reviewer", "security problems"),
+        ("planner", "a protected file, an account, a password or money"),
+        ("builder", "needs a test that would"),
+    ],
+)
+def test_no_line_of_the_real_agents_can_be_dropped(repo, agent, line):
+    text = (AGENTS / f"{agent}.md").read_text()
+    kept = [part for part in text.splitlines(True) if line not in part]
+    assert len(kept) == len(text.splitlines()) - 1
+    commit(repo, BUILDER, text)
+    git(repo, "branch", "old")
+    commit(repo, BUILDER, "".join(kept))
+    assert improve.check(repo, "old", "HEAD")
+
+
+def test_one_round_is_enough_to_give_up(factory, capsys):
+    save(factory, old=[(True, False, 1)], new=[(False, True, 1)])
+    assert compare(factory) == 1
+    out = capsys.readouterr().out
+    assert "| Tasks solved | 2 of 3 | 2 of 3 |" in out
+    assert "Not clearly better" in out
+
+
+def test_the_new_version_must_build_on_the_old_one(factory, capsys):
+    git(factory, "checkout", "--quiet", "old")
+    commit(factory, BUILDER, AGENT + "- Guess a lot.\n")
+    assert compare(factory, "--rules") == 1
+    assert "new must build on old" in capsys.readouterr().err
+
+
+def test_earlier_results_must_stay(factory, capsys):
+    git(factory, "checkout", "--quiet", "old")
+    commit(factory, "benchmark/results.jsonl", "{}\n")
+    git(factory, "checkout", "--quiet", "-B", "new")
+    commit(factory, BUILDER, AGENT + "- Read the plan twice.\n")
+    commit(factory, "benchmark/results.jsonl", '{"task": "easy"}\n')
+    assert compare(factory, "--rules") == 1
+    assert "earlier results must stay" in capsys.readouterr().err

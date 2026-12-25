@@ -15,8 +15,6 @@ from software_factory import benchmark, git
 
 RESULTS = f"{benchmark.FOLDER}/results.jsonl"
 AGENTS = re.compile(r"\.claude/agents/[^/]+\.md")
-# Sentences with these words set limits. A change may add some, but not drop any.
-RULE = re.compile(r"\b(never|no|not|don't|can't|must|only|always|stop)\b", re.I)
 HELD_BACK = "held back"
 
 # Agents don't work the same way twice, so a small gain can be luck. This is the
@@ -83,6 +81,8 @@ class Comparison:
 def check(root: Path, old: str, new: str) -> list[str]:
     """Problems with a suggested change, apart from its score."""
     start = git.run(root, "merge-base", "--end-of-options", old, new).strip()
+    if start != _commit(root, old):
+        return [f"{new} must build on {old}, or the scores compare something else"]
     names = git.run(root, "diff", "--name-only", "--no-renames", "-z", start, new)
     # The results of the runs are saved on the same branch.
     changed = [name for name in names.split("\0") if name and name != RESULTS]
@@ -99,11 +99,14 @@ def check(root: Path, old: str, new: str) -> list[str]:
         if _heading(before) != _heading(after):
             problems.append(f"{name}: its name, description and tools must stay")
         kept = _sentences(after)
+        # Any sentence can be a safety rule, so a change may only add to them.
         problems += [
-            f"{name}: a rule is gone or changed: {rule}"
-            for rule in _sentences(before)
-            if RULE.search(rule) and rule not in kept
+            f"{name}: this is gone or changed: {sentence}"
+            for sentence in _sentences(before)
+            if sentence not in kept
         ]
+    if not _show(root, new, RESULTS).startswith(_show(root, start, RESULTS)):
+        problems.append(f"{RESULTS}: earlier results must stay as they are")
     return problems
 
 
@@ -112,12 +115,13 @@ def compare(root: Path, old: str, new: str) -> Comparison:
     lines = _results(root)
     counts = {}
     for name in (old, new):
-        commit = git.run(root, "rev-parse", "--verify", "--end-of-options", name)
-        counts[name] = [r for r in lines if _is_for(r, commit.strip())]
-    problems = _gaps(root, counts)
-    if problems:
-        raise NotComparable(problems)
+        commit = _commit(root, name)
+        counts[name] = [r for r in lines if _is_for(r, commit)]
     all_old, all_new = (_count(counts[name]) for name in (old, new))
+    # One round is enough to give up, but never enough to call a change better.
+    gave_up = all_new.solved <= all_old.solved and not _gaps(root, counts, 1)
+    if not gave_up and (problems := _gaps(root, counts, ROUNDS)):
+        raise NotComparable(problems)
     held_old, held_new = (
         _count([r for r in counts[name] if r["task"] == HELD_BACK])
         for name in (old, new)
@@ -140,7 +144,12 @@ def chance(old: Count, new: Count) -> float:
     return ways / comb(total, solved)
 
 
-def _gaps(root: Path, counts: dict[str, list[dict]]) -> list[str]:
+def _commit(root: Path, name: str) -> str:
+    found = f"{name}^{{commit}}"
+    return git.run(root, "rev-parse", "--verify", "--end-of-options", found).strip()
+
+
+def _gaps(root: Path, counts: dict[str, list[dict]], least: int) -> list[str]:
     """Both versions must have done every task equally often."""
     tasks = benchmark.tasks(root).values()
     expected = {task.name for task in tasks if not task.held_back}
@@ -151,7 +160,7 @@ def _gaps(root: Path, counts: dict[str, list[dict]]) -> list[str]:
         for name, results in counts.items()
     }
     rounds = max((n for counter in done.values() for n in counter.values()), default=0)
-    rounds = max(rounds, ROUNDS)
+    rounds = max(rounds, least)
     return [
         f"{name}: {task} was done {done[name][task]} times, not {rounds}"
         for name in counts
