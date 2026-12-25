@@ -113,6 +113,8 @@ The code checks have limits too:
 
 - The secrets check knows common formats, not every secret. GitHub's copy runs
   after the push, when a secret may already be public.
+- The tests run a branch's own code, which could tamper with the checks around it. So
+  GitHub checks for secrets and protected files before it runs anything from the branch.
 - GitHub checks protected files only on branches that start with `claude/factory-`.
   It also runs the workflow file from the pull request, so a branch that changes that
   file could switch the check off. The owner has to watch for that.
