@@ -3,6 +3,7 @@
 You write a task as a GitHub issue. Claude agents plan it, build it, test it and
 review it. You approve the merge. It is designed to work through the task list
 overnight, at a set time or on demand, until your spare Claude usage runs out.
+The end goal: write an idea in a doc, and get a finished app with little help.
 
 ```mermaid
 flowchart LR
@@ -21,16 +22,21 @@ flowchart LR
 
 | Phase | What it adds | State |
 | --- | --- | --- |
-| 1. Foundation | Task form, project settings file, automated tests, merge rules | In progress |
+| **Core factory** | | |
+| 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | In progress |
 | 2. One supervised task | Planner, builder and reviewer, run while watched | Not started |
 | 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | Not started |
-| 4. Measure and route | Quality benchmark, dashboard, morning summary, model routing | Not started |
-| 5. Parallel builders | Two or three agents on tasks that touch different files | Not started |
-| 6. Many projects | One queue that balances work across repos | Not started |
-| 7. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
-| 8. One-command setup | Anyone can install the factory in their own repo | Not started |
-
-Phases 1 to 3 are the core factory. The rest builds on it.
+| **Proof that it works** | | |
+| 4. First idea to app | Idea to plan, starter template, hidden tests | Not started |
+| 5. Get it online | Previews, launch step, easy undo | Not started |
+| 6. Measure | Benchmark, dashboard, morning summary | Not started |
+| 7. Improve itself | Self-improvement loop, model routing | Not started |
+| **Bigger and wider** | | |
+| 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
+| 9. Many projects | One queue that balances work across repos | Not started |
+| 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
+| 11. One-command setup | Anyone can install the factory in their own repo | Not started |
+| 12. Idea to finished app | A full-size app, from a doc to online | Not started |
 
 No agents run yet. Everything in the diagram except the task queue and the
 automated tests is still to be built.
@@ -60,6 +66,19 @@ Check the file, and see whether a path is protected:
 factory check path/to/project
 factory protects src/app.js path/to/project
 ```
+
+## Keeping secrets out
+
+Run this before every push. It checks each new commit for passwords and keys,
+including ones that a later commit deleted.
+
+```sh
+factory secrets
+```
+
+It recognizes common formats, not every possible secret. If it finds one, remove
+it from the commit, not just from the file. If the commit was already pushed,
+replace the key too.
 
 ## Development
 

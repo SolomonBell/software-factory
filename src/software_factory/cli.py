@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from software_factory import settings
+from software_factory import secrets, settings
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,7 +18,13 @@ def main(argv: list[str] | None = None) -> int:
     protects.add_argument("path")
     protects.add_argument("root", nargs="?", type=Path, default=Path("."))
 
+    scan = commands.add_parser("secrets", help="find passwords and keys in new commits")
+    scan.add_argument("root", nargs="?", type=Path, default=Path("."))
+    scan.add_argument("--base", default="origin/main", help="what is already public")
+
     args = parser.parse_args(argv)
+    if args.command == "secrets":
+        return _secrets(args.root, args.base)
     try:
         project = settings.load(args.root)
     except settings.SettingsError as error:
@@ -31,4 +37,19 @@ def main(argv: list[str] | None = None) -> int:
     else:
         verdict = "protected" if project.protects(args.path) else "not protected"
         print(f"{args.path}: {verdict}")
+    return 0
+
+
+def _secrets(root: Path, base: str) -> int:
+    try:
+        findings = secrets.scan(root, base)
+    except secrets.GitError as error:
+        print(f"error: nothing was checked: {error}", file=sys.stderr)
+        return 1
+    for found in findings:
+        where = f"{found.path}:{found.line} in commit {found.commit}"
+        print(f"error: {found.kind} at {where}", file=sys.stderr)
+    if findings:
+        return 1
+    print("no passwords or keys found")
     return 0

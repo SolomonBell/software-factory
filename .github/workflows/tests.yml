@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0 # The secrets check reads every new commit.
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -24,3 +25,4 @@ jobs:
       - run: ruff check .
       - run: pytest
       - run: factory check
+      - run: factory secrets --base origin/main
