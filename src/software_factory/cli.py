@@ -11,6 +11,7 @@ from software_factory import (
     changes,
     git,
     init,
+    new,
     queue,
     report,
     runlog,
@@ -73,6 +74,9 @@ def _parser() -> argparse.ArgumentParser:
     start.add_argument("--test", required=True, help="command that runs the tests")
     start.add_argument("--name", help="project name (default: the folder's name)")
 
+    fresh = add("new", _new, "start a small Python project in a new folder")
+    fresh.add_argument("name", help="name of the project and its folder")
+
     add_root(add("check", _check, "validate a project's factory.toml"))
 
     protects = add("protects", _protects, "say if a path is off limits")
@@ -113,6 +117,12 @@ def _parser() -> argparse.ArgumentParser:
 def _init(args) -> list[str]:
     created = init.create(args.root, args.test, args.name)
     print(f"{created.name}: wrote {args.root / settings.FILENAME}")
+    return []
+
+
+def _new(args) -> list[str]:
+    root = new.create(args.name)
+    print(f"{args.name}: created a Python project in {root.resolve()}")
     return []
 
 

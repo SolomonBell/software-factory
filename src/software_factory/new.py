@@ -1,0 +1,165 @@
+"""Starts a small Python project that already installs and passes its test."""
+
+import keyword
+import re
+import sys
+from pathlib import Path
+
+from software_factory import init, settings
+
+SETUP = 'pip install -e ".[dev]"'
+TEST = "pytest"
+
+# Leaves room for the longer file names that Python's tools make from the name.
+MAX_NAME = 100
+
+# A package with one of these names would clash with the project's own tests or
+# with a tool that its setup installs.
+TAKEN = {
+    "colorama",
+    "iniconfig",
+    "packaging",
+    "pip",
+    "pkg_resources",
+    "pluggy",
+    "py",
+    "pygments",
+    "pytest",
+    "setuptools",
+    "test",
+    "tests",
+}
+
+PYPROJECT = """\
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{name}"
+version = "0.1.0"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+"""
+
+PACKAGE = '''\
+def greet(name: str) -> str:
+    """A small example. Replace it with your own code."""
+    return f"Hello, {name}!"
+'''
+
+PACKAGE_TEST = """\
+from {package} import greet
+
+
+def test_greet_uses_the_name():
+    assert greet("Ada") == "Hello, Ada!"
+"""
+
+README = """\
+# {name}
+
+A small Python project. The code is in `src/{package}` and the tests are in
+`tests`.
+
+## Development
+
+Needs Python 3.11 or newer. Create a virtual environment and activate it:
+
+```sh
+python -m venv .venv
+source .venv/bin/activate     # on Windows: .venv\\Scripts\\activate
+```
+
+Then install the project and run its tests:
+
+```sh
+{setup}
+{test}
+```
+"""
+
+GITIGNORE = """\
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+.env
+"""
+
+
+def create(name: str, parent: Path = Path(".")) -> Path:
+    """Write the project into a new or empty folder, and return that folder."""
+    package = _package(name)
+    root = parent / name
+    try:
+        _check_folder(root)
+        for path, text in _files(name, package).items():
+            _write(root / path, text)
+    except OSError as error:
+        problem = f"can't create the project in {root}: {error.strerror}"
+        raise settings.SettingsError([problem]) from None
+    init.create(root, TEST, name, setup=SETUP)
+    return root
+
+
+def _package(name: str) -> str:
+    """The name to import the project by, if Python and its tools allow it."""
+    problem = None
+    package = name.lower().replace("-", "_")
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*([-_][A-Za-z0-9]+)*", name):
+        problem = (
+            "start with a letter, and use only the letters a to z, digits, "
+            "and single - or _ between them"
+        )
+    elif len(name) > MAX_NAME:
+        problem = f"use at most {MAX_NAME} characters"
+    elif keyword.iskeyword(package):
+        problem = f"{package} is a reserved word in Python"
+    elif package in sys.stdlib_module_names:
+        problem = f"{package} is already a module in Python"
+    elif package in TAKEN:
+        problem = f"{package} would clash with the project's tests or tools"
+    if problem:
+        raise settings.SettingsError([f"can't use the name {name!r}: {problem}"])
+    return package
+
+
+def _check_folder(root: Path) -> None:
+    problem = None
+    if root.is_dir():
+        if any(root.iterdir()):
+            problem = "already exists and isn't empty"
+    elif root.exists() or root.is_symlink():
+        problem = "already exists and isn't a folder"
+    if problem:
+        raise settings.SettingsError([f"{root} {problem}, so nothing was changed"])
+
+
+def _files(name: str, package: str) -> dict[str, str]:
+    return {
+        "pyproject.toml": PYPROJECT.format(name=name),
+        f"src/{package}/__init__.py": PACKAGE,
+        f"tests/test_{package}.py": PACKAGE_TEST.format(package=package),
+        "README.md": README.format(name=name, package=package, setup=SETUP, test=TEST),
+        ".gitignore": GITIGNORE,
+    }
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Mode x never overwrites, even if the file appeared a moment ago.
+    with path.open("x", encoding="utf-8", newline="\n") as file:
+        file.write(text)
