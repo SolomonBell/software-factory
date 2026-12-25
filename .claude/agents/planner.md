@@ -22,6 +22,14 @@ none.
 
 Don't ask about small choices. Make them, and list them in the plan.
 
+Say how big the work is, because a lighter model builds small tasks. It is `small`
+only if all of this is true, and `normal` when you are not sure:
+
+- it changes about three files or fewer, not counting tests and docs
+- the project already does something similar that the builder can follow
+- it doesn't touch logins, private data, saved data, money, or work that happens at
+  the same time
+
 Reply with one of these and nothing else.
 
     QUESTIONS
@@ -30,6 +38,7 @@ Reply with one of these and nothing else.
 or
 
     PLAN
+    Size: <small or normal>
     Approach: <two or three sentences: what to build and why this way>
     Steps:
     1. <file or area: what changes>
