@@ -1,5 +1,11 @@
 """Puts the factory's agents, skills, task form and checks in another repo."""
 
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from software_factory import init, settings
@@ -7,6 +13,11 @@ from software_factory import init, settings
 PACKAGE = Path(__file__).parent
 CHECKS = ".github/workflows/factory.yml"
 TASK_FORM = ".github/ISSUE_TEMPLATE/task.yml"
+LIST = ".claude/factory-files.json"
+ABOUT = (
+    "factory install wrote this list of its files, to tell later which ones you "
+    "changed. Commit it, and don't edit it."
+)
 
 TO_DO = """\
 What you still have to do (docs/install.md in the factory's repo explains each step):
@@ -18,24 +29,145 @@ What you still have to do (docs/install.md in the factory's repo explains each s
   6. On claude.ai, create the scheduled task, and keep usage credits off."""
 
 
+@dataclass(frozen=True)
+class Update:
+    """What an update did with each file that wasn't up to date."""
+
+    replaced: list[str] = field(default_factory=list)
+    added: list[str] = field(default_factory=list)
+    kept: list[str] = field(default_factory=list)
+    deleted: list[str] = field(default_factory=list)
+    gone: list[str] = field(default_factory=list)
+
+
 def install(root: Path, test: str, name: str | None = None) -> list[str]:
     """Write the files that are missing, and return their paths.
 
     If any file is there with other content, nothing is written at all.
     """
+    _check_repo(root)
+    files = {settings.FILENAME: init.render(root, test, name), **_originals()}
+    try:
+        missing = _missing(root, files)
+    except OSError as error:
+        raise _unreadable(error) from None
+    old = _read_list(root)
+    # Every file that isn't missing is the same as the factory's.
+    sums = (old or {}) | {name: _checksum(files[name]) for name in files}
+    if old is None:
+        _write(root, missing | {LIST: _render_list(sums)}, {})
+    else:
+        _write(root, missing, {} if sums == old else {LIST: _render_list(sums)})
+    return [*missing, *([] if sums == old else [LIST])]
+
+
+def update(root: Path) -> Update:
+    """Replace the files that are still as the factory wrote them, and add new ones.
+
+    A file that the owner changed or deleted stays that way, and so does factory.toml.
+    """
+    _check_repo(root)
+    old = _read_list(root)
+    if old is None:
+        problem = (
+            f"there is no {LIST} in {root}, so the factory can't tell which files you "
+            "changed. Nothing was changed. docs/install.md in the factory's repo "
+            "explains what to do"
+        )
+        raise settings.SettingsError([problem])
+    files = _originals()
+    try:
+        done, sums = _compare(root, files, old)
+    except OSError as error:
+        raise _unreadable(error) from None
+    replacements = {name: files[name] for name in done.replaced}
+    if sums != old:
+        replacements[LIST] = _render_list(sums)
+        done.replaced.append(LIST)
+    _write(root, {name: files[name] for name in done.added}, replacements)
+    return done
+
+
+def _compare(
+    root: Path, files: dict[str, bytes], old: dict[str, str]
+) -> tuple[Update, dict[str, str]]:
+    """Decide what to do with each file, and what the new list must say."""
+    done, sums = Update(), dict(old)
+    for name, content in files.items():
+        path, new = root / name, _checksum(content)
+        if _blocked_parent(root, name) or path.is_symlink():
+            done.kept.append(name)
+        elif not path.exists():
+            if name in old:
+                done.deleted.append(name)
+            else:
+                done.added.append(name)
+                sums[name] = new
+        elif not path.is_file():
+            done.kept.append(name)
+        else:
+            found = _checksum(path.read_bytes())
+            if found == new:
+                sums[name] = new
+            elif found == old.get(name):
+                done.replaced.append(name)
+                sums[name] = new
+            else:
+                done.kept.append(name)
+    for name in sorted(old.keys() - files.keys() - {settings.FILENAME}):
+        if not _blocked_parent(root, name) and os.path.lexists(root / name):
+            done.gone.append(name)
+        else:
+            del sums[name]
+    return done, sums
+
+
+def _check_repo(root: Path) -> None:
     if not root.is_dir():
         raise settings.SettingsError([f"no folder at {root}"])
     if not (root / ".git").exists():
         problem = f"{root} is not the main folder of a git repo, so nothing was changed"
         raise settings.SettingsError([problem])
-    files = {settings.FILENAME: init.render(root, test, name), **_originals()}
+
+
+def _unreadable(error: OSError) -> settings.SettingsError:
+    problem = f"can't read {error.filename}: {error.strerror}, so nothing was changed"
+    return settings.SettingsError([problem])
+
+
+def _read_list(root: Path) -> dict[str, str] | None:
+    """The checksum of each file that the factory wrote, or None without a list."""
+    path = root / LIST
     try:
-        missing = _missing(root, files)
+        if blocked := _blocked_parent(root, LIST):
+            problem = f"{blocked} is in the way, because it is not a folder"
+            raise settings.SettingsError([problem, "nothing was changed"])
+        if not path.exists() and not path.is_symlink():
+            return None
+        if path.is_symlink() or not path.is_file():
+            problem = f"{LIST} is not a normal file, so nothing was changed"
+            raise settings.SettingsError([problem])
+        sums = json.loads(path.read_bytes().decode("utf-8"))["files"]
+        valid = isinstance(sums, dict) and all(
+            isinstance(checksum, str) for checksum in sums.values()
+        )
     except OSError as error:
-        problem = f"can't read {error.filename}: {error.strerror}"
-        raise settings.SettingsError([f"{problem}, so nothing was changed"]) from None
-    _write(root, missing)
-    return list(missing)
+        raise _unreadable(error) from None
+    except (ValueError, LookupError, TypeError, RecursionError):
+        valid = False
+    if not valid:
+        problem = f"{LIST} is damaged. Restore it from git. Nothing was changed"
+        raise settings.SettingsError([problem])
+    return sums
+
+
+def _render_list(sums: dict[str, str]) -> bytes:
+    content = {"about": ABOUT, "files": sums}
+    return (json.dumps(content, indent=2, sort_keys=True) + "\n").encode()
+
+
+def _checksum(content: bytes) -> str:
+    return hashlib.sha256(_lines(content)).hexdigest()
 
 
 def _originals() -> dict[str, bytes]:
@@ -93,25 +225,77 @@ def _lines(content: bytes) -> bytes:
     return content.replace(b"\r\n", b"\n")
 
 
-def _write(root: Path, files: dict[str, bytes]) -> None:
-    """Write every file, or none if one of them fails."""
-    created = []
+def _write(root: Path, new: dict[str, bytes], replacements: dict[str, bytes]) -> None:
+    """Create and replace every file, or leave all as it was if one of them fails."""
+    created: list[Path] = []
+    swapped: list[tuple[Path, Path]] = []
+    folder = None
+    name = "a temporary folder"
     try:
-        for name, content in files.items():
-            for parent in reversed(Path(name).parents[:-1]):
-                if not (root / parent).is_dir():
-                    (root / parent).mkdir()
-                    created.append(root / parent)
-            # Mode x never overwrites, even if the file appeared a moment ago.
-            with (root / name).open("xb") as file:
-                created.append(root / name)
-                file.write(content)
+        prepared = []
+        if replacements:
+            folder = Path(tempfile.mkdtemp(prefix=".factory-update-", dir=root))
+        for number, (name, content) in enumerate(replacements.items()):
+            backup, fresh = folder / f"{number}.old", folder / f"{number}.new"
+            shutil.copy2(root / name, backup)
+            fresh.write_bytes(content)
+            shutil.copymode(root / name, fresh)
+            prepared.append((name, backup, fresh))
+        for name, content in new.items():
+            _create(root, name, content, created)
+        for name, backup, fresh in prepared:
+            # Noted first, so that Ctrl+C can't come between the swap and the note.
+            swapped.append((root / name, backup))
+            os.replace(fresh, root / name)
     except BaseException as error:
-        problems = [f"can't remove {path} again" for path in _remove(created)]
-        if not isinstance(error, OSError):
+        lost = _put_back(swapped)
+        problems = [
+            f"can't put back {path}, but the old file is saved as {backup}"
+            for path, backup in lost
+        ]
+        problems += [f"can't remove {path} again" for path in _remove(created)]
+        if folder and not lost:
+            shutil.rmtree(folder, ignore_errors=True)
+        if not isinstance(error, OSError) and not problems:
             raise
-        problem = f"can't write {name}: {error.strerror}, so nothing was installed"
+        reason = getattr(error, "strerror", None) or type(error).__name__
+        end = "" if problems else ", so nothing was changed"
+        problem = f"can't write {name}: {reason}{end}"
         raise settings.SettingsError([problem, *problems]) from None
+    if folder:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _create(root: Path, name: str, content: bytes, created: list[Path]) -> None:
+    """Write a new file, and note it and each new folder in created."""
+    for parent in reversed(Path(name).parents[:-1]):
+        if not (root / parent).is_dir():
+            (root / parent).mkdir()
+            created.append(root / parent)
+    # Mode x never overwrites, even if the file appeared a moment ago.
+    with (root / name).open("xb") as file:
+        created.append(root / name)
+        file.write(content)
+
+
+def _put_back(swapped: list[tuple[Path, Path]]) -> list[tuple[Path, Path]]:
+    """Undo the swaps, and return the files that still have the new content."""
+    lost = []
+    for path, backup in reversed(swapped):
+        try:
+            os.replace(backup, path)
+        except OSError:
+            if not _same(path, backup):
+                lost.append((path, backup))
+    return lost
+
+
+def _same(path: Path, backup: Path) -> bool:
+    """If the swap itself failed, the old file is still there."""
+    try:
+        return path.read_bytes() == backup.read_bytes()
+    except OSError:
+        return False
 
 
 def _remove(created: list[Path]) -> list[Path]:
