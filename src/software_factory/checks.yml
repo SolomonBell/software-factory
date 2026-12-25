@@ -38,10 +38,10 @@ jobs:
           "$RUNNER_TEMP/factory/bin/pip" install ./.factory
           rm -r .factory
       - run: '"$RUNNER_TEMP/factory/bin/factory" check'
-      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base origin/main'
+      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base refs/remotes/origin/main'
       - name: Agents must leave protected files alone
         if: startsWith(github.head_ref, 'claude/factory-')
-        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base origin/main'
+        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base refs/remotes/origin/main'
       - name: Run the setup and test commands from factory.toml
         shell: python
         run: |

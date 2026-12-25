@@ -24,15 +24,16 @@ jobs:
       # These run before any code of the branch does, with the factory from main. So a
       # branch can't weaken them, or change what they compare with. With -I, Python
       # doesn't load the branch's files either.
+      # The long name of main can't be mistaken for a tag called origin/main.
       - name: Install the factory from main, apart from the branch
         run: |
-          git worktree add --detach ../main origin/main
+          git worktree add --detach ../main refs/remotes/origin/main
           python -I -m venv "$RUNNER_TEMP/factory"
           "$RUNNER_TEMP/factory/bin/pip" install ../main
-      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base origin/main'
+      - run: '"$RUNNER_TEMP/factory/bin/factory" secrets --base refs/remotes/origin/main'
       - name: Agents must leave protected files alone
         if: startsWith(github.head_ref, 'claude/factory-')
-        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base origin/main'
+        run: '"$RUNNER_TEMP/factory/bin/factory" changes --base refs/remotes/origin/main'
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
