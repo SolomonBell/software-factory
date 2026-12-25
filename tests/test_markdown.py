@@ -80,6 +80,54 @@ See [one](gone.md) and
     ]
 
 
+@pytest.mark.parametrize(
+    "text, line",
+    [
+        ('<a href="gone.md">x</a>', 1),
+        ('<p align="center">\n<img src="gone.md">\n</p>', 2),
+        ('<p>\n    <img\n      alt="a > b"\n      src="gone.md"/>\n</p>', 4),
+        ("text <A HREF='gone.md'>x</A>", 1),
+        ("<img src=gone.md>", 1),
+        ('# <img src="gone.md"> Title', 1),
+        ('[<img src="gone.md">](README.md)', 1),
+        ('| x |\n| --- |\n| <img src="gone.md"> |', 3),
+        ('<!-- note --><img src="gone.md">', 1),
+        ('<!--\n\nnote\n--> <img src="gone.md">', 4),
+    ],
+)
+def test_broken_links_in_html_are_listed(check, text, line):
+    assert check(f"{text}\n") == [f"doc.md:{line}: no file gone.md"]
+
+
+def test_headings_in_html_links_are_checked(check):
+    text = '<a href="#title">x</a> <a href="#nowhere">y</a>\n\n# Title\n'
+    assert check(text) == ["doc.md:1: no heading #nowhere in doc.md"]
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        r'[a](gone.md "x \"y\" z")',
+        r"[a](gone.md 'it\'s')",
+        r"[a](gone.md (a \) b))",
+        r'[a]: gone.md "x \"y\" z"',
+        r"[a]: gone.md 'it\'s'",
+    ],
+)
+def test_titles_can_have_escaped_marks(check, link):
+    assert check(f"{link}\n") == ["doc.md:1: no file gone.md"]
+
+
+def test_markdown_files_with_the_long_ending(repo, capsys):
+    commit(repo, "long.markdown", "# Title\n\n[a](gone.md)\n")
+    commit(repo, "doc.md", "[a](long.markdown#title) [b](long.markdown#nowhere)\n")
+    assert main(["docs", str(repo)]) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        "error: doc.md:1: no heading #nowhere in long.markdown",
+        "error: long.markdown:3: no file gone.md",
+    ]
+
+
 def test_the_line_is_right_after_code_and_wrapped_text(check):
     text = "```toml\na\n\nb\n```\n\n1. a [long\n   name](gone.md)\n"
     assert check(text) == ["doc.md:8: no file gone.md"]
@@ -113,6 +161,11 @@ def test_the_line_is_right_after_code_and_wrapped_text(check):
         "<!-- [a](gone.md) -->",
         "text <!-- [a](gone.md) --> text",
         "<!--\n\n[a](gone.md)\n\n-->",
+        '<a href="docs/my%20file.md">x</a>',
+        '<img alt="a src=gone.md" data-src="gone.md" src="docs/x_(y).md">',
+        r'\<a href="gone.md">',
+        '<!-- <a href="gone.md"> -->',
+        '<!--\n\n<a href="gone.md">\n\n-->',
     ],
 )
 def test_links_that_are_fine(repo, check, link):
@@ -138,6 +191,7 @@ def test_links_that_are_fine(repo, check, link):
         ('<a id="spot"></a>', "spot"),
         ("<a name='spot'></a>text", "spot"),
         ('<h2 align="center">Big news</h2>', "big-news"),
+        ('<!-- note --><a id="spot"></a>', "spot"),
     ],
 )
 def test_headings_follow_githubs_rules(repo, check, heading, anchor):
@@ -175,6 +229,22 @@ def test_what_only_looks_like_a_heading(repo, check, text):
         ("`x=$(factory nope)`", 1, "nope"),
         ("`factory check; factory nope`", 1, "nope"),
         ("`factory benchmark nope`", 1, "benchmark nope"),
+        ("`! factory nope`", 1, "nope"),
+        ("```zsh\nfactory nope\n```", 2, "nope"),
+        ("```shell-session\n$ factory nope\n```", 2, "nope"),
+        ("```sh\nX=1 factory nope\n```", 2, "nope"),
+        ("```sh\nX='a b' Y=$(cat y) factory nope\n```", 2, "nope"),
+        ('```sh\nX="$(factory nope)" factory check\n```', 2, "nope"),
+        ("```sh\nX=1; factory nope\n```", 2, "nope"),
+        ("```sh\n$ sudo factory nope\n```", 2, "nope"),
+        ("```sh\nif factory nope; then\n```", 2, "nope"),
+        ("```sh\nif ! X=1 factory nope; then\n```", 2, "nope"),
+        ("```sh\nif x; then factory nope; fi\n```", 2, "nope"),
+        ("```sh\nif x; then\n  y\nelse factory nope; fi\n```", 4, "nope"),
+        ("```sh\nelif factory nope; then\n```", 2, "nope"),
+        ("```sh\nwhile factory nope; do\n```", 2, "nope"),
+        ("```sh\nuntil factory nope; do\n```", 2, "nope"),
+        ("```sh\nfor x in a; do factory nope; done\n```", 2, "nope"),
     ],
 )
 def test_unknown_commands_are_listed(check, text, line, name):
@@ -190,6 +260,8 @@ def test_unknown_commands_are_listed(check, text, line, name):
         "`the factory plans`",
         "```toml\nfactory nope\n```",
         "```sh\n# factory nope\n```",
+        "```sh\nif X=1 factory check; then sudo factory docs; fi\n```",
+        "```sh\necho sudo factory nope\n```",
         "text\n    factory nope",
         "- item\n\n    factory nope",
         r"\`factory nope\`",
@@ -208,6 +280,8 @@ def test_real_commands_and_prose_are_fine(check, text):
         "[a](mailto:a@example.com)",
         "<https://example.com>",
         "[a]: https://example.com/gone.md",
+        '<a href="https://example.com/gone.md#x">x</a>',
+        '<img src="//example.com/gone.png">',
     ],
 )
 def test_websites_are_left_alone(check, link):
@@ -220,6 +294,9 @@ def test_websites_are_left_alone(check, link):
         "`[a](gone.md)`",
         "`` ` [a](gone.md) ``",
         "`one\n[a](gone.md)`",
+        '`<a href="gone.md">`',
+        '```html\n<a href="gone.md">\n```',
+        '    <a href="gone.md">',
         "```\n[a](gone.md)\n```",
         "````md\n```\n[a](gone.md)\n```\n[a](gone.md)\n````",
         "~~~\n```\n[a](gone.md)\n~~~",

@@ -13,7 +13,8 @@ from urllib.parse import unquote
 
 from software_factory import git
 
-SHELLS = {"", "sh", "bash", "shell", "console"}
+SUFFIXES = (".md", ".markdown")
+SHELLS = {"", "sh", "bash", "zsh", "shell", "console", "shell-session", "shellsession"}
 
 # How a line can start, after its indent.
 _QUOTE = re.compile(r"(?:\s*> ?)+")
@@ -27,12 +28,16 @@ _STARTS = (_ITEM, _RULE, _HEADING, _FENCE, re.compile("<!--"))
 # A code span, or what only looks like the start of one.
 _SPAN = re.compile(r"\\.|(?P<ticks>`++)(?P<code>.+?)(?<!`)(?P=ticks)(?!`)|`+", re.S)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
-_TAG = re.compile(r"</?[a-z][\w-]*(?:\s[^<>]*)?/?>", re.I)
-_ANCHOR = re.compile(r"\s(?:id|name)\s*=\s*[\"']?([^\"'\s>]+)", re.I)
+_TAG = re.compile(
+    r"""(?<!\\)</?[a-z][\w-]*(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?/?>""", re.I
+)
+_ATTRIBUTE = re.compile(
+    r"""\s(?P<name>[\w:-]+)\s*=\s*(?P<value>"[^"]*"|'[^']*'|[^\s"'>]+)"""
+)
 _HTML_HEADING = re.compile(r"<h([1-6])(?:\s[^>]*)?>(.*?)</h\1>", re.I | re.S)
 
 _TARGET = r"<(?P<angle>[^<>\n]*)>"
-_TITLE = r"""(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?"""
+_TITLE = r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?"""
 _PLAIN = r"(?:\\.|[^\s()\\])"
 _LINK = re.compile(
     rf"\\.|\[|\](?P<link>\(\s*(?:{_TARGET}|(?P<plain>(?:{_PLAIN}|\({_PLAIN}*\))*))"
@@ -40,16 +45,21 @@ _LINK = re.compile(
     re.S,
 )
 _DEFINITION = re.compile(
-    rf"\s*\[(?!\^)[^\[\]]+\]:\s*(?:{_TARGET}|(?P<plain>[^\s<]\S*)){_TITLE}[^\S\n]*(?:\n|$)"
+    rf"\s*\[(?!\^)[^\[\]]+\]:\s*(?:{_TARGET}|(?P<plain>[^\s<]\S*)){_TITLE}[^\S\n]*(?:\n|$)",
+    re.S,
 )
-_LINK_TEXT = re.compile(
-    r"\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])"
-)
+_LINK_TEXT = re.compile(r"\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])")
 _ELSEWHERE = re.compile(r"[a-z][a-z0-9+.-]*:|//", re.I)
 
+# What can stand before a command: a prompt, a keyword or a variable setting.
+_SETTING = (
+    r"""\w+=(?:"[^"\n]*"|'[^'\n]*'|\$\([^()\n]*\)|\$\{[^{}\n]*\}|[^\s"'|&;(){}])*"""
+)
+_BEFORE = rf"(?:\$|!|sudo|if|then|elif|else|while|until|do|{_SETTING})[^\S\n]+"
+# Looks ahead, so that a command inside a variable setting is found as well.
 _COMMAND = re.compile(
-    r"(?:^|[|&;({])[^\S\n]*(?:\$[^\S\n]+)?(?P<start>factory)"
-    r"[^\S\n]+(?P<name>[a-z][\w-]*)(?:[^\S\n]+(?P<part>[a-z][\w-]*))?",
+    rf"(?:^|[|&;({{])(?=[^\S\n]*(?:{_BEFORE})*(?P<start>factory)"
+    r"[^\S\n]+(?P<name>[a-z][\w-]*)(?:[^\S\n]+(?P<part>[a-z][\w-]*))?)",
     re.M,
 )
 
@@ -59,7 +69,7 @@ class Block:
     """A paragraph, heading or piece of code, and the line it starts on."""
 
     line: int
-    kind: str  # text, heading, shell or code
+    kind: str  # text, heading, html, shell or code
     text: str
 
 
@@ -70,7 +80,8 @@ def problems(root: Path, commands: set[str]) -> list[str]:
     """
     root = root.resolve()
     top = Path(git.run(root, "rev-parse", "--show-toplevel").removesuffix("\n"))
-    names = git.run(root, "ls-files", "-z", "--", ":(icase)*.md").split("\0")
+    patterns = [f":(icase)*{suffix}" for suffix in SUFFIXES]
+    names = git.run(root, "ls-files", "-z", "--", *patterns).split("\0")
     anchors = functools.cache(_anchors)
     found = []
     for name in sorted({name for name in names if (root / name).is_file()}):
@@ -109,7 +120,9 @@ def _link_problem(root: Path, top: Path, name: str, target: str, anchors) -> str
     if not os.path.exists(path):
         return f"no file {shown}"
     # With a query such as ?plain=1, GitHub shows the source, without headings.
-    if not heading or query or path.suffix.lower() != ".md" or not path.is_file():
+    if not heading or query or not path.is_file():
+        return None
+    if path.suffix.lower() not in SUFFIXES:
         return None
     # Browsers go to the start of any page for #top.
     if heading.lower() == "top" or heading in anchors(path):
@@ -129,9 +142,13 @@ def _command_problem(command: tuple[str, str | None], known: set[str]) -> str | 
 
 def _links(block: Block) -> Iterator[tuple[int, str]]:
     """Give the line and target of each link and image in a block."""
-    if block.kind not in ("text", "heading"):
+    if block.kind not in ("text", "heading", "html"):
         return
     text = _without_code(block.text)
+    for position, target in _attributes(text, {"href", "src"}):
+        yield _line(block, position), target
+    if block.kind == "html":
+        return
     matches = []
     end = 0
     while definition := _DEFINITION.match(text, end):
@@ -150,11 +167,20 @@ def _links(block: Block) -> Iterator[tuple[int, str]]:
         yield _line(block, match.start()), html.unescape(_unescape(target))
 
 
+def _attributes(text: str, names: set[str]) -> Iterator[tuple[int, str]]:
+    """Give the position and value of each HTML attribute with one of the names."""
+    for tag in _TAG.finditer(text):
+        for match in _ATTRIBUTE.finditer(tag[0]):
+            if match["name"].lower() in names:
+                value = html.unescape(match["value"].strip("\"'")).strip()
+                yield tag.start() + match.start("name"), value
+
+
 def _commands(block: Block) -> Iterator[tuple[int, tuple[str, str | None]]]:
     """Give the line, name and next word of each factory command in a block."""
     if block.kind == "shell":
         pieces = [(0, block.text)]
-    elif block.kind == "code":
+    elif block.kind in ("code", "html"):
         pieces = []
     else:
         spans = [span for span in _SPAN.finditer(block.text) if span["code"]]
@@ -188,13 +214,14 @@ def _anchors(path: Path) -> set[str]:
     anchors = set()
     seen = Counter()
     for block in _blocks(_read(path)):
-        if block.kind not in ("text", "heading"):
+        if block.kind not in ("text", "heading", "html"):
             continue
-        for tag in _TAG.findall(_without_code(block.text)):
-            anchors.update(_ANCHOR.findall(tag))
+        text = _without_code(block.text)
+        anchors.update(value for _, value in _attributes(text, {"id", "name"}))
         headings = [block.text]
-        if block.kind == "text":
-            headings = [match[2] for match in _HTML_HEADING.finditer(block.text)]
+        if block.kind != "heading":
+            text = _COMMENT.sub("", block.text)
+            headings = [match[2] for match in _HTML_HEADING.finditer(text)]
         for heading in headings:
             slug = _slug(heading)
             anchors.add(f"{slug}-{seen[slug]}" if seen[slug] else slug)
@@ -288,10 +315,12 @@ class _Reader:
         if line.strip() and _indent(line) < self.fence.indent:
             self.fence = None
             return False
-        if self.fence.end.match(line):
-            self.fence = None
-        else:
+        ended = self.fence.end.match(line)
+        # Tags can follow the end of a comment on its last line.
+        if not ended or self.blocks[-1].kind == "html":
             self.blocks[-1].text += f"\n{line}"
+        if ended:
+            self.fence = None
         return True
 
     def _container(self) -> int:
@@ -327,9 +356,10 @@ class _Reader:
         elif fence := _FENCE.match(body):
             mark = fence[1]
             end = rf" {{0,{self._container() + 3}}}{mark[0]}{{{len(mark)},}}\s*$"
-            self._open_fence(number, fence[2], end)
+            kind = "shell" if fence[2].lower() in SHELLS else "code"
+            self._open_fence(Block(number, kind, ""), end)
         elif body.startswith("<!--"):
-            self._open_fence(number, "html", r".*-->")
+            self._open_fence(Block(number, "html", body), r".*-->")
             if "-->" in body:
                 self.fence = None
         elif heading := _HEADING.match(body):
@@ -351,9 +381,8 @@ class _Reader:
         if rest:
             self._read_line(number, " " * (start + item.end()) + rest)
 
-    def _open_fence(self, number: int, language: str, end: str) -> None:
-        kind = "shell" if language.lower() in SHELLS else "code"
-        self.blocks.append(Block(number, kind, ""))
+    def _open_fence(self, block: Block, end: str) -> None:
+        self.blocks.append(block)
         self.fence = _Fence(re.compile(end), self._container(), self.quoted)
         self.in_text = False
 
