@@ -1,4 +1,6 @@
 import json
+import os
+import time
 import tomllib
 from pathlib import Path
 
@@ -165,7 +167,9 @@ def test_a_skipped_check_gives_no_score(factory, work, capsys):
 
 def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch):
     monkeypatch.setattr(benchmark, "MINUTES", 0.001)
-    assert not benchmark._shell("exec sleep 5", tmp_path, {})
+    assert not benchmark._shell("(sleep 1; touch late) ; true", tmp_path, os.environ)
+    time.sleep(1.5)
+    assert not (tmp_path / "late").exists()
 
 
 def test_checks_that_cannot_run_are_an_error(factory, work, capsys):

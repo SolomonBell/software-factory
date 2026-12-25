@@ -6,6 +6,7 @@ benchmark folder use the result from outside, so any good solution can pass.
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -204,19 +205,24 @@ def _read_report(report: Path, task: Task, tests_pass: bool, rules_kept: bool) -
 
 
 def _shell(command: str, folder: Path, variables: dict[str, str]) -> bool:
+    process = subprocess.Popen(
+        command,
+        shell=True,
+        cwd=folder,
+        env=variables,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
     try:
-        result = subprocess.run(
-            command,
-            shell=True,
-            cwd=folder,
-            env=variables,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=MINUTES * 60,
-        )
+        return process.wait(timeout=MINUTES * 60) == 0
     except subprocess.TimeoutExpired:
+        # Also stop what the command started, or it would go on working.
+        if hasattr(os, "killpg"):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.kill()
+        process.wait()
         return False
-    return result.returncode == 0
 
 
 def _export(repo: Path, commit: str, folder: Path) -> None:

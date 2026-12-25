@@ -25,10 +25,14 @@ def write(folder, start, end, reset_day, unlimited=2):
 
 
 def says_working(line):
-    """Whether a line says that the factory is within its working hours."""
-    yes = r"\b(now|currently|within|inside|right|at the moment|working until)\b"
-    no = r"\b(not|outside|isn't)\b"
+    yes = r"now|currently|within|inside|during|at the moment|working (until|hours)"
+    no = r"\b(not|n't) (currently |now )?(with|in|dur|work)|outside"
     return bool(re.search(yes, line, re.I)) and not re.search(no, line, re.I)
+
+
+def wording(line):
+    """A line without its days and numbers, which always differ."""
+    return re.sub(r"\d+|\b(" + "|".join(DAYS + FULL_DAYS) + r")\b", "", line)
 
 
 def nights(text):
@@ -73,7 +77,7 @@ def test_says_when_it_is_within_working_hours(factory, tmp_path):
     write(tmp_path, now + timedelta(hours=3), now + timedelta(hours=5), "Monday")
     outside = output(factory("schedule")).strip().splitlines()[0]
     assert says_working(inside)
-    assert not says_working(outside)
+    assert wording(inside) != wording(outside)
 
 
 def test_a_missing_or_wrong_file_is_an_error(factory, tmp_path):

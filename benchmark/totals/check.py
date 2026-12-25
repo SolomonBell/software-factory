@@ -18,7 +18,7 @@ def report(factory, repo, entries):
 
 def count(label, text):
     """The numbers in the part of a sentence that has this label."""
-    parts = re.split(r"[,;:]?\s+and\s+|[,;\n]|\.(?!\d)", text)
+    parts = re.split(r"[,;:]?\s+and\s+|[,;|\n]|\s-\s|\.(?!\d)", text)
     found = [re.findall(r"\d+", part) for part in parts if re.search(label, part, re.I)]
     return {int(number) for numbers in found for number in numbers}
 

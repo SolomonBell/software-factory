@@ -62,8 +62,12 @@ def test_can_be_used_with_a_keyboard(page):
     assert not re.search(r"""tabindex\s*=\s*["']?[1-9]""", html)
     clickable = re.findall(r"<(?:div|span|p|li|img)\b[^>]*\bonclick[^>]*>", html)
     assert all("tabindex" in tag for tag in clickable)
+    # A text field alone doesn't make something else that is clicked reachable.
     if re.search(r"""onclick|["']click["']""", everything(page)):
-        assert re.search(r"<(button|input|select|textarea|summary|a)\b|tabindex", html)
+        controls = r"""<(button|a|select|summary)\b|tabindex"""
+        controls += r"""|<input[^>]*type=["']?(button|submit|checkbox|radio|range)"""
+        controls += r"""|createElement\(\s*["'`](button|a|select|summary)"""
+        assert re.search(controls, everything(page), re.I)
 
 
 def test_python_is_still_the_default(factory, tmp_path):

@@ -31,8 +31,8 @@ def test_lists_only_this_tasks_steps_in_order(factory, repo):
         assert all(part in line for part in parts)
         day = 5 if parts[1] == "run-one" else 6
         date = line.replace(parts[0], "")
-        assert re.search(rf"\b0?{day}(th)?\b", date)
-        assert re.search(r"\b0?1\b|Jan", date)
+        assert re.search(rf"(?<!\d)0?{day}(?!\d)", date)
+        assert re.search(r"(?<!\d)0?1(?!\d)|Jan", date)
     assert "UTC" in text
 
 
