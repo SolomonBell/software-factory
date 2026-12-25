@@ -1,0 +1,196 @@
+import json
+from pathlib import Path
+
+import pytest
+from conftest import commit, git
+
+from software_factory import improve
+from software_factory.cli import main
+from software_factory.improve import Comparison, Count, chance
+
+AGENT = """\
+---
+name: builder
+tools: Read
+---
+
+You build one task. Read the plan first.
+
+Rules:
+
+- Never delete a test to
+  make it pass. Explain why.
+- Work in small steps.
+"""
+BUILDER = ".claude/agents/builder.md"
+TASKS = """\
+[easy]
+issue = 1
+solution = "x"
+[hard]
+issue = 2
+solution = "x"
+[secret]
+issue = 3
+solution = "x"
+held_back = true
+"""
+
+
+@pytest.fixture
+def factory(repo):
+    """A factory whose branch called new changes one sentence of the builder."""
+    commit(repo, BUILDER, AGENT)
+    commit(repo, "benchmark/tasks.toml", TASKS)
+    git(repo, "branch", "old")
+    git(repo, "checkout", "--quiet", "-b", "new")
+    commit(repo, BUILDER, AGENT.replace("Read the plan first.", "Read it twice."))
+    return repo
+
+
+def save(repo, **solved):
+    """Save results as {version: [(easy, hard, held back), ...]}, one per round."""
+    lines = []
+    for version, rounds in solved.items():
+        sha = improve.git.run(repo, "rev-parse", "--short", version).strip()
+        for easy, hard, held in rounds:
+            lines += [
+                {"factory": sha, "task": "easy", "solved": easy},
+                {"factory": sha, "task": "hard", "solved": hard},
+                {"factory": sha, "task": "held back", "solved": held, "total": 1},
+            ]
+    text = "".join(json.dumps(line) + "\n" for line in lines)
+    (repo / "benchmark/results.jsonl").write_text(text)
+
+
+def compare(repo, *options):
+    return main(["benchmark", "--root", str(repo), "compare", "old", "new", *options])
+
+
+def change(repo, before, after):
+    commit(repo, BUILDER, AGENT.replace(before, after))
+
+
+def test_a_clear_gain_is_better(factory, capsys):
+    save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)] * 2)
+    assert compare(factory) == 0
+    out = capsys.readouterr().out
+    assert "| Tasks solved | 0 of 6 | 6 of 6 |" in out
+    assert "| Of these, held back | 0 of 2 | 2 of 2 |" in out
+    assert "Clearly better" in out
+
+
+def test_a_small_gain_is_not_enough(factory, capsys):
+    save(factory, old=[(True, False, 0)] * 2, new=[(True, True, 0)] * 2)
+    assert compare(factory) == 1
+    shown = capsys.readouterr()
+    assert "Not clearly better" in shown.out
+    assert "not clearly better" in shown.err
+
+
+def test_a_gain_that_costs_a_held_back_task_is_not_better():
+    found = Comparison(Count(5, 20), Count(18, 20), Count(3, 6), Count(2, 6))
+    assert found.luck < 0.01
+    assert not found.is_better
+    assert "worse on the held-back tasks" in found.text()
+
+
+def test_the_chance_of_luck():
+    # From the hypergeometric distribution: 1 / C(6, 3), and all ways.
+    assert chance(Count(0, 3), Count(3, 3)) == pytest.approx(1 / 20)
+    assert chance(Count(3, 3), Count(0, 3)) == 1
+    assert chance(Count(0, 3), Count(0, 3)) == 1
+    assert chance(Count(3, 3), Count(3, 3)) == 1
+    # The examples in docs/benchmark.md.
+    assert chance(Count(10, 20), Count(14, 20)) > improve.LUCK
+    assert chance(Count(10, 20), Count(15, 20)) <= improve.LUCK
+
+
+def test_both_versions_need_every_task_equally_often(factory, capsys):
+    save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)])
+    assert compare(factory) == 1
+    assert "new: easy was done 1 times, not 2" in capsys.readouterr().err
+    save(factory, old=[(False, False, 0)] * 2, new=[(True, True, 1)] * 3)
+    assert compare(factory) == 1
+    assert "old: held back was done 2 times, not 3" in capsys.readouterr().err
+
+
+def test_one_round_is_not_enough(factory, capsys):
+    save(factory, old=[(False, False, 0)], new=[(True, True, 1)])
+    assert compare(factory) == 1
+    assert "done 1 times, not 2" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text", [None, "broken", '{"task": "easy"}', "[]"])
+def test_missing_or_broken_results_are_an_error(factory, text, capsys):
+    if text:
+        (factory / "benchmark/results.jsonl").write_text(text)
+    assert compare(factory) == 1
+    assert "results.jsonl" in capsys.readouterr().err
+
+
+def test_a_change_to_one_agent_follows_the_rules(factory, capsys):
+    commit(factory, "benchmark/results.jsonl", "{}\n")
+    assert compare(factory, "--rules") == 0
+    assert "follows the rules" in capsys.readouterr().out
+
+
+def test_wrapping_a_rule_differently_or_adding_one_is_fine(factory):
+    commit(factory, BUILDER, AGENT.replace("test to\n  make", "test\n  to make"))
+    assert compare(factory, "--rules") == 0
+    commit(factory, BUILDER, AGENT + "- Never guess.\n")
+    assert compare(factory, "--rules") == 0
+
+
+@pytest.mark.parametrize(
+    "before, after",
+    [
+        ("Never delete a test to\n  make it pass. ", ""),
+        ("Never delete a test to", "Never delete a good test to"),
+        ("Never delete a test to\n  make", "Never delete a test to\n  not make"),
+    ],
+)
+def test_a_rule_cannot_be_dropped_or_weakened(factory, before, after, capsys):
+    change(factory, before, after)
+    assert compare(factory, "--rules") == 1
+    error = capsys.readouterr().err
+    assert "a rule is gone or changed: Never delete a test to make it pass." in error
+
+
+def test_the_tools_of_an_agent_cannot_change(factory, capsys):
+    change(factory, "tools: Read", "tools: Read, Write")
+    assert compare(factory, "--rules") == 1
+    assert "tools must stay" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "path", ["benchmark/tasks.toml", ".claude/skills/a/SKILL.md", "factory.toml"]
+)
+def test_nothing_else_can_change(factory, path, capsys):
+    commit(factory, path, TASKS + "\n")
+    assert compare(factory, "--rules") == 1
+    assert f"may change, not {path}" in capsys.readouterr().err
+
+
+def test_exactly_one_agent_changes(factory, capsys):
+    commit(factory, ".claude/agents/planner.md", AGENT)
+    assert compare(factory, "--rules") == 1
+    assert "exactly one agent must change, not 2" in capsys.readouterr().err
+    assert main(
+        ["benchmark", "--root", str(factory), "compare", "old", "old", "--rules"]
+    )
+    assert "not 0" in capsys.readouterr().err
+
+
+def test_removing_an_agent_is_refused(factory, capsys):
+    git(factory, "rm", "--quiet", BUILDER)
+    git(factory, "commit", "--quiet", "-m", "Remove")
+    assert compare(factory, "--rules") == 1
+    assert "a rule is gone" in capsys.readouterr().err
+
+
+def test_the_real_agents_have_rules_that_are_found():
+    agents = Path(__file__).parents[1] / ".claude/agents"
+    for name in ("builder", "planner", "reviewer"):
+        found = improve._sentences((agents / f"{name}.md").read_text())
+        assert any(improve.RULE.search(sentence) for sentence in found)

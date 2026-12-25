@@ -45,6 +45,24 @@ To run the whole benchmark, ask Claude to use `/run-benchmark`. It uses a lot of
 weekly allowance, so run it at most once a week. It never starts by itself. Results
 go in `benchmark/results.jsonl`.
 
+## Improving itself
+
+With `/improve-factory`, the factory looks for a pattern in its failed tasks, changes
+one agent's instructions, and does the benchmark twice with the old and twice with the
+new version. Then this command decides:
+
+    factory benchmark compare OLD NEW
+
+It says "clearly better" only if luck alone would give such a gain at most 10% of the
+time, by [Fisher's exact test](https://en.wikipedia.org/wiki/Fisher%27s_exact_test), and
+the held-back tasks did not get worse. For example, 10 solved of 20 against 14 of 20
+isn't enough, and 10 against 15 is. It also refuses a change that touches anything but
+one agent's instructions, or that drops one of the agent's rules. The owner decides on
+every change that passes.
+
+This hasn't been done yet. It needs more finished tasks to learn from, and it uses a lot
+of the weekly allowance.
+
 ## Adding a task
 
 Add it to `benchmark/tasks.toml`, with the issue's text in `benchmark/TASK/task.md` and

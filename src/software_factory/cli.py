@@ -14,6 +14,7 @@ from software_factory import (
     changes,
     git,
     history,
+    improve,
     init,
     new,
     pictures,
@@ -48,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         problems = [f"git failed, so nothing was checked or saved: {error}"]
     except (queue.Stop, runlog.LogError, history.NoHistory) as error:
         problems = [str(error)]
+    except improve.NotComparable as error:
+        problems = error.problems
     except benchmark.BenchmarkError as error:
         problems = [str(error)]
     for problem in problems:
@@ -173,6 +176,12 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("folder", type=Path)
     held = parts.add_parser("score-held-back", help="score the held-back tasks as one")
     held.add_argument("folder", type=Path, help="has a folder for each of them")
+    versus = parts.add_parser("compare", help="say if new instructions are better")
+    versus.add_argument("old", help="branch or commit with the old instructions")
+    versus.add_argument("new", help="branch or commit with the new ones")
+    versus.add_argument(
+        "--rules", action="store_true", help="only check what the change touches"
+    )
     proof = parts.add_parser("verify", help="check that the tasks themselves work")
     proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
@@ -332,6 +341,8 @@ def _benchmark(args) -> list[str]:
         return []
     if args.part == "verify":
         return _verify(args)
+    if args.part == "compare":
+        return _compare(args)
     if args.part == "prepare":
         chosen = benchmark.find(args.root, args.task)
         benchmark.prepare(args.root, chosen, args.folder)
@@ -344,6 +355,17 @@ def _benchmark(args) -> list[str]:
     used = git.run(args.root, "rev-parse", "--short", "HEAD").strip()
     print(json.dumps({"date": f"{_now():%Y-%m-%d}", "factory": used} | result))
     return []
+
+
+def _compare(args) -> list[str]:
+    problems = improve.check(args.root, args.old, args.new)
+    if problems or args.rules:
+        if not problems:
+            print("the change follows the rules")
+        return problems
+    found = improve.compare(args.root, args.old, args.new)
+    print(found.text())
+    return [] if found.is_better else ["the new instructions are not clearly better"]
 
 
 def _verify(args) -> list[str]:

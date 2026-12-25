@@ -1,0 +1,206 @@
+"""Decides if a change to the agents' instructions made the factory better.
+
+The factory may suggest changes to its own instructions. This code, which it may not
+change, says what such a change may touch and when a score is clearly better.
+"""
+
+import json
+import re
+from collections import Counter
+from dataclasses import dataclass
+from math import comb
+from pathlib import Path
+
+from software_factory import benchmark, git
+
+RESULTS = f"{benchmark.FOLDER}/results.jsonl"
+AGENTS = re.compile(r"\.claude/agents/[^/]+\.md")
+# Sentences with these words set limits. A change may add some, but not drop any.
+RULE = re.compile(r"\b(never|no|not|don't|can't|must|only|always|stop)\b", re.I)
+HELD_BACK = "held back"
+
+# Agents don't work the same way twice, so a small gain can be luck. This is the
+# chance of seeing such a gain, or a bigger one, when nothing really changed.
+LUCK = 0.1
+ROUNDS = 2  # Each version does every task at least this often.
+
+
+class NotComparable(Exception):
+    """The two versions can't be compared. Says why."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+@dataclass(frozen=True)
+class Count:
+    solved: int
+    total: int
+
+    def __str__(self) -> str:
+        return f"{self.solved} of {self.total}"
+
+
+@dataclass(frozen=True)
+class Comparison:
+    old: Count
+    new: Count
+    old_held_back: Count
+    new_held_back: Count
+
+    @property
+    def luck(self) -> float:
+        return chance(self.old, self.new)
+
+    @property
+    def is_better(self) -> bool:
+        """Better overall, and not worse on the tasks nobody could aim for."""
+        held = self.new_held_back.solved >= self.old_held_back.solved
+        return self.luck <= LUCK and held
+
+    def text(self) -> str:
+        if self.is_better:
+            verdict = "Clearly better. The owner can decide on it."
+        elif self.luck <= LUCK:
+            verdict = "Not better: it did worse on the held-back tasks."
+        else:
+            verdict = "Not clearly better, so don't suggest it."
+        return "\n".join(
+            [
+                "| | Old | New |",
+                "| --- | --- | --- |",
+                f"| Tasks solved | {self.old} | {self.new} |",
+                f"| Of these, held back | {self.old_held_back} "
+                f"| {self.new_held_back} |",
+                "",
+                f"Chance that luck alone gives this gain: {self.luck:.0%}",
+                verdict,
+            ]
+        )
+
+
+def check(root: Path, old: str, new: str) -> list[str]:
+    """Problems with a suggested change, apart from its score."""
+    start = git.run(root, "merge-base", "--end-of-options", old, new).strip()
+    names = git.run(root, "diff", "--name-only", "--no-renames", "-z", start, new)
+    # The results of the runs are saved on the same branch.
+    changed = [name for name in names.split("\0") if name and name != RESULTS]
+    problems = [
+        f"only the agents' instructions may change, not {name}"
+        for name in changed
+        if not AGENTS.fullmatch(name)
+    ]
+    agents = [name for name in changed if AGENTS.fullmatch(name)]
+    if len(agents) != 1:
+        problems.append(f"exactly one agent must change, not {len(agents)}")
+    for name in agents:
+        before, after = _show(root, start, name), _show(root, new, name)
+        if _heading(before) != _heading(after):
+            problems.append(f"{name}: its name, description and tools must stay")
+        kept = _sentences(after)
+        problems += [
+            f"{name}: a rule is gone or changed: {rule}"
+            for rule in _sentences(before)
+            if RULE.search(rule) and rule not in kept
+        ]
+    return problems
+
+
+def compare(root: Path, old: str, new: str) -> Comparison:
+    """Compare two versions by the results saved for their commits."""
+    lines = _results(root)
+    counts = {}
+    for name in (old, new):
+        commit = git.run(root, "rev-parse", "--verify", "--end-of-options", name)
+        counts[name] = [r for r in lines if _is_for(r, commit.strip())]
+    problems = _gaps(root, counts)
+    if problems:
+        raise NotComparable(problems)
+    all_old, all_new = (_count(counts[name]) for name in (old, new))
+    held_old, held_new = (
+        _count([r for r in counts[name] if r["task"] == HELD_BACK])
+        for name in (old, new)
+    )
+    return Comparison(all_old, all_new, held_old, held_new)
+
+
+def chance(old: Count, new: Count) -> float:
+    """How often luck alone would give the new version this many or more.
+
+    This is Fisher's exact test: deal the same solved tasks out at random.
+    """
+    solved, total = old.solved + new.solved, old.total + new.total
+    most = min(new.total, solved)
+    ways = sum(
+        comb(new.total, n) * comb(old.total, solved - n)
+        for n in range(new.solved, most + 1)
+        if solved - n <= old.total
+    )
+    return ways / comb(total, solved)
+
+
+def _gaps(root: Path, counts: dict[str, list[dict]]) -> list[str]:
+    """Both versions must have done every task equally often."""
+    tasks = benchmark.tasks(root).values()
+    expected = {task.name for task in tasks if not task.held_back}
+    if any(task.held_back for task in tasks):
+        expected.add(HELD_BACK)
+    done = {
+        name: Counter(result["task"] for result in results)
+        for name, results in counts.items()
+    }
+    rounds = max((n for counter in done.values() for n in counter.values()), default=0)
+    rounds = max(rounds, ROUNDS)
+    return [
+        f"{name}: {task} was done {done[name][task]} times, not {rounds}"
+        for name in counts
+        for task in sorted(expected | done[name].keys())
+        if done[name][task] != rounds
+    ]
+
+
+def _results(root: Path) -> list[dict]:
+    path = root / RESULTS
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        results = [json.loads(line) for line in lines if line.strip()]
+        for result in results:
+            result["factory"], result["task"], _count([result])
+        return results
+    except FileNotFoundError:
+        raise NotComparable([f"no {path}"]) from None
+    except (KeyError, TypeError, ValueError) as error:
+        raise NotComparable([f"{path} is not valid: {error!r}"]) from None
+
+
+def _is_for(result: dict, commit: str) -> bool:
+    return len(result["factory"]) >= 7 and commit.startswith(result["factory"])
+
+
+def _count(results: list[dict]) -> Count:
+    """Held-back results are for several tasks at once. Others are for one."""
+    solved = sum(int(result["solved"]) for result in results)
+    total = sum(
+        int(result["total"]) if result["task"] == HELD_BACK else 1 for result in results
+    )
+    return Count(solved, total)
+
+
+def _show(root: Path, commit: str, name: str) -> str:
+    if not git.run(root, "ls-tree", commit, "--", name).strip():
+        return ""  # Not there in this version.
+    return git.run(root, "show", f"{commit}:{name}")
+
+
+def _heading(text: str) -> str:
+    """The settings between the first two lines of dashes."""
+    parts = text.split("---\n", 2)
+    return parts[1] if len(parts) == 3 else ""
+
+
+def _sentences(text: str) -> list[str]:
+    """Sentences and list items, each on one line however they were wrapped."""
+    text = re.sub(r"\n\s*(?:[-*]|\d+\.)\s+", "\n\n", text)
+    blocks = [" ".join(block.split()) for block in re.split(r"\n\s*\n", text)]
+    return [s for block in blocks for s in re.split(r"(?<=[.:?])\s+", block) if s]
