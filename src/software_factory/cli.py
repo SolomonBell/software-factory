@@ -13,6 +13,7 @@ from software_factory import (
     benchmark,
     changes,
     dashboard,
+    doctor,
     git,
     history,
     init,
@@ -101,6 +102,8 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     add_root(add("check", _check, "validate a project's factory.toml"))
+
+    add_root(add("doctor", _doctor, "find what is wrong with a project's setup"))
 
     protects = add("protects", _protects, "say if a path is off limits")
     protects.add_argument("path")
@@ -200,6 +203,19 @@ def _check(args) -> list[str]:
     lines = _describe(found, _sets_priority(args.root))
     _print_safely("\n".join([f"{found.name}: settings are valid", *lines]))
     return []
+
+
+def _doctor(args) -> list[str]:
+    if not args.root.is_dir():
+        return [f"no folder at {args.root}"]
+    problems = []
+    for result in doctor.run(args.root):
+        line = _on_one_line(f"{result.label}: {result.text}")
+        if result.passed:
+            _print_safely(f"ok: {line}")
+        else:
+            problems.append(line)
+    return problems
 
 
 def _sets_priority(root: Path) -> bool:
