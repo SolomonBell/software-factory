@@ -478,7 +478,11 @@ def test_adding_a_task_keeps_the_earlier_runs(benchmark_page, tmp_path):
         *full_run(date="2027-01-12"),
         result("alpha", True),
     )
-    assert score_rows(shown) == [["2027-01-12", "4 of 4"], ["2027-01-05", "3 of 4"]]
+    assert score_rows(shown) == [
+        ["2027-01-12", "4 of 4 (older tasks)"],
+        ["2027-01-05", "3 of 4 (older tasks)"],
+    ]
+    assert "can't be compared" in shown.text
     assert "1 run isn't finished" in shown.text
     assert "may not be" not in shown.text
 

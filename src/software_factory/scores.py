@@ -21,6 +21,7 @@ class Run:
     date: datetime.date  # The day of its last result.
     solved: int
     total: int
+    old_tasks: bool = False  # It did another list of tasks than today's.
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,7 @@ def load(root: Path) -> Scores:
     left_out = [run for run in runs if not run.is_finished(today)]
     unclear = sum(run.expected is None for run in left_out)
     return Scores(
-        tuple(_total(run) for run in runs if run.is_finished(today)),
+        tuple(_total(run, today) for run in runs if run.is_finished(today)),
         len(left_out) - unclear,
         unclear,
     )
@@ -162,8 +163,9 @@ def _names(found: Iterable[Task]) -> set[str]:
     return {HELD_BACK if task.held_back else task.name for task in found}
 
 
-def _total(run: _Group) -> Run:
+def _total(run: _Group, today: set[str]) -> Run:
     results = list(run.results.values())
     solved = sum(result["solved"] for result in results)
     total = sum(result["total"] for result in results)
-    return Run(results[-1]["date"], solved, total)
+    old_tasks = run.expected not in (None, today)
+    return Run(results[-1]["date"], solved, total, old_tasks)
