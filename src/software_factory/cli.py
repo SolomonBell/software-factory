@@ -5,6 +5,7 @@ import json
 import sys
 import textwrap
 import tomllib
+from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 
@@ -17,9 +18,11 @@ from software_factory import (
     report,
     runlog,
     runs,
+    schedule,
     secrets,
     settings,
     task,
+    upcoming,
 )
 
 
@@ -104,6 +107,10 @@ def _parser() -> argparse.ArgumentParser:
         "--run", dest="name", help="this run's name, if it already has one"
     )
     pick.add_argument("--now", action="store_true", help="ignore the schedule")
+
+    add_root(
+        add("schedule", _schedule, "show the next seven nights the factory may work")
+    )
 
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
@@ -208,6 +215,11 @@ def _next(args) -> list[str]:
         return []
     print(f"Run: {run}\nTask: {picked.task}")
     print(f"Last step an earlier run began: {picked.last_step or 'none'}")
+    return []
+
+
+def _schedule(args) -> list[str]:
+    print(upcoming.text(schedule.load(args.root), datetime.now(UTC)))
     return []
 
 
