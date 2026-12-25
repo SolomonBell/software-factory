@@ -177,3 +177,15 @@ def test_a_title_the_output_cannot_show_is_escaped(monkeypatch):
     assert main(["summary"]) == 0
     out.seek(0)
     assert out.read() == "Unfinished:\n- #7: Caf\\xe9\n"
+
+
+def test_a_pull_request_that_undoes_a_change_comes_first():
+    head = {"ref": "claude/factory-undo-30", "repo": {"id": 1}}
+    undo = pull(1, title='Undo "Add a clock"', head=head)
+    stranger = pull(2, head=head | {"repo": {"id": 2}})
+    found = text([issue(title="T"), undo, stranger], [log(7)], NOW)
+    assert found == (
+        "Main is broken, and new tasks wait for your answer to this:\n"
+        f'- #101: Undo "Add a clock" {link(1)}\n\n'
+        "Unfinished:\n- #7: T"
+    )

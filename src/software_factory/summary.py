@@ -7,6 +7,7 @@ from software_factory import queue, task
 from software_factory.runlog import Entry
 
 DAY = timedelta(hours=24)
+BROKEN = "Main is broken, and new tasks wait for your answer to this"
 READY = "Ready for your yes"
 WAITING = "Waiting for an answer"
 UNFINISHED = "Unfinished"
@@ -24,7 +25,7 @@ def text(items: list[dict], entries: list[Entry], now: datetime) -> str:
     pulls = _factory_pulls(items)
     worked_on = sorted({e.task for e in entries if e.task and e.at >= now - DAY})
 
-    groups = {READY: [], WAITING: [], UNFINISHED: [], OLD: []}
+    groups = {BROKEN: _undos(items), READY: [], WAITING: [], UNFINISHED: [], OLD: []}
     gone = []
     for number in worked_on:
         issue, pull = issues.get(number), pulls.get(number)
@@ -68,6 +69,16 @@ def _factory_pulls(items: list[dict]) -> dict[int, dict]:
         if found := re.fullmatch(r"claude/factory-(\d+)", branch or ""):
             pulls[int(found[1])] = item
     return pulls
+
+
+def _undos(items: list[dict]) -> list[str]:
+    """Pull requests that undo a change. The queue waits for them."""
+    branches = [(queue._branch(item) or "", item) for item in items if "head" in item]
+    return [
+        _line(item["number"], item, item)
+        for branch, item in branches
+        if branch.startswith(queue.UNDO)
+    ]
 
 
 def _needs_owner(issue: dict) -> bool:
