@@ -1,7 +1,8 @@
 # From an idea to an app
 
 1. **Make a place for it.** Create an empty GitHub repo. Run `factory new my-app`,
-   and push the result.
+   or `factory new my-app --kind web` for an idea that people use in a browser or
+   on a phone. Push the result.
 2. **Write the idea.** Open an issue in that repo with the headings Goal, Done
    means and Do not touch, as in the [idea form](../.github/ISSUE_TEMPLATE/idea.yml).
    Add the labels `idea` and `ready`.

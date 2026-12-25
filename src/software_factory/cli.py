@@ -28,6 +28,9 @@ from software_factory import (
     upcoming,
 )
 
+# What factory new can create, and what to call it.
+KINDS = {"python": "Python project", "web": "web page"}
+
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
@@ -83,8 +86,14 @@ def _parser() -> argparse.ArgumentParser:
     start.add_argument("--test", required=True, help="command that runs the tests")
     start.add_argument("--name", help="project name (default: the folder's name)")
 
-    fresh = add("new", _new, "start a small Python project in a new folder")
+    fresh = add("new", _new, "start a Python project or web page in a new folder")
     fresh.add_argument("name", help="name of the project and its folder")
+    fresh.add_argument(
+        "--kind",
+        choices=list(KINDS),
+        default="python",
+        help="what to create (default: %(default)s)",
+    )
 
     add_root(add("check", _check, "validate a project's factory.toml"))
 
@@ -150,8 +159,8 @@ def _init(args) -> list[str]:
 
 
 def _new(args) -> list[str]:
-    root = new.create(args.name)
-    print(f"{args.name}: created a Python project in {root.resolve()}")
+    root = new.create(args.name, kind=args.kind)
+    print(f"{args.name}: created a {KINDS[args.kind]} in {root.resolve()}")
     return []
 
 

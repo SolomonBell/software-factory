@@ -120,15 +120,26 @@ Otherwise a later run may build it again.
 
 ## Starting a new project
 
-Create a small Python project that already installs and has a passing test:
+There are two kinds of project. Both come with a passing test, a README, a
+`.gitignore` and a `factory.toml`, in a new folder called `my-app` where you are.
+
+For a tool, a script or anything else in Python, create a small Python project.
+It already installs, and has a package called `my_app`:
 
 ```sh
 factory new my-app
 ```
 
-This makes the folder `my-app` where you are, with a package called `my_app`, a
-README, a `.gitignore` and a `factory.toml`. If the folder exists and isn't empty,
-nothing is changed. The command doesn't run git or create anything on GitHub.
+For something people open in a browser or on a phone, create a small web page. It
+is plain HTML, CSS and JavaScript, with nothing to install or build. Its test needs
+[Node](https://nodejs.org) 22 or newer:
+
+```sh
+factory new my-app --kind web
+```
+
+If the folder exists and isn't empty, nothing is changed. The command doesn't run
+git or create anything on GitHub.
 
 ## Connecting a project
 
@@ -192,6 +203,8 @@ pip install -e ".[dev]"
 ruff check .
 pytest
 ```
+
+The tests of the web page need Node 22 or newer, and are skipped without it.
 
 When you report a problem, include the output of `factory --version`.
 
