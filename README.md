@@ -4,6 +4,7 @@ You write a task as a GitHub issue. Claude agents plan it, build it, test it and
 review it. You approve the merge. It is designed to work through the task list
 overnight, at a set time or on demand, until your spare Claude usage runs out.
 The end goal: write an idea in a doc, and get a finished app with little help.
+Apart from a Claude subscription, it only uses things that are free.
 
 ```mermaid
 flowchart LR

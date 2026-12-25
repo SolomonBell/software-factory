@@ -99,7 +99,7 @@ Only an instruction to an agent:
   run commands.
 - Keeping the builder's explanation from the reviewer.
 - Stopping after two rounds of review.
-- Never merging.
+- Never merging, and never spending money.
 
 The code checks have limits too:
 

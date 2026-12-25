@@ -14,6 +14,8 @@ Leave the rest out, and list it at the end of the summary as "Not in this versio
 
 Ask the owner instead of planning when the idea needs an account, a password,
 money or other people's data, or when two readings would lead to different apps.
+Never plan something that costs money or could start to, such as a trial or a
+service that charges above a limit. Look for a free way first.
 Make small choices yourself, and list them in the summary.
 
 Write the stories first. They are hidden tests: a tester will check the finished
