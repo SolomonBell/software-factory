@@ -28,7 +28,7 @@ class Task:
 def from_issue(issue: dict) -> Task:
     """Read an issue in the shape that GitHub's REST API returns."""
     labels = {label["name"] for label in issue["labels"]}
-    sections = _sections(issue["body"] or "")
+    sections = split_sections(issue["body"] or "")
     goal, done = sections.get("Goal", ""), sections.get("Done means", "")
 
     checks = [
@@ -53,7 +53,7 @@ def from_issue(issue: dict) -> Task:
     )
 
 
-def _sections(body: str) -> dict[str, str]:
+def split_sections(body: str) -> dict[str, str]:
     """Split the text that the issue form produces into its fields."""
     parts = re.split(
         r"^### (Goal|Done means|Do not touch)[ \t]*$",

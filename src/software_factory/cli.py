@@ -11,6 +11,7 @@ from software_factory import (
     changes,
     git,
     init,
+    plan,
     queue,
     report,
     runlog,
@@ -26,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         problems = args.run(args)
     except settings.SettingsError as error:
+        problems = error.problems
+    except plan.PlanError as error:
         problems = error.problems
     except task.NotReady as error:
         problems = error.reasons
@@ -88,6 +91,11 @@ def _parser() -> argparse.ArgumentParser:
     add_base(changed)
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
+
+    idea = add("plan", _plan, "check an idea's plan on stdin, or show one part of it")
+    part = idea.add_mutually_exclusive_group()
+    part.add_argument("--step", type=int, help="show one step, for the builder")
+    part.add_argument("--stories", action="store_true", help="show the hidden tests")
 
     pick = add(
         "next",
@@ -167,6 +175,18 @@ def _task(args) -> list[str]:
     print(f"# {ready.number}: {ready.title}\n\n## Goal\n\n{ready.goal}\n")
     print(f"## Done means\n\n{ready.done}\n")
     print(f"## Do not touch\n\n{ready.avoid or 'Nothing listed.'}")
+    return []
+
+
+def _plan(args) -> list[str]:
+    found = plan.parse(sys.stdin.read())
+    if args.stories:
+        print(plan.for_tester(found))
+    elif args.step is not None:
+        print(plan.for_builder(found, args.step))
+    else:
+        count = f"{len(found.steps)} steps, {len(found.stories)} stories"
+        print(f"{found.title}: the plan is valid ({count})")
     return []
 
 

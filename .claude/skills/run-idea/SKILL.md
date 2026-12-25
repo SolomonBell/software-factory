@@ -1,0 +1,46 @@
+---
+name: run-idea
+description: Turns an issue labeled idea into a small finished app on one branch, with hidden tests and one pull request at the end. Use when run-task meets an issue with the idea label, or when asked to build an idea.
+---
+
+# Build an idea
+
+This is `/run-task` for an issue with the `idea` label. Everything in that skill
+still applies, including its rules, its checks, recording progress and when to
+stop. Only the differences are here.
+
+The owner decides twice: on the plan, and on the finished app. In between, every
+step goes on the one branch `claude/factory-N`, so nothing waits for a merge.
+
+## Keep the stories hidden
+
+The plan contains stories that act as hidden tests. Give the builder only the
+output of `factory plan --step`, never the plan, the stories or the issue. Tell
+the builder and the reviewer not to read the issue or its comments. Give the
+tester only the output of `factory plan --stories`.
+
+## Steps
+
+1. **Check the idea** as in `/run-task`, and look for earlier work.
+2. **Make the plan**, unless you already posted one on the issue. Give the idea and
+   the project to the `idea-planner`.
+   - `QUESTIONS`: stop as `/run-task` describes.
+   - A plan: save it to a file outside the project and run `factory plan` on it.
+     If it isn't valid, send the problems back. Then post the plan as a comment
+     that starts with its title. Below it, tell the owner to edit it if they like
+     and to remove the `needs-owner` label to approve it. Add that label, record
+     `needs-owner`, and stop.
+3. **Read the approved plan.** Get the plan comment again, because the owner may
+   have edited it. Leave out the text below the plan, save the rest outside the
+   project and run `factory plan` on it. Stop if it isn't valid.
+4. **Build each step** that has no "Step K is done" comment yet, in order:
+   - Give the `builder` the output of `factory plan --step K`.
+   - Check, push and review it as `/run-task` does in its steps 5 to 7. As the
+     base for the review, use the last commit of the step before.
+   - After `APPROVE`, comment "Step K is done" with the commit.
+5. **Test the app** with the `tester` once all steps are done.
+   - `PASS`: go on.
+   - `FAIL`: give the builder only the part under "Fix", check, push and review
+     it, then test again with a new tester. After two rounds of fixes, stop.
+6. **Open one pull request** as `/run-task` does. Under "How it was checked", list
+   each story and what the tester saw. Show how to try the app.
