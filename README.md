@@ -69,7 +69,18 @@ After two rounds of review without approval, the task goes back to you with the
 ## Connecting a project
 
 Each project the factory works on has a `factory.toml` in its root. It tells the
-agents how to test the project and what to leave alone.
+agents how to test the project and what to leave alone. Write a starter file with
+the command that runs the project's tests:
+
+```sh
+factory init path/to/project --test "npm test"
+```
+
+Leave out the path to use the current folder. The project gets the folder's name
+unless you add `--name "my-app"`. If there is already a `factory.toml`, it is left
+unchanged.
+
+Then edit the file to fit the project. For example:
 
 ```toml
 [project]
@@ -81,7 +92,7 @@ setup = "npm ci"              # optional
 test = "npm test"
 
 [rules]
-protected_paths = [".github/**", "secrets/**"]
+protected_paths = ["factory.toml", ".github/**", "secrets/**"]
 style = "Follow the existing code. Keep functions short."
 ```
 
