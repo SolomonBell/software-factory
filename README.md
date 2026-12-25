@@ -1,13 +1,13 @@
 # Software factory
 
 You write a task as a GitHub issue. Claude agents plan it, build it, test it and
-review it. You approve the merge. It is designed to run overnight on Claude
-subscription capacity that would otherwise go unused.
+review it. You approve the merge. It is designed to work through the task list
+overnight, at a set time or on demand, until your spare Claude usage runs out.
 
 ```mermaid
 flowchart LR
     queue["Task queue<br/>you write an issue"] --> planner[Planner]
-    guard["Usage guard<br/>quiet hours, run cap"] --> planner
+    guard["Usage guard<br/>start, stop, resume"] --> planner
     planner --> builder[Builder]
     builder --> tests[Automated tests]
     tests -- fail --> builder
@@ -23,9 +23,14 @@ flowchart LR
 | --- | --- | --- |
 | 1. Foundation | Task form, project settings file, automated tests, merge rules | In progress |
 | 2. One supervised task | Planner, builder and reviewer, run while watched | Not started |
-| 3. Overnight runs | Schedule, usage guard, run log | Not started |
-| 4. Proof | Dashboard, morning summary, quality benchmark | Not started |
-| 5. Second project | The factory ships a feature in another app | Not started |
+| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | Not started |
+| 4. Measure and route | Quality benchmark, dashboard, morning summary, model routing | Not started |
+| 5. Parallel builders | Two or three agents on tasks that touch different files | Not started |
+| 6. Many projects | One queue that balances work across repos | Not started |
+| 7. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
+| 8. One-command setup | Anyone can install the factory in their own repo | Not started |
+
+Phases 1 to 3 are the core factory. The rest builds on it.
 
 No agents run yet. Everything in the diagram except the task queue and the
 automated tests is still to be built.
