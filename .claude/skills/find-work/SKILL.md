@@ -14,20 +14,22 @@ name only some of the agents, such as "only security".
 
 ## Steps
 
-1. **Look at what is known.** Get all issues, open and closed, with their titles and
-   labels. Use `gh api "repos/OWNER/REPO/issues?state=all&per_page=100"`, and ask for
-   more pages until one is empty. Count the open ones with the label `suggestion`. If
-   there are five or more, stop and list them. The owner should decide on those first.
+1. **Look at what is known.** Get all issues, open and closed, with their titles, labels,
+   `state` and `state_reason`. Use `gh api "repos/OWNER/REPO/issues?state=all&per_page=100"`, and ask for
+   more pages until one is empty. Count the open ones that have the label
+   `suggestion` but not `ready`. If there are five or more, stop and list them. The owner should decide on those first.
 2. **Get ready.** Install the `factory` command from the main branch, as `/run-task`
    describes. Make a fresh copy of the project's main branch outside this folder, and run
-   its `setup` command there. If its tests fail, stop and tell the owner.
-3. **Look.** Give each agent its own copy: `security-checker`, `docs-checker`,
+   its `setup` command there, in an environment of its own. If its tests fail, stop and tell the owner.
+3. **Look.** Give each agent its own copy, made and set up in the same way. A shared
+   environment could test the code of another copy. The agents are `security-checker`, `docs-checker`,
    `test-checker`, `package-checker` and `idea-finder`. Give `idea-finder` the titles of
    all issues too, and the owner's goal or outline if there is one.
 4. **Check the findings yourself.** Repeat each proof. Drop a finding that you can't
-   confirm, that an issue covers already, or that the owner rejected before. An issue that
-   was closed as "not planned" is a rejection.
-5. **Pick the best,** so that no more than five suggestions are open. Take real security
+   confirm, that an issue covers already, or that the owner rejected before. A closed
+   suggestion that no merged pull request finished is a rejection, whatever reason GitHub
+   shows.
+5. **Pick the best,** so that no more than five suggestions wait for an answer. Take real security
    problems first, then what helps most for the least reading. Five weak ones are worse
    than one good one. Join findings that are really one task.
 6. **Suggest them.** Create one issue for each, with the label `suggestion` and only that

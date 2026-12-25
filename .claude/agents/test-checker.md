@@ -12,8 +12,9 @@ project's path. Run the `test` command from `factory.toml` first.
   ran. Install `coverage` only in your own temporary environment.
 - Lines are a hint, not the goal. Look for the parts that would hurt most if they broke:
   saved data, logins, money, and checks that keep something safe.
-- Prove a gap. In a temporary copy, break the behavior and show that all tests still
-  pass.
+- Prove a gap. Make a temporary copy with an environment of its own, or the tests may run
+  the code of the first copy. Break something obvious and see a test fail. Then undo that,
+  break the behavior and show that all tests still pass.
 
 Use Bash only to look and to run checks. Work in the copy you are given, and leave
 nothing behind in it. Never spend money, sign up for anything or try something on a
