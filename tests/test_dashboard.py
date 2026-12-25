@@ -2,12 +2,14 @@ import json
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from software_factory import report, runlog
 from software_factory.cli import main
 from software_factory.dashboard import approved_at_first_review, page
+from software_factory.pulls import Pull
 from software_factory.runlog import Entry
 
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
@@ -123,10 +125,10 @@ def command(monkeypatch, capsys, tmp_path):
     root = tmp_path / "project"
     root.mkdir()
 
-    def run(entries, out=tmp_path / "page.html"):
+    def run(entries, out=tmp_path / "page.html", extra=()):
         logs = {root: entries}
         monkeypatch.setattr(runlog, "read", lambda folder: logs[folder])
-        code = main(["dashboard", "--out", str(out), str(root)])
+        code = main(["dashboard", *extra, "--out", str(out), str(root)])
         return code, *capsys.readouterr()
 
     return run
@@ -329,3 +331,149 @@ def test_a_file_that_cant_be_written_is_an_error(command, tmp_path, name, reason
 def test_the_readme_shows_the_command():
     readme = Path(__file__).parents[1] / "README.md"
     assert "factory dashboard --out page.html" in readme.read_text(encoding="utf-8")
+
+
+PULL_NAMES = ["Merged", "Closed without merging", "Still open", "Share merged"]
+OPEN = Pull(True, None)
+CLOSED = Pull(False, None)
+
+
+def merged(*day, hour=12):
+    return Pull(False, datetime(*day, hour, tzinfo=UTC))
+
+
+def with_pulls(*pulls, entries=MIXED, timezone=UTC):
+    return Page(page(entries, timezone, pulls=list(pulls)))
+
+
+def pull_numbers(shown):
+    return [shown.numbers[name] for name in PULL_NAMES]
+
+
+def weeks(shown):
+    """The rows of the week chart, which is the second chart on the page."""
+    return [rows for name, _, rows in shown.tables if name == "chart"][1][1:]
+
+
+def test_the_command_reads_the_pull_requests_from_a_file(command, tmp_path):
+    items = [
+        {
+            "number": number,
+            "state": state,
+            "merged_at": merged_at,
+            "head": {"ref": f"claude/factory-{number}", "repo": {"id": 1}},
+            "base": {"repo": {"id": 1}},
+        }
+        for number, state, merged_at in [
+            (1, "open", None),
+            (2, "closed", "2027-01-05T10:00:00Z"),
+            (3, "closed", None),
+        ]
+    ]
+    file = tmp_path / "pulls.json"
+    file.write_text(json.dumps(items))
+    out = tmp_path / "page.html"
+    result = command(MIXED, extra=["--pulls", str(file)])
+    assert result == (0, f"wrote {out}\n", "")
+    shown = Page(out.read_text(encoding="utf-8"))
+    share = ["50%", "1 of 2 finished pull requests"]
+    assert pull_numbers(shown) == [["1"], ["1"], ["1"], share]
+    assert weeks(shown) == [["2027-01-04", "1"]]
+
+
+def test_a_bad_pulls_file_writes_no_page(command, tmp_path):
+    file = tmp_path / "pulls.json"
+    file.write_text("[1]")
+    out = tmp_path / "page.html"
+    extra = ["--pulls", str(file)]
+    code, printed, errors = command(MIXED, extra=extra)
+    assert (code, printed) == (1, "")
+    assert errors.startswith(f"error: {file}, item 1: ")
+    assert errors.count("\n") == 1
+    assert not out.exists()
+    out.write_text("old")
+    assert command(MIXED, extra=extra)[0] == 1
+    assert out.read_text() == "old"
+
+
+def test_the_pull_request_counts_and_share():
+    pulls = [merged(2027, 1, 5)] * 3 + [CLOSED, OPEN, OPEN]
+    shown = with_pulls(*pulls)
+    share = ["75%", "3 of 4 finished pull requests"]
+    assert pull_numbers(shown) == [["3"], ["1"], ["2"], share]
+    assert "from claude/factory- branches in the list" in shown.text
+
+
+@pytest.mark.parametrize("pulls", [[], [OPEN, OPEN]])
+def test_without_a_finished_pull_request_there_is_no_share(pulls):
+    shown = with_pulls(*pulls)
+    assert pull_numbers(shown) == [["0"], ["0"], [str(len(pulls))], ["None yet"]]
+    assert "No pull request is merged yet." in shown.text
+    assert len(shown.tables) == 2
+
+
+def test_merged_pull_requests_per_week():
+    # January 10, 2027 is a Sunday.
+    shown = with_pulls(
+        merged(2027, 1, 10),
+        merged(2027, 1, 10),
+        merged(2027, 1, 11),
+        merged(2027, 1, 25),
+    )
+    assert weeks(shown) == [
+        ["2027-01-25", "1"],
+        ["2027-01-18", "0"],
+        ["2027-01-11", "1"],
+        ["2027-01-04", "2"],
+    ]
+    bars = [a["style"] for _, a in shown.tags if a.get("class") == "bar"]
+    assert bars[-4:] == ["width: 50%", "width: 0%", "width: 50%", "width: 100%"]
+    assert ["Week from", "Merged"] in [rows[0] for _, _, rows in shown.tables]
+    assert "merged earlier" not in shown.text
+
+
+def test_weeks_are_in_the_pages_time_zone():
+    pull = merged(2027, 1, 4, hour=5)
+    assert weeks(with_pulls(pull)) == [["2027-01-04", "1"]]
+    zone = ZoneInfo("America/Los_Angeles")
+    assert weeks(with_pulls(pull, timezone=zone)) == [["2026-12-28", "1"]]
+
+
+@pytest.mark.parametrize(
+    ("early", "note"), [(1, "1 pull request was"), (3, "3 pull requests were")]
+)
+def test_the_week_chart_shows_26_weeks_at_most(early, note):
+    last = datetime(2027, 6, 28, 12, tzinfo=UTC)  # A Monday.
+    ages = [0, 25] + [26 + n for n in range(early)]
+    shown = with_pulls(*[Pull(False, last - timedelta(weeks=age)) for age in ages])
+    assert len(weeks(shown)) == 26
+    assert weeks(shown)[-1] == ["2027-01-04", "1"]
+    assert f"Only the last 26 weeks are shown. {note} merged earlier." in shown.text
+
+
+def test_without_the_option_the_page_has_no_pull_request_section():
+    without = page(MIXED, UTC)
+    assert "Pull requests" not in without
+    given = page(MIXED, UTC, pulls=[merged(2027, 1, 5), OPEN])
+    start = given.index("<h2>Pull requests</h2>")
+    end = given.index('<h2 id="tasks">')
+    assert given.index("<h2>Finished tasks per day</h2>") < start < end
+    assert given[:start] + given[end:] == without
+
+
+def test_an_empty_log_still_shows_the_pull_requests():
+    shown = with_pulls(merged(2027, 1, 5), entries=[])
+    assert "The run log is empty." in shown.text
+    assert "Times are in UTC." in shown.text
+    assert list(shown.numbers) == PULL_NAMES
+    assert shown.chart == [["2027-01-04", "1"]]
+    assert "Times are in" not in with_pulls(OPEN, entries=[]).text
+
+
+def test_the_docs_show_how_to_get_the_list():
+    docs = Path(__file__).parents[1] / "docs" / "commands.md"
+    text = docs.read_text(encoding="utf-8")
+    item = text.split("**See it as a web page:**")[1].split("**Morning summary:**")[0]
+    for part in ("--pulls", "gh api --paginate", "state=all", "per_page=100"):
+        assert part in item
+    assert "jq -s add" in item

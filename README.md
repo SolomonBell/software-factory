@@ -46,7 +46,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
-| 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory | A first score |
+| 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory, merge rate on the dashboard page | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
@@ -146,6 +146,7 @@ such as the end of exams, or close the issue to go on.
 ```sh
 factory report                      # every task, its result and time
 factory dashboard --out page.html   # the same as a web page
+factory dashboard --pulls pulls.json --out page.html   # with the merge rate, see docs/commands.md
 factory history 12                  # every step of one task
 factory schedule                    # when it may work next
 ```

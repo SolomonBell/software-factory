@@ -1,4 +1,4 @@
-"""Turns the run log into one web page that works without internet."""
+"""Turns the run log, and pull requests if given, into one web page."""
 
 from collections import Counter
 from datetime import date, timedelta, tzinfo
@@ -6,9 +6,11 @@ from html import escape
 from itertools import dropwhile
 
 from software_factory import report, runlog
+from software_factory.pulls import Pull
 from software_factory.runlog import Entry
 
 MAX_DAYS = 30
+MAX_WEEKS = 26
 NONE_YET = "None yet"
 
 STYLE = """\
@@ -167,18 +169,29 @@ content="default-src 'none'; style-src 'unsafe-inline'">
 FOOT = "</main>\n</body>\n</html>\n"
 
 
-def page(entries: list[Entry], timezone: tzinfo) -> str:
-    """The whole HTML file. Days and times are in the time zone."""
+def page(
+    entries: list[Entry], timezone: tzinfo, *, pulls: list[Pull] | None = None
+) -> str:
+    """The whole HTML file. Days and times are in the time zone.
+
+    Without pulls, the page has no section about pull requests.
+    """
     by_task = report.group_by_task(entries)
+    times = f'<p class="quiet">Times are in {_safe(timezone)}.</p>'
+    section = [] if pulls is None else [_pulls(pulls, timezone)]
     if not by_task:
-        return "\n".join([HEAD, "<p>The run log is empty.</p>", FOOT])
+        # The weeks depend on the time zone, so say which one it is.
+        zone = [times] if any(pull.merged_at for pull in pulls or []) else []
+        empty = "<p>The run log is empty.</p>"
+        return "\n".join([HEAD, *zone, empty, *section, FOOT])
     parts = [
         HEAD,
-        f'<p class="quiet">Times are in {_safe(timezone)}.</p>',
+        times,
         _numbers(by_task),
         "<h2>Finished tasks per day</h2>",
         '<p class="quiet">A task is finished when it has a pull request.</p>',
         _chart(_finished_per_day(by_task, timezone)),
+        *section,
         '<h2 id="tasks">Tasks</h2>',
         _tasks(entries, by_task, timezone),
         FOOT,
@@ -249,27 +262,38 @@ def _finished_per_day(
 
 
 def _chart(finished: Counter[date]) -> str:
-    """A table with a bar in each row, so that the numbers are text as well."""
     if not finished:
         return "<p>No task is finished yet.</p>"
-    last = max(finished)
-    count = min((last - min(finished)).days + 1, MAX_DAYS)
-    days = [last - timedelta(days=n) for n in range(count)]
-    busiest = max(finished[day] for day in days)
-    parts = [
-        '<table class="chart">',
-        '<thead><tr><th scope="col">Day</th><th scope="col">Tasks</th></tr></thead>',
-        "<tbody>",
-        *(_day(day, finished[day], busiest) for day in days),
-        "</tbody>",
-        "</table>",
-    ]
-    older = finished.total() - sum(finished[day] for day in days)
+    table, older = _table(finished, 1, MAX_DAYS, ("Day", "Tasks"))
     if older:
         tasks = "1 task" if older == 1 else f"{older} tasks"
         note = f"Only the last {MAX_DAYS} days are shown. {tasks} finished earlier."
-        parts.append(f'<p class="quiet">{note}</p>')
-    return "\n".join(parts)
+        table += f'\n<p class="quiet">{note}</p>'
+    return table
+
+
+def _table(
+    counts: Counter[date], step: int, limit: int, names: tuple[str, str]
+) -> tuple[str, int]:
+    """A table with a bar in each row, so that the numbers are text as well.
+
+    The rows are step days apart, newest first. Also returns how much of the
+    total is older than the last row that fits in the limit.
+    """
+    last = max(counts)
+    rows = min((last - min(counts)).days // step + 1, limit)
+    days = [last - timedelta(days=step * n) for n in range(rows)]
+    busiest = max(counts[day] for day in days)
+    header = "".join(f'<th scope="col">{name}</th>' for name in names)
+    parts = [
+        '<table class="chart">',
+        f"<thead><tr>{header}</tr></thead>",
+        "<tbody>",
+        *(_day(day, counts[day], busiest) for day in days),
+        "</tbody>",
+        "</table>",
+    ]
+    return "\n".join(parts), counts.total() - sum(counts[day] for day in days)
 
 
 def _day(day: date, count: int, busiest: int) -> str:
@@ -280,6 +304,53 @@ def _day(day: date, count: int, busiest: int) -> str:
         f'<span class="count">{count}</span><span class="track">{bar}</span>'
         "</div></td></tr>"
     )
+
+
+def _pulls(pulls: list[Pull], timezone: tzinfo) -> str:
+    """The section about how many of the factory's pull requests get merged."""
+    parts = [
+        "<h2>Pull requests</h2>",
+        '<p class="quiet">These are the pull requests from claude/factory- branches '
+        "in the list that was given.</p>",
+        _pull_numbers(pulls),
+        "<h3>Merged per week</h3>",
+        _weeks(_merged_per_week(pulls, timezone)),
+    ]
+    return "\n".join(parts)
+
+
+def _pull_numbers(pulls: list[Pull]) -> str:
+    merged = sum(pull.merged_at is not None for pull in pulls)
+    still_open = sum(pull.is_open for pull in pulls)
+    finished = len(pulls) - still_open
+    share, note = NONE_YET, ""
+    if finished:
+        share = f"{round(100 * merged / finished)}%"
+        note = f"{merged} of {finished} finished pull requests"
+    parts = [
+        _number("Merged", merged),
+        _number("Closed without merging", finished - merged),
+        _number("Still open", still_open),
+        _number("Share merged", share, note),
+    ]
+    return "\n".join(['<dl class="numbers">', *parts, "</dl>"])
+
+
+def _merged_per_week(pulls: list[Pull], timezone: tzinfo) -> Counter[date]:
+    """Counts by the Monday that starts each week."""
+    days = (p.merged_at.astimezone(timezone).date() for p in pulls if p.merged_at)
+    return Counter(day - timedelta(days=day.weekday()) for day in days)
+
+
+def _weeks(merged: Counter[date]) -> str:
+    if not merged:
+        return "<p>No pull request is merged yet.</p>"
+    table, older = _table(merged, 7, MAX_WEEKS, ("Week from", "Merged"))
+    if older:
+        were = "1 pull request was" if older == 1 else f"{older} pull requests were"
+        note = f"Only the last {MAX_WEEKS} weeks are shown. {were} merged earlier."
+        table += f'\n<p class="quiet">{note}</p>'
+    return table
 
 
 def _tasks(

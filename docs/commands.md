@@ -21,6 +21,31 @@ agents use.
   doesn't store the reviewer's verdict, so that share is worked out from the order
   of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
+
+  Add `--pulls FILE` to also see how much of the factory's work gets merged. The page
+  then shows how many pull requests were merged, closed without merging and still
+  open (drafts count as open), and how many were merged in each week. A week starts
+  on Monday, and at most the last 26 weeks are shown. The share merged is the merged
+  ones divided by all finished ones, which are those merged or closed without
+  merging. Only pull requests from this repo's `claude/factory-` branches count, not
+  those from a copy of the repo.
+
+  The command doesn't contact GitHub for the list. You save the list in a file first,
+  so these numbers are as old as the file. Replace `OWNER/REPO` with your repo. This
+  needs [`gh`](https://cli.github.com), signed in, and [`jq`](https://jqlang.org):
+
+  ```sh
+  gh api --paginate \
+    "repos/OWNER/REPO/pulls?state=all&per_page=100&sort=created&direction=asc" > pages.json &&
+    jq -s add pages.json > pulls.json &&
+    factory dashboard --pulls pulls.json --out page.html
+  ```
+
+  `state=all` is needed, because GitHub otherwise lists only open pull requests.
+  GitHub gives at most 100 at a time, so `--paginate` gets all the pages when there
+  are more, and `jq -s add` joins them into one list. Keep these as separate steps.
+  If you pipe `gh` into `jq`, a failure after the first page goes unnoticed, and the
+  numbers are wrong.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
   ready for your yes, waiting for an answer or unfinished. A pull request that
   undoes a broken change comes first. It also lists factory

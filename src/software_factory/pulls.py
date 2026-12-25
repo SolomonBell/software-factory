@@ -1,0 +1,102 @@
+"""Reads GitHub's list of pull requests from a file, and keeps the factory's own."""
+
+import json
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from software_factory import queue
+
+PREFIX = "claude/factory-"
+# Years far outside these would overflow when a time changes zone or week.
+YEARS = range(2008, 3000)
+NOT_A_PULL = "it isn't from GitHub's list of pull requests (not the list of issues)"
+
+
+class PullsError(Exception):
+    """The file of pull requests can't be used."""
+
+
+@dataclass(frozen=True)
+class Pull:
+    is_open: bool
+    merged_at: datetime | None
+
+
+def load(path: Path) -> list[Pull]:
+    """The pull requests from the factory's own branches, each number once."""
+    found = {}
+    for position, item in enumerate(_read(path), 1):
+        wrong = _problem(item)
+        if wrong:
+            raise PullsError(f"{path}, item {position}: {wrong}")
+        # A pull request can be on two pages of GitHub's list. The last one wins.
+        if (queue._branch(item) or "").startswith(PREFIX):
+            found[item["number"]] = Pull(item["state"] == "open", _merged_at(item))
+    return list(found.values())
+
+
+def _read(path: Path) -> list:
+    try:
+        items = json.loads(path.read_bytes().decode("utf-8"))
+    except OSError as error:
+        raise PullsError(f"can't read {path}: {error.strerror}") from None
+    except (ValueError, RecursionError):
+        raise PullsError(f"{path}: not valid JSON in UTF-8") from None
+    if not isinstance(items, list):
+        raise PullsError(f"{path}: it must be one list of pull requests")
+    return items
+
+
+def _problem(item) -> str | None:
+    """What is wrong with one item of the list, or None."""
+    if not isinstance(item, dict) or "head" not in item or "base" not in item:
+        return NOT_A_PULL
+    if not _is_whole(item.get("number")) or item["number"] < 1:
+        return "number must be a whole number, 1 or more"
+    if item.get("state") not in ("open", "closed"):
+        return "state must be open or closed"
+    return _merged_problem(item) or _branch_problem(item["head"], item["base"])
+
+
+def _merged_problem(item: dict) -> str | None:
+    if "merged_at" not in item:
+        return "merged_at is missing"
+    if item["merged_at"] is None:
+        return None
+    if item["state"] == "open":
+        return "it is open, so merged_at must be null"
+    try:
+        merged = _merged_at(item)
+    except (TypeError, ValueError):
+        merged = None
+    if merged is None or merged.tzinfo is None or merged.year not in YEARS:
+        return (
+            "merged_at must be null or a time with a time zone, "
+            f"in the years {YEARS[0]} to {YEARS[-1]}"
+        )
+    return None
+
+
+def _merged_at(item: dict) -> datetime | None:
+    text = item["merged_at"]
+    return None if text is None else datetime.fromisoformat(text)
+
+
+def _branch_problem(head, base) -> str | None:
+    if not isinstance(head, dict) or not isinstance(head.get("ref"), str):
+        return "head.ref must be text"
+    if "repo" not in head or not (head["repo"] is None or _has_id(head["repo"])):
+        return "head.repo must be null or have a whole number as id"
+    if not isinstance(base, dict) or not _has_id(base.get("repo")):
+        return "base.repo.id must be a whole number"
+    return None
+
+
+def _has_id(repo) -> bool:
+    return isinstance(repo, dict) and _is_whole(repo.get("id"))
+
+
+def _is_whole(value) -> bool:
+    # In Python, True counts as an int, so rule it out by type.
+    return type(value) is int
