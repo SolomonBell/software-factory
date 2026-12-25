@@ -145,7 +145,14 @@ def _parser() -> argparse.ArgumentParser:
     record.add_argument("event", choices=runlog.STEPS + runlog.RESULTS)
     add_root(record)
 
-    add_root(add("report", _report, "show the run log as a table with totals"))
+    shown = add("report", _report, "show the run log as a table with totals")
+    shown.add_argument(
+        "--days",
+        type=_days,
+        metavar="N",
+        help="show only tasks with work in the last N days",
+    )
+    add_root(shown)
 
     web = add("dashboard", _dashboard, "write the run log as one web page")
     web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
@@ -184,6 +191,17 @@ def _parser() -> argparse.ArgumentParser:
     proof = parts.add_parser("verify", help="check that the tasks themselves work")
     proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
+
+
+def _days(text: str) -> int:
+    try:
+        days = int(text)
+    except ValueError:
+        days = 0
+    if days < 1:
+        message = f"must be a whole number, 1 or more, not '{text}'"
+        raise argparse.ArgumentTypeError(message)
+    return days
 
 
 def _init(args) -> list[str]:
@@ -319,7 +337,11 @@ def _record(args) -> list[str]:
 
 
 def _report(args) -> list[str]:
-    print(report.text(runlog.read(args.root)))
+    entries = runlog.read(args.root)
+    if args.days:
+        print(report.recent_text(entries, args.days, _now()))
+    else:
+        print(report.text(entries))
     return []
 
 
