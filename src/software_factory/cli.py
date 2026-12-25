@@ -7,7 +7,18 @@ import textwrap
 from importlib import metadata
 from pathlib import Path
 
-from software_factory import changes, git, init, secrets, settings, task
+from software_factory import (
+    changes,
+    git,
+    init,
+    queue,
+    report,
+    runlog,
+    runs,
+    secrets,
+    settings,
+    task,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,7 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     except task.NotReady as error:
         problems = error.reasons
     except git.GitError as error:
-        problems = [f"nothing was checked: {error}"]
+        problems = [f"git failed, so nothing was checked or saved: {error}"]
+    except (queue.Stop, runlog.LogError) as error:
+        problems = [str(error)]
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
     return 1 if problems else 0
@@ -75,6 +88,25 @@ def _parser() -> argparse.ArgumentParser:
     add_base(changed)
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
+
+    pick = add(
+        "next",
+        _next,
+        "claim the next task, given GitHub's issues and pull requests on stdin",
+    )
+    add_root(pick)
+    pick.add_argument(
+        "--run", dest="name", help="this run's name, if it already has one"
+    )
+    pick.add_argument("--now", action="store_true", help="ignore the schedule")
+
+    record = add("record", _record, "add a step or a result to the run log")
+    record.add_argument("name", metavar="run")
+    record.add_argument("task", type=int)
+    record.add_argument("event", choices=runlog.STEPS + runlog.RESULTS)
+    add_root(record)
+
+    add_root(add("report", _report, "show the run log as a table"))
     return parser
 
 
@@ -135,4 +167,26 @@ def _task(args) -> list[str]:
     print(f"# {ready.number}: {ready.title}\n\n## Goal\n\n{ready.goal}\n")
     print(f"## Done means\n\n{ready.done}\n")
     print(f"## Do not touch\n\n{ready.avoid or 'Nothing listed.'}")
+    return []
+
+
+def _next(args) -> list[str]:
+    try:
+        run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
+    except queue.Stop as reason:
+        print(f"Stop: {reason}")
+        return []
+    print(f"Run: {run}\nTask: {picked.task}")
+    print(f"Last step an earlier run began: {picked.last_step or 'none'}")
+    return []
+
+
+def _record(args) -> list[str]:
+    runs.record(args.root, args.name, args.task, args.event)
+    print(f"task {args.task}: {args.event}")
+    return []
+
+
+def _report(args) -> list[str]:
+    print(report.table(runlog.read(args.root)))
     return []

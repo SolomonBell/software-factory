@@ -5,11 +5,13 @@ from pathlib import Path
 
 
 class GitError(Exception):
-    """Git failed, so nothing was checked."""
+    """Git failed, so nothing was checked or saved."""
 
 
-def run(root: Path, *args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=root, capture_output=True)
+def run(root: Path, *args: str, input: str = "") -> str:
+    result = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, input=input.encode()
+    )
     if result.returncode:
         raise GitError(result.stderr.decode(errors="replace").strip())
     return result.stdout.decode(errors="replace")

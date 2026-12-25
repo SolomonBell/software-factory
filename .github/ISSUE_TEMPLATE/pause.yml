@@ -1,0 +1,11 @@
+name: Pause the factory
+description: Stop new tasks from starting, for example during exams
+title: Pause the factory
+labels: [pause]
+body:
+  - type: input
+    id: until
+    attributes:
+      label: Start again on
+      description: Leave this empty to stay paused until you close this issue.
+      placeholder: "2027-01-20"
