@@ -5,13 +5,14 @@ import json
 import sys
 import textwrap
 import tomllib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from importlib import metadata
 from pathlib import Path
 
 from software_factory import (
     benchmark,
     changes,
+    dashboard,
     git,
     history,
     init,
@@ -142,6 +143,10 @@ def _parser() -> argparse.ArgumentParser:
     add_root(record)
 
     add_root(add("report", _report, "show the run log as a table with totals"))
+
+    web = add("dashboard", _dashboard, "write the run log as one web page")
+    web.add_argument("--out", type=Path, required=True, help="the HTML file to write")
+    add_root(web)
 
     add_root(
         add(
@@ -302,6 +307,17 @@ def _report(args) -> list[str]:
     return []
 
 
+def _dashboard(args) -> list[str]:
+    # Make the whole page first, so an error in the log leaves an old one alone.
+    page = dashboard.page(runlog.read(args.root), _timezone(args.root))
+    try:
+        args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
+    except OSError as error:
+        return [f"can't write {args.out}: {error.strerror}"]
+    _print_safely(f"wrote {args.out}")
+    return []
+
+
 def _summary(args) -> list[str]:
     items = json.load(sys.stdin)
     _print_safely(summary.text(items, runlog.read(args.root), _now()))
@@ -319,10 +335,14 @@ def _now() -> datetime:
 
 
 def _history(args) -> list[str]:
-    has_schedule = (args.root / schedule.FILENAME).exists()
-    timezone = schedule.load(args.root).timezone if has_schedule else UTC
-    print(history.text(runlog.read(args.root), args.task, timezone))
+    print(history.text(runlog.read(args.root), args.task, _timezone(args.root)))
     return []
+
+
+def _timezone(root: Path) -> tzinfo:
+    """The schedule's time zone, or UTC for a project without a schedule."""
+    has_schedule = (root / schedule.FILENAME).exists()
+    return schedule.load(root).timezone if has_schedule else UTC
 
 
 def _benchmark(args) -> list[str]:
