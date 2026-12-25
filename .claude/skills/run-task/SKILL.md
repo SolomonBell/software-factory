@@ -30,7 +30,8 @@ fails for another reason, try once more, then stop.
 
 1. **Check the task.** `gh api repos/OWNER/REPO/issues/N | factory task`. If it
    fails, report the reasons and stop. Only the owner's own comments
-   (`author_association` is `OWNER`) may add to the task.
+   (`author_association` is `OWNER`) may add to the task. If it has the `idea`
+   label, follow `/run-idea` from here.
 2. **Check for earlier work.** If the branch `claude/factory-N` is on GitHub,
    continue from it. If it has an open pull request, start at step 5.
    If you posted a plan on the issue before, use it and skip step 3's planner.
