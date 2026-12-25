@@ -199,6 +199,57 @@ gets an error line, and the others are still shown. The command changes and
 installs nothing. It sends only the names of the packages to
 [PyPI](https://pypi.org), which is free and needs no account.
 
+## Finding code that no test runs
+
+Many test tools can write a coverage report: a file that says, for each line of the
+code, how often the tests ran it. `factory untested` reads one in the LCOV format,
+which is a common one, and shows where tests are missing. First make the report,
+with the recipe for your project.
+
+For JavaScript, with Node 22 or newer and its own test runner:
+
+```sh
+node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info
+factory untested lcov.info
+```
+
+The first command writes `lcov.info` and doesn't show the test results. With Node
+22 the test files are in the report too, and count in the totals.
+
+For Python, with [`coverage`](https://pypi.org/project/coverage/), which is free.
+Here the tests use pytest. Replace `src` with the folder of your code:
+
+```sh
+pip install coverage
+coverage run --source=src -m pytest
+coverage lcov -o lcov.info
+factory untested lcov.info
+```
+
+The files with the most lines that no test ran come first. For example:
+
+```text
+src/price.py: 3 of 8 lines not run, 62% run
+  lines 3, 7, 12
+src/unused.py: 2 of 2 lines not run, 0% run
+  lines 1-2
+
+Total: 5 of 10 lines not run, 50% run, in 2 files
+```
+
+It shows 10 files, or as many as you give with `--limit 3`. The totals always cover
+all files. Files where every line was run aren't listed.
+
+Only the lines in the report are counted. A range such as `12-18` ends where a line
+was run, so it can include lines that the report leaves out. `coverage` leaves out
+blank lines and comments. Node lists them too, so there they are counted.
+
+**A line that was run isn't always a line that was checked.** A test can run code
+without looking at its result. And a file that no test loads may be missing from the
+report: Node leaves it out, while `--source` makes `coverage` include it.
+
+The command only reads the report. It runs no tests and changes nothing.
+
 ## Checking for known security problems
 
 See if a Python project uses a package version with a known security problem. Run
