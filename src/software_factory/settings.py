@@ -48,12 +48,19 @@ class Settings:
 
 
 def load(root: Path) -> Settings:
-    path = root / FILENAME
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        text = (root / FILENAME).read_text(encoding="utf-8")
     except FileNotFoundError:
         raise SettingsError([f"no {FILENAME} in {root}"]) from None
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+    except UnicodeDecodeError as error:
+        raise SettingsError([f"{FILENAME} is not valid TOML: {error}"]) from None
+    return loads(text)
+
+
+def loads(text: str) -> Settings:
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
         raise SettingsError([f"{FILENAME} is not valid TOML: {error}"]) from None
     return parse(data)
 

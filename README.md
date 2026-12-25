@@ -23,8 +23,8 @@ flowchart LR
 | Phase | What it adds | State |
 | --- | --- | --- |
 | **Core factory** | | |
-| 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | In progress |
-| 2. One supervised task | Planner, builder and reviewer, run while watched | Not started |
+| 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | Done |
+| 2. One supervised task | Planner, builder and reviewer, run while watched | In progress |
 | 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | Not started |
 | **Proof that it works** | | |
 | 4. First idea to app | Idea to plan, starter template, hidden tests | Not started |
@@ -38,8 +38,33 @@ flowchart LR
 | 11. One-command setup | Anyone can install the factory in their own repo | Not started |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
 
-No agents run yet. Everything in the diagram except the task queue and the
-automated tests is still to be built.
+Agents run only when someone starts them and watches. The usage guard and the run
+log in the diagram are part of phase 3.
+
+## Running a task
+
+1. Open an issue with the **Factory task** form and add the `ready` label.
+2. Open this repo in Claude Code and type `/run-task 12`, with your issue number.
+3. Read the pull request it opens, and merge it if you're happy.
+
+| Agent | Job | Can change files |
+| --- | --- | --- |
+| [Planner](.claude/agents/planner.md) | Writes a short plan, or asks you questions | No |
+| [Builder](.claude/agents/builder.md) | Writes the code and its tests on a separate branch | Yes |
+| [Reviewer](.claude/agents/reviewer.md) | Tries the result without hearing the builder's explanation | No |
+
+"No" is an instruction to the agent, not a lock: it can still run commands.
+
+[`/run-task`](.claude/skills/run-task/SKILL.md) connects them. Some rules are
+checked by code, because an agent could misread an instruction:
+
+- `factory task` accepts only issues that the repo's owner wrote and labeled.
+- `factory changes` fails if a branch touches a protected file. It reads the
+  rules from the main branch, so a branch can't loosen its own.
+- `factory secrets` looks for passwords and keys before each push.
+
+After two rounds of review without approval, the task goes back to you with the
+`needs-owner` label.
 
 ## Connecting a project
 
