@@ -1,7 +1,7 @@
 # How it works
 
 The software factory turns a GitHub issue into a pull request. Claude agents plan,
-build and review the work. A person picks the tasks and approves every merge.
+build and review the work. A person picks the tasks and decides what goes in.
 
 ```mermaid
 flowchart TD
@@ -117,4 +117,4 @@ The code checks have limits too:
   It also runs the workflow file from the pull request, so a branch that changes that
   file could switch the check off. The owner has to watch for that.
 - The [merge rules file](../.github/rulesets/main.json) does nothing until the owner
-  imports it in GitHub's settings.
+  imports it in GitHub's settings, which only helps in a public repo or with a paid plan.

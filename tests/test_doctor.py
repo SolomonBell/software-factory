@@ -296,6 +296,6 @@ def test_changes_nothing(project):
 
 
 def test_readme_shows_the_command():
-    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    readme = (Path(__file__).parent.parent / "docs" / "commands.md").read_text()
     section = readme.split("## Connecting a project")[1].split("\n## ")[0]
     assert "factory doctor path/to/project" in section

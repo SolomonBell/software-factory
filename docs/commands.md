@@ -1,7 +1,9 @@
 # Commands
 
-Every command of the `factory` program that a person would type. `factory --help` lists
-all of them, also those that only the agents use.
+The commands of the `factory` program that a person would type. Two have their own page:
+`factory projects` in [The list of projects](projects.md) and `factory benchmark` in
+[Benchmark](benchmark.md). `factory --help` lists all of them, also those that only the
+agents use.
 
 ## Seeing what the factory does
 

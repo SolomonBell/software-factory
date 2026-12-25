@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 A few GitHub words: an **issue** is a note that describes a task. A **branch** is a
-separate copy to work on. A **pull request** is finished work that waits for a yes. To
+separate copy to work on. A **repo** is a project's folder on GitHub. A **pull request** is finished work that waits for a yes. To
 **merge** is to say yes, which puts the work in `main`, the real copy.
 
 ## What exists today
@@ -40,12 +40,12 @@ separate copy to work on. A **pull request** is finished work that waits for a y
 | Phase | Working | Built, not tried | Not built |
 | --- | --- | --- | --- |
 | **Core factory** | | | |
-| 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | GitHub's lock on `main`, which the owner still has to [switch on](docs/merge-rules.md) | |
+| 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
 | 2. One task at a time | Planner, builder and reviewer | | |
-| 3. Runs by itself | Schedule, task list, run log | Continuing after Claude's usage limit cut a run off, pausing | |
+| 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
-| 4. Idea to app | | Plan from an idea, step-by-step building, hidden tests by a separate tester | |
-| 5. Get it online | | Pictures in pull requests, launch with Vercel, undoing a bad change (tried on a copy only) | |
+| 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
+| 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | | The loop that tests changes to its own instructions ([written](https://github.com/SolomonBell/software-factory/pull/43), waits for the owner's yes) |
 | **Bigger and wider** | | | |
@@ -110,9 +110,16 @@ explains the design.
   wait for a separate yes.
 - **Agents can't quietly change their own rules.** `factory changes` fails if a branch
   touches a protected file, such as the agents' instructions or the schedule.
+- **Until the lock on `main` is on, GitHub shows failed checks but doesn't block the
+  merge.** So merge only when the checks are green.
 - **It never spends money.** Apart from a Claude subscription, it only uses things that
   are free.
-- **Nothing goes online without a yes** to each app's first launch.
+- **Nothing goes online without a yes** to each app's first launch. After that, every
+  merge also updates the website.
+- **It stops when `main` is broken.** If the tests fail there, the queue opens a pull
+  request that takes the bad change out, and starts nothing new until you merge or close
+  it. If it can't find the change, it opens a pause issue that says what is wrong. This
+  hasn't happened yet.
 - **It stops instead of guessing.** After two rounds of review without approval, or when
   something is unclear, the task goes back to you with the label `needs-owner`.
 
@@ -132,7 +139,8 @@ again.
 **Pause it.** Open an issue with the **Pause the factory** form. You can give a date,
 such as the end of exams, or close the issue to go on.
 
-**See what it did.** These work in a terminal:
+**See what it did.** These work in a terminal, once the program is
+[installed](#working-on-the-factory-itself):
 
 ```sh
 factory report                      # every task, its result and time
@@ -149,7 +157,7 @@ steps are already on GitHub, and a later run is meant to continue from there.
 | Guide | For |
 | --- | --- |
 | [How it works](docs/how-it-works.md) | One task from start to finish, and why it is built this way |
-| [Commands](docs/commands.md) | Everything you can type, with examples |
+| [Commands](docs/commands.md) | The `factory` commands, with examples |
 | [Set up the schedule](docs/schedule.md) | Choosing the hours and starting it |
 | [From an idea to an app](docs/ideas.md) | Having it build a small app |
 | [Putting an app online](docs/launch.md) | The launch steps |
