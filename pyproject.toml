@@ -16,8 +16,21 @@ dev = ["pytest>=9,<10", "ruff>=0.17,<0.18"]
 [project.scripts]
 factory = "software_factory.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# The files that `factory install` copies are packed from where this repo uses them,
+# so there is no second copy to keep up to date.
+[tool.setuptools]
+include-package-data = false
+packages = ["software_factory", "software_factory.claude", "software_factory.forms"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"software_factory.claude" = ".claude"
+"software_factory.forms" = ".github/ISSUE_TEMPLATE"
+
+[tool.setuptools.package-data]
+software_factory = ["checks.yml"]
+"software_factory.claude" = ["agents/*.md", "skills/**/*"]
+"software_factory.forms" = ["task.yml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
