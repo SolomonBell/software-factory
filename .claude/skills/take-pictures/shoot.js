@@ -39,7 +39,11 @@ async function main(page, folder, name = "page", steps) {
       report(tab, view);
       await tab.goto(address, { waitUntil: "load" });
       await run(tab);
-      const { width, height } = options.viewport;
+      // A phone zooms out on a page that isn't made for it, so ask what it shows.
+      const { width, height } = await tab.evaluate(() => ({
+        width: Math.round(visualViewport.width),
+        height: Math.round(visualViewport.height),
+      }));
       const full = await tab.evaluate(() => document.documentElement.scrollHeight);
       const path = join(folder, `${name}-${view}.png`);
       // The window keeps its size, so the layout stays the one people get.
