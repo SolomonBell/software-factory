@@ -337,6 +337,46 @@ def test_test_of_the_web_page_passes_and_can_fail(page):
     assert re.search(r"\bfail 1\b", failed.stdout)
 
 
+# Submits the form of app.js with a name, and prints the greeting. The form is a
+# stand-in for the one on the page, with a field that must not be empty.
+SUBMIT = """
+const { readFileSync } = require("node:fs");
+const { runInThisContext } = require("node:vm");
+const person = { value: process.argv[1] };
+const output = { textContent: "nothing" };
+let submit;
+const standIn = {
+  elements: { person },
+  addEventListener: (type, handler) => { submit = handler; },
+  querySelector: () => output,
+  reportValidity: () => person.value !== "",
+};
+globalThis.document = { querySelector: () => standIn };
+for (const file of ["greet.js", "app.js"]) {
+  runInThisContext(readFileSync(file, "utf8"));
+}
+submit({ preventDefault() {} });
+console.log(output.textContent);
+"""
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"), [(" Ada ", "Hello, Ada!"), ("   ", "nothing")]
+)
+def test_web_page_greets_a_name_but_not_only_spaces(page, name, shown):
+    need_node()
+    assert "required" in read_page(page).all("input")[0]
+    ran = subprocess.run(
+        ["node", "-e", SUBMIT, name],
+        cwd=page,
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert ran.stdout == f"{shown}\n"
+
+
 def need_node():
     """Skip a test where Node is missing, but never on GitHub, which has it."""
     if shutil.which("node"):

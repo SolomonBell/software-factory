@@ -119,8 +119,10 @@ const form = document.querySelector("form");
 
 form.addEventListener("submit", (event) => {
   event.preventDefault(); // Stay on this page.
-  const name = form.elements.person.value.trim();
-  form.querySelector("output").textContent = greet(name);
+  const field = form.elements.person;
+  field.value = field.value.trim();
+  if (!form.reportValidity()) return; // The name was only spaces.
+  form.querySelector("output").textContent = greet(field.value);
 });
 """
 
