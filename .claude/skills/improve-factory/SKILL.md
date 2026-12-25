@@ -61,10 +61,11 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
      then commit and push. Leave the instructions alone from now on. The lines of an
      earlier run that you use go in first, exactly as they are on main.
    - Do one round of all tasks with OLD, unless an earlier run counts as that round. If it
-     solved 9 or 10 of 10, skip the rest and the comparison: finish as under "Anything
-     else" in step 5, with `Finished: too few failures to improve on`. Otherwise do one
-     with NEW. If NEW solved no more than
-     OLD, go to step 5. Otherwise do a second round of both.
+     solved 9 or 10 of 10, skip everything else but this: open the pull request described
+     under "Anything else" in step 5, then push an empty commit to your
+     `claude/improve-DATE` branch with the message `Finished: too few failures`.
+   - Otherwise do one round with NEW. If NEW solved no more than OLD, go to step 5. If it
+     solved more, do a second round of both.
 5. **Compare.** Run `factory benchmark compare OLD NEW` on your branch. Follow its
    answer, and don't add rounds to change it. After opening the pull request below, push
    an empty commit with the message `Finished: ` and the verdict. If you continue here,
