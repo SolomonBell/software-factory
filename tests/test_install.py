@@ -58,6 +58,11 @@ def start(root, *options):
     return main(["install", str(root), "--test", "npm test", *options])
 
 
+def again(root):
+    """Install where factory.toml already is."""
+    return main(["install", str(root)])
+
+
 def update(root):
     return main(["install", str(root), "--update"])
 
@@ -134,8 +139,8 @@ def test_works_after_pip_install(repo, tmp_path_factory):
     del installed[LIST]
     assert installed == originals()
     assert "settings are valid" in run("factory check", repo, factory)
-    again = run('factory install . --test "npm test"', repo, factory)
-    assert "nothing was changed" in again
+    second = run("factory install .", repo, factory)
+    assert "nothing was changed" in second
     updated = run("factory install . --update", repo, factory)
     assert "already up to date" in updated
 
@@ -190,12 +195,124 @@ def test_all_files_with_other_content_are_listed_and_nothing_changes(repo, capsy
     )
 
 
-def test_other_settings_are_a_clash_too(repo, capsys):
+KEPT = "Kept your factory.toml exactly as it is, because it is valid."
+OWN = (
+    b"# Mine.\r\n[project]\r\nname = 'shop'\r\n\r\n"
+    b"[commands]\r\nsetup = 'npm ci'  # first\r\ntest = 'npm test'\r\n"
+)
+
+
+@pytest.mark.parametrize("kind", ["python", "web"])
+def test_a_new_project_can_be_installed(tmp_path, monkeypatch, capsys, kind):
+    monkeypatch.chdir(tmp_path)
+    assert main(["new", "my-app", "--kind", kind]) == 0
+    root = tmp_path / "my-app"
+    before = files(root)
+    git(tmp_path, "init", "-b", "main", "my-app")
+    capsys.readouterr()
+    assert main(["install", "my-app"]) == 0
+    assert KEPT in capsys.readouterr().out
+    after = files(root)
+    assert {name: after[name] for name in before} == before
+    assert originals().items() <= after.items()
+    assert main(["check", "my-app"]) == 0
+
+
+def test_a_valid_settings_file_is_kept(repo, capsys, monkeypatch):
+    path = repo / "factory.toml"
+    path.write_bytes(OWN)
+    modified = path.stat().st_mtime_ns
+    assert again(repo) == 0
+    assert (path.read_bytes(), path.stat().st_mtime_ns) == (OWN, modified)
+    out = capsys.readouterr().out
+    first, kept, last = out.rstrip("\n").split("\n\n")
+    assert first.startswith("Wrote ")
+    assert "factory.toml" not in first
+    assert kept == KEPT
+    assert last == install.TO_DO
+    assert "factory.toml" not in listed(repo)
+
+    unchanged = times(repo)
+    assert again(repo) == 0
+    assert times(repo) == unchanged
+    out = capsys.readouterr().out
+    assert "already has everything, so nothing was changed" in out
+    assert f"\n\n{KEPT}\n\n" in out
+
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    assert update(repo) == 0
+    assert (repo / BUILDER).read_bytes() == b"new\n"
+    assert path.read_bytes() == OWN
+
+
+def test_a_new_settings_file_is_not_called_kept(repo, capsys):
     assert start(repo) == 0
+    assert KEPT not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (b"not [ valid", "factory.toml is not valid TOML"),
+        (b"[project]\nname = 'shop'\n", "commands.test is required"),
+        (OWN + b"tset = 'x'\r\n", "unknown setting: commands.tset"),
+        (b"\xff", "factory.toml is not valid TOML"),
+    ],
+)
+def test_an_invalid_settings_file_is_refused(repo, capsys, content, reason):
+    (repo / "factory.toml").write_bytes(content)
     before = tree(repo)
-    assert main(["install", str(repo), "--test", "pytest"]) == 1
+    assert again(repo) == 1
     assert tree(repo) == before
-    assert "factory.toml is already there with other" in capsys.readouterr().err
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert "factory.toml is already there, but it isn't valid\n" in shown.err
+    assert reason in shown.err
+    assert shown.err.endswith("error: nothing was changed\n")
+
+
+def test_other_files_are_still_refused_with_a_kept_settings_file(repo, capsys):
+    (repo / "factory.toml").write_bytes(OWN)
+    (repo / BUILDER).parent.mkdir(parents=True)
+    (repo / BUILDER).write_text("mine\n")
+    before = tree(repo)
+    assert again(repo) == 1
+    assert tree(repo) == before
+    assert capsys.readouterr().err == (
+        f"error: {BUILDER} is already there with other content\n"
+        "error: nothing was changed\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--test", "npm test"],
+        ["--test", "pytest"],
+        ["--test", " "],
+        ["--name", "shop"],
+        ["--test", "npm test", "--name", "shop"],
+    ],
+)
+def test_options_beside_a_settings_file_are_refused(repo, capsys, options):
+    (repo / "factory.toml").write_bytes(OWN)
+    before = tree(repo)
+    assert main(["install", str(repo), *options]) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert "factory.toml is already there" in error
+    assert f"Leave out {' and '.join(options[::2])}, or edit that file" in error
+    assert "Nothing was changed" in error
+
+
+@pytest.mark.parametrize("options", [[], ["--name", "shop"]])
+def test_without_a_settings_file_a_test_command_is_needed(repo, capsys, options):
+    before = tree(repo)
+    assert main(["install", str(repo), *options]) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"there is no factory.toml in {repo}, so add --test" in error
+    assert "Nothing was changed" in error
 
 
 def test_an_older_settings_file_is_not_rewritten(repo, capsys):
@@ -206,9 +323,9 @@ def test_an_older_settings_file_is_not_rewritten(repo, capsys):
     assert old != new
     path.write_text(old, encoding="utf-8")
     before = tree(repo)
-    assert start(repo) == 1
+    assert again(repo) == 0
     assert tree(repo) == before
-    assert "factory.toml is already there with other" in capsys.readouterr().err
+    assert KEPT in capsys.readouterr().out
 
 
 def test_a_file_in_place_of_a_folder_is_a_clash(repo, capsys):
@@ -239,6 +356,18 @@ def test_a_folder_or_broken_link_in_place_of_a_file_is_a_clash(repo, capsys):
     error = capsys.readouterr().err
     assert "factory.toml is already there, but is not a file" in error
     assert f"{FORM} is already there, but is not a file" in error
+    assert again(repo) == 1
+    assert tree(repo) == before
+    assert capsys.readouterr().err == error
+
+
+def test_a_broken_link_for_settings_is_not_taken_for_no_file(repo, capsys):
+    (repo / "factory.toml").symlink_to(repo / "gone")
+    before = tree(repo)
+    assert again(repo) == 1
+    assert tree(repo) == before
+    assert not (repo / "gone").exists()
+    assert "factory.toml is already there, but is not a file" in capsys.readouterr().err
 
 
 def test_a_failed_write_leaves_nothing_behind(repo, capsys, monkeypatch):
@@ -262,7 +391,7 @@ def test_again_changes_nothing_and_says_so(repo, capsys):
     before = tree(repo)
     times = {path: path.stat().st_mtime_ns for path in repo.rglob("*")}
     capsys.readouterr()
-    assert start(repo) == 0
+    assert again(repo) == 0
     assert tree(repo) == before
     assert {path: path.stat().st_mtime_ns for path in repo.rglob("*")} == times
     out = capsys.readouterr().out
@@ -275,7 +404,7 @@ def test_other_line_endings_are_the_same_content(repo, capsys):
     path = repo / ".claude" / "agents" / "builder.md"
     windows = path.read_bytes().replace(b"\n", b"\r\n")
     path.write_bytes(windows)
-    assert start(repo) == 0
+    assert again(repo) == 0
     assert path.read_bytes() == windows
     assert "nothing was changed" in capsys.readouterr().out
 
@@ -285,14 +414,14 @@ def test_only_missing_files_are_added(repo, capsys):
     before = tree(repo)
     (repo / FORM).unlink()
     capsys.readouterr()
-    assert start(repo) == 0
+    assert again(repo) == 0
     assert tree(repo) == before
     assert f"Wrote 1 file in {repo}:\n  {FORM}\n\n" in capsys.readouterr().out
 
 
 def test_ends_with_what_is_left_to_do(repo, capsys):
-    for _ in range(2):
-        assert start(repo) == 0
+    for command in (start, again):
+        assert command(repo) == 0
         last = capsys.readouterr().out.split("\n\n")[-1]
         assert last.startswith("What you still have to do")
         steps = re.findall(r"^  \d\. (.+)$", last, re.MULTILINE)
@@ -356,8 +485,11 @@ def test_the_install_writes_a_list_with_checksums(repo, capsys):
     assert listed(repo) == checksums(written)
     capsys.readouterr()
     (repo / LIST).unlink()
-    assert start(repo) == 0
-    assert (repo / LIST).read_bytes() == text
+    assert again(repo) == 0
+    # factory.toml was kept this time, so the new list has no checksum for it.
+    del written["factory.toml"]
+    assert listed(repo) == checksums(written)
+    assert listed(repo).items() < json.loads(text)["files"].items()
     assert f"Wrote 1 file in {repo}:\n  {LIST}\n" in capsys.readouterr().out
 
 
@@ -365,7 +497,8 @@ def test_an_install_keeps_older_entries_of_the_list(repo, monkeypatch):
     newer(monkeypatch, {EXTRA: b"extra\n"})
     assert start(repo) == 0
     newer(monkeypatch, {".claude/agents/new.md": b"new\n"})
-    assert start(repo) == 0
+    assert again(repo) == 0
+    assert "factory.toml" in listed(repo)
     assert EXTRA in listed(repo)
     assert ".claude/agents/new.md" in listed(repo)
 
@@ -514,8 +647,8 @@ def test_a_linked_list_is_refused(repo, tmp_path_factory, capsys, monkeypatch):
     text = outside.read_bytes()
     newer(monkeypatch, {BUILDER: b"new\n"})
     before = tree(repo)
-    for command in (update, start):
-        if command is start:
+    for command in (update, again):
+        if command is again:
             monkeypatch.undo()
         assert command(repo) == 1
         assert tree(repo) == before
@@ -596,11 +729,10 @@ def test_a_file_that_cannot_be_put_back_is_saved(repo, capsys, monkeypatch):
     assert error.count("can't put back") == 1
 
 
-@pytest.mark.parametrize("options", [[], ["--test", "npm test", "--update"]])
-def test_needs_either_a_test_command_or_update(repo, options):
+def test_a_test_command_and_update_cannot_be_used_together(repo):
     before = tree(repo)
     with pytest.raises(SystemExit) as stopped:
-        main(["install", str(repo), *options])
+        main(["install", str(repo), "--test", "npm test", "--update"])
     assert stopped.value.code == 2
     assert tree(repo) == before
 
@@ -698,6 +830,11 @@ def test_docs_explain_the_command():
     assert '\nfactory install path/to/project --test "npm test"\n' in text
     assert "**No run has been tested in another repo yet.**" in text
     assert "nothing is changed at all" in text
+    assert "factory new my-app\ngit init -b main my-app\n" in text
+    assert "\nfactory install my-app\n" in text
+    assert "kept exactly as it is" in text
+    assert "counts as other content" not in text
+    assert "also an edited" not in text
     for label in ("ready", "needs-owner", "pause", "idea"):
         assert f"`{label}`" in text
     for word in ("`FACTORY_TOKEN`", "`schedule.toml`", "usage credits", "/run-queue"):

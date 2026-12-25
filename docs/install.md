@@ -29,37 +29,59 @@ cd software-factory
 pip install .
 ```
 
-Then give it the folder of your project and the command that runs its tests:
+Then give it the folder of your project. It must be a git repo. If the project has no
+`factory.toml` yet, also give the command that runs its tests:
 
 ```sh
 factory install path/to/project --test "npm test"
 ```
 
-It writes these files, and lists each one:
+If the project already has a `factory.toml`, leave out `--test`. Every project made by
+[`factory new`](commands.md#starting-a-new-project) has one, so this starts a project
+and installs the factory in it:
+
+```sh
+factory new my-app
+git init -b main my-app
+factory install my-app
+```
+
+The command writes these files, and lists each one:
 
 | Files | What they are for |
 | --- | --- |
-| `factory.toml` | Tells the agents how to test the project and what to leave alone |
+| `factory.toml`, if there is none | Tells the agents how to test the project and what to leave alone |
 | `.claude/agents/` | The instructions for each agent |
 | `.claude/skills/` | The commands you type in Claude Code, such as `/run-task` |
 | `.github/ISSUE_TEMPLATE/task.yml` | The form for a new task |
 | `.github/workflows/factory.yml` | Checks every pull request on GitHub |
 | `.claude/factory-files.json` | Remembers what the command wrote, so that a later [update](#update-the-files) can tell which files you changed. Commit it, and don't edit it |
 
-The project gets the folder's name unless you add `--name "my-app"`. The command
-never commits, pushes or contacts GitHub.
+A new `factory.toml` gets the folder's name as the project's name, unless you add
+`--name "my-app"`. The command never commits, pushes or contacts GitHub.
 
-**If a file is already there** with other content, nothing is changed at all, and the
-command lists every file that is in the way. Rename or move those files, then run it
-again. A `factory.toml` that you edited counts as other content too, and so does one
-that an older version of the factory wrote.
+**If the project has a `factory.toml`** that is valid, it is kept exactly as it is,
+and the command says so. If it isn't valid, the command says why and changes nothing.
+Fix the file, then run it again.
 
-**If you run it again** when everything is there, it changes nothing and says so.
+**`--test` and `--name` are only for a new `factory.toml`.** If there is one already,
+the command refuses them, even if they match the file. The file sets both, and the
+command doesn't edit it.
+
+**If another file is already there** with other content, nothing is changed at all, and
+the command lists every such file that is in the way. Rename or move those files, then
+run it again.
+
+**If you run it again** when everything is there, it changes nothing and says so. Leave
+out `--test` and `--name`, because `factory.toml` is there now.
 
 Open `factory.toml` and make it fit the project. If the project has to install
 something before its tests work, set `setup`. A new `factory.toml` already stops agents
 from changing itself, `.github/`, their own instructions in `.claude/` and the hours in
-`schedule.toml`. Check the result with `factory check path/to/project`.
+`schedule.toml`. If your file was kept, make sure that its `protected_paths` lists all
+four: `"factory.toml"`, `".github/**"`, `".claude/**"` and `"schedule.toml"`. Check the
+result with `factory check path/to/project`. After the steps below, `factory doctor
+path/to/project` also says whether the last two are missing.
 
 ## 2. Finish the setup
 
@@ -169,10 +191,10 @@ update again to finish it. You can then delete a leftover folder whose name star
 `.factory-update-`.
 
 **If your project has no list,** the update refuses, because it can't tell which files
-you changed. Run the normal install again, with the same `--test` and `--name` as the
-first time. If all files are still the same as the factory's, that only adds the list.
-Otherwise it names the files that are in the way. Rename those, also an edited or
-older `factory.toml`, and install again. Then put your own changes back.
+you changed. Run `factory install path/to/project` again, without `--test` and `--name`.
+It keeps your `factory.toml`. If all other files are still the same as the factory's,
+that only adds the list. Otherwise it names the files that are in the way. Rename those
+and install again. Then put your own changes back.
 
 ## Limits
 
