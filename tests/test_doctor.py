@@ -57,7 +57,7 @@ def passing(root, label):
 def test_healthy_project(project, capsys, monkeypatch, given):
     monkeypatch.chdir(project)
     code, out, err = examine(capsys, *([project] if given else []))
-    assert (code, err, len(out)) == (0, [], 7)
+    assert (code, err, len(out)) == (0, [], 8)
     assert all(line.startswith("ok: ") for line in out)
 
 
@@ -268,17 +268,83 @@ def test_invalid_schedule(project, capsys):
     assert "fix schedule.toml: " in line and "start is required" in line
 
 
+LIST = ".claude/factory-files.json"
+CHECKS = ".github/workflows/factory.yml"
+
+
+def set_rules(root, *patterns, marker=LIST):
+    """A project where the factory is installed, with these protected paths."""
+    set_test(root, "true")
+    if patterns:
+        listed = ", ".join(f"'{pattern}'" for pattern in patterns)
+        with (root / "factory.toml").open("a") as file:
+            file.write(f"[rules]\nprotected_paths = [{listed}]\n")
+    (root / marker).parent.mkdir(parents=True, exist_ok=True)
+    (root / marker).write_text("\n")
+
+
+@pytest.mark.parametrize(
+    ("patterns", "missing"),
+    [
+        ((), '".claude/**", "schedule.toml"'),
+        (("factory.toml", ".github/**"), '".claude/**", "schedule.toml"'),
+        ((".claude/**",), '"schedule.toml"'),
+        (("schedule.toml",), '".claude/**"'),
+        ((".claude/*", "schedule.toml"), '".claude/**"'),
+        ((".claude/agents/**", "schedule.toml"), '".claude/**"'),
+    ],
+)
+def test_unprotected_rules(project, capsys, patterns, missing):
+    set_rules(project, *patterns)
+    assert failure(capsys, project, "protected files") == (
+        "error: protected files: agents may change the factory's rules; "
+        f"add {missing} to protected_paths in factory.toml"
+    )
+
+
+@pytest.mark.parametrize(
+    "patterns", [(".claude/**", "schedule.toml"), (".cl*/**", "*.toml"), ("**",)]
+)
+def test_protected_rules(project, patterns):
+    set_rules(project, *patterns)
+    expected = "the agents' instructions and the schedule are protected"
+    assert passing(project, "protected files") == expected
+
+
+@pytest.mark.parametrize("marker", [LIST, CHECKS])
+def test_one_factory_file_means_installed(project, capsys, marker):
+    set_rules(project, marker=marker)
+    failure(capsys, project, "protected files")
+
+
+def test_nothing_to_protect_without_the_factory(project):
+    (project / "factory.toml").write_text("[project]\n")
+    assert "not installed" in passing(project, "protected files")
+
+
+def test_protection_needs_valid_settings(project, capsys):
+    set_rules(project)
+    (project / "factory.toml").write_text("[project]\n")
+    line = failure(capsys, project, "protected files")
+    assert line.endswith("fix factory.toml first")
+
+
+def test_a_new_install_is_protected(repo):
+    assert cli.main(["install", str(repo), "--test", "true"]) == 0
+    assert "are protected" in passing(repo, "protected files")
+
+
 def test_all_checks_run_in_an_empty_folder(tmp_path, capsys):
     code, out, err = examine(capsys, tmp_path)
     assert code == 1
-    assert len(out + err) == 7
+    assert len(out + err) == 8
 
 
 def test_all_checks_run_without_git(project, capsys, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("PATH", str(tmp_path_factory.mktemp("empty")))
     code, out, err = examine(capsys, project)
     assert code == 1
-    assert len(out + err) == 7
+    assert len(out + err) == 8
     assert sum("git is not installed; install git" in line for line in err) == 4
 
 

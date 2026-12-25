@@ -5,7 +5,9 @@ import pytest
 
 from software_factory.cli import main
 from software_factory.init import create
-from software_factory.settings import load
+from software_factory.settings import load, loads
+
+NEW_RULES = ("factory.toml", ".github/**", ".claude/**", "schedule.toml")
 
 TRICKY = [
     'say "hi"',
@@ -58,10 +60,21 @@ def test_name_option_changes_the_name(project):
 def test_protects_the_settings_and_github_files(project):
     main(["init", str(project), "--test", "npm test"])
     created = load(project)
-    assert created.protected_paths == ("factory.toml", ".github/**")
+    assert created.protected_paths == NEW_RULES
     assert created.protects("factory.toml")
     assert created.protects(".github/workflows/tests.yml")
+    assert created.protects(".claude/agents/builder.md")
+    assert created.protects(".claude/settings.json")
+    assert created.protects("schedule.toml")
     assert not created.protects("src/app.js")
+
+
+def test_the_example_in_the_docs_protects_the_same_files():
+    docs = Path(__file__).parent.parent / "docs" / "commands.md"
+    text = docs.read_text(encoding="utf-8")
+    section = text.split("## Connecting a project\n")[1].split("\n## ")[0]
+    example = loads(section.split("```toml\n")[1].split("```")[0])
+    assert set(NEW_RULES) <= set(example.protected_paths)
 
 
 @pytest.mark.parametrize(
