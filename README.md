@@ -18,6 +18,9 @@ flowchart LR
     merge --> log[Run log]
 ```
 
+[How it works](docs/how-it-works.md) follows one task from issue to merge and
+explains the design.
+
 ## Status
 
 | Phase | What it adds | State |
