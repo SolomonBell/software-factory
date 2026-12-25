@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from importlib import metadata
 from pathlib import Path
 
 from software_factory import changes, git, secrets, settings, task
@@ -23,8 +24,23 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if problems else 0
 
 
+class _Version(argparse.Action):
+    """Looks the version up only when asked, so other commands can't fail on it."""
+
+    def __call__(self, parser, *_):
+        print(f"factory {metadata.version('software-factory')}")
+        parser.exit()
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="factory")
+    parser.add_argument(
+        "--version",
+        action=_Version,
+        nargs=0,
+        default=argparse.SUPPRESS,
+        help="show the installed version and exit",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
     def add(name, run, help):

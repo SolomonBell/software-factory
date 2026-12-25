@@ -115,6 +115,8 @@ ruff check .
 pytest
 ```
 
+When you report a problem, include the output of `factory --version`.
+
 ## How it is made
 
 Claude agents write much of the code here. A person chooses the work, sets the
