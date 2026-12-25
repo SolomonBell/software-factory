@@ -244,6 +244,29 @@ The benchmark lets the agents redo ten tasks that the factory finished before, a
 scores the results with hidden checks. It shows if a change to the factory's
 instructions helps. No full run has been done yet. [How it works](docs/benchmark.md).
 
+## Checking for newer packages
+
+See which packages of a Python project are behind. Leave out the path to use the
+current folder:
+
+```sh
+factory outdated path/to/project
+```
+
+It reads the packages in `pyproject.toml`, including the optional groups. For each
+one it prints the version range in the file, the newest release on PyPI and if the
+range already allows it:
+
+```text
+pytest (dev): >=9,<10, newest 9.2.0, allowed
+ruff (dev): >=0.16,<0.17, newest 0.17.8, not allowed
+```
+
+Test versions and withdrawn releases don't count. A package that can't be checked
+gets an error line, and the others are still shown. The command changes and
+installs nothing. It sends only the names of the packages to
+[PyPI](https://pypi.org), which is free and needs no account.
+
 ## Development
 
 Needs Python 3.11 or newer.

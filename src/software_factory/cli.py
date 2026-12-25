@@ -19,6 +19,7 @@ from software_factory import (
     init,
     markdown,
     new,
+    outdated,
     pictures,
     plan,
     queue,
@@ -51,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = [f"git failed, so nothing was checked or saved: {error}"]
     except (queue.Stop, runlog.LogError, history.NoHistory) as error:
         problems = [str(error)]
-    except benchmark.BenchmarkError as error:
+    except (benchmark.BenchmarkError, outdated.OutdatedError) as error:
         problems = [str(error)]
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
@@ -126,6 +127,10 @@ def _parser() -> argparse.ArgumentParser:
     part = idea.add_mutually_exclusive_group()
     part.add_argument("--step", type=int, help="show one step, for the builder")
     part.add_argument("--stories", action="store_true", help="show the hidden tests")
+
+    add_root(
+        add("outdated", _outdated, "compare a Python project's packages with PyPI")
+    )
 
     pick = add(
         "next",
@@ -335,6 +340,13 @@ def _plan(args) -> list[str]:
         count = f"{len(found.steps)} steps, {found.story_count} stories"
         print(f"{found.title}: the plan is valid ({count})")
     return []
+
+
+def _outdated(args) -> list[str]:
+    lines, problems = outdated.check(args.root)
+    for line in lines:
+        _print_safely(_on_one_line(line))
+    return [_on_one_line(problem) for problem in problems]
 
 
 def _next(args) -> list[str]:
