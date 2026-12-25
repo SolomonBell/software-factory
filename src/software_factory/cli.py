@@ -15,6 +15,7 @@ from software_factory import (
     history,
     init,
     new,
+    pictures,
     plan,
     queue,
     report,
@@ -38,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = args.run(args)
     except settings.SettingsError as error:
         problems = error.problems
-    except plan.PlanError as error:
+    except (plan.PlanError, pictures.PictureError) as error:
         problems = error.problems
     except task.NotReady as error:
         problems = error.reasons
@@ -146,6 +147,11 @@ def _parser() -> argparse.ArgumentParser:
             "sum up the last day, given GitHub's issues and pull requests on stdin",
         )
     )
+    show = add("pictures", _pictures, "put pictures online for a pull request")
+    show.add_argument("task", type=int)
+    show.add_argument("files", nargs="+", type=Path, metavar="file")
+    show.add_argument("--root", type=Path, default=Path("."), help="the project")
+
     steps = add("history", _history, "show what happened to one task")
     steps.add_argument("task", type=int)
     add_root(steps)
@@ -279,6 +285,11 @@ def _report(args) -> list[str]:
 def _summary(args) -> list[str]:
     items = json.load(sys.stdin)
     _print_safely(summary.text(items, runlog.read(args.root), _now()))
+    return []
+
+
+def _pictures(args) -> list[str]:
+    print(pictures.publish(args.root, args.task, args.files))
     return []
 
 

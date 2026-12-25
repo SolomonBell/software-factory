@@ -52,10 +52,11 @@ fails for another reason, try once more, then stop.
 6. **Push the branch.** Only after `factory secrets` passes.
 7. **Review.** Give the `reviewer` the task, the branch and the base. Do not pass
    on what the builder said.
-   - `APPROVE`: go to step 8.
+   - `APPROVE`: go on.
    - `CHANGES`: send the points to the builder, then repeat from step 5. After
      two rounds of changes, stop as described below.
-8. **Open the pull request** for `claude/factory-N`, with the text below, or update
+8. **Take pictures** with `/take-pictures` if the change can be seen in a browser.
+9. **Open the pull request** for `claude/factory-N`, with the text below, or update
    the one that is open. Then record `pull-request` if you have a run name. Tell
    the owner it is ready, with the link.
 
@@ -64,6 +65,8 @@ fails for another reason, try once more, then stop.
     Closes #N
 
     ## What changed
+    ## How it looks
+    <the output of `factory pictures`. Leave this part out if nothing can be seen>
     ## Why it was built this way
     ## How it was checked
     <each "Done means" item and the reviewer's check>

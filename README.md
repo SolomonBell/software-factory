@@ -65,6 +65,10 @@ checked by code, because an agent could misread an instruction:
   rules from the main branch, so a branch can't loosen its own.
 - `factory secrets` looks for passwords and keys before each push.
 
+If the change can be seen in a browser, the pull request shows pictures of it on a
+phone and a computer, so you can judge it without running anything. They are kept
+on the `claude/factory-pictures` branch.
+
 After two rounds of review without approval, the task goes back to you with the
 `needs-owner` label.
 

@@ -1,0 +1,98 @@
+"""Puts pictures of an app on GitHub, so a pull request can show them.
+
+GitHub has no way for a program to attach a picture to a pull request. So the
+pictures go on their own branch, and the pull request links to them.
+"""
+
+import re
+from pathlib import Path
+
+from software_factory import git
+
+BRANCH = "claude/factory-pictures"
+REF = f"refs/heads/{BRANCH}"
+PNG = b"\x89PNG\r\n\x1a\n"
+MAX_BYTES = 5_000_000
+TRIES = 5
+
+
+class PictureError(Exception):
+    """The pictures can't be used. Lists every problem found."""
+
+    def __init__(self, problems: list[str]):
+        self.problems = problems
+        super().__init__("; ".join(problems))
+
+
+def publish(root: Path, number: int, files: list[Path]) -> str:
+    """Push the pictures for a task and return the Markdown that shows them.
+
+    They replace the task's earlier pictures. A pull request that shows those
+    still works, because every link names one exact version.
+    """
+    if problems := _problems(files):
+        raise PictureError(problems)
+    blobs = {
+        file.name: git.run(
+            root, "hash-object", "-w", "--no-filters", str(file.resolve())
+        ).strip()
+        for file in files
+    }
+    folder = _tree(root, [f"100644 blob {b}\t{name}" for name, b in blobs.items()])
+    for _ in range(TRIES):
+        parent = _newest(root)
+        others = _other_folders(root, parent, number) if parent else []
+        tree = _tree(root, [*others, f"040000 tree {folder}\t{number}"])
+        parents = ["-p", parent] if parent else []
+        message = f"Pictures for task {number}"
+        commit = git.run(root, "commit-tree", tree, *parents, "-m", message).strip()
+        try:
+            git.run(root, "push", "--quiet", "origin", f"{commit}:{REF}")
+        except git.GitError:
+            if _newest(root) == parent:
+                raise  # Not another run's push, so trying again won't help.
+            continue
+        return "\n\n".join(_markdown(commit, number, file) for file in files)
+    raise PictureError([f"{BRANCH} kept changing, so no picture was added"])
+
+
+def _problems(files: list[Path]) -> list[str]:
+    problems = []
+    for file in files:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.png", file.name):
+            problems.append(
+                f"{file.name}: use only small letters, digits and dashes, "
+                "and end with .png"
+            )
+        elif not file.is_file():
+            problems.append(f"{file}: no such file")
+        elif file.stat().st_size > MAX_BYTES:
+            problems.append(f"{file}: larger than {MAX_BYTES // 1_000_000} MB")
+        elif not file.read_bytes().startswith(PNG):
+            problems.append(f"{file}: not a PNG picture")
+    names = [file.name for file in files]
+    for name in sorted({name for name in names if names.count(name) > 1}):
+        problems.append(f"{name}: two pictures have this name")
+    return problems
+
+
+def _newest(root: Path) -> str | None:
+    if not git.run(root, "ls-remote", "origin", REF).strip():
+        return None
+    git.run(root, "fetch", "--quiet", "origin", REF)
+    return git.run(root, "rev-parse", "FETCH_HEAD").strip()
+
+
+def _other_folders(root: Path, commit: str, number: int) -> list[str]:
+    lines = git.run(root, "ls-tree", commit).splitlines()
+    return [line for line in lines if line.split("\t")[1] != str(number)]
+
+
+def _tree(root: Path, lines: list[str]) -> str:
+    return git.run(root, "mktree", input="".join(f"{x}\n" for x in lines)).strip()
+
+
+def _markdown(commit: str, number: int, file: Path) -> str:
+    title = file.stem.replace("-", " ").capitalize()
+    # Relative to the pull request. This form also works in a private repo.
+    return f"**{title}**\n\n![{title}](../blob/{commit}/{number}/{file.name}?raw=true)"
