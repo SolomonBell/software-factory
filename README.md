@@ -8,8 +8,8 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 25, 2026, it had built 22 tasks for this repo in three runs of about an hour
-each. Whole apps, launches and other projects are built but not tried for real yet, as
+December 25, 2026, it had built 27 tasks for this repo in four runs of about an hour or
+less. Whole apps, launches and other projects are built but not tried for real yet, as
 the table below shows.
 
 ## How a task moves through it
@@ -49,12 +49,22 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 6. Measure | Report, dashboard page with the merge rate, morning summary | Benchmark that scores the factory, and a chart of its scores on the dashboard page | A first score |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
-| 8. Parallel builders | | Two builders at once, if their plans share no file | Three at once |
+| 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
 | 9. Many projects | | A list of projects, and a command that picks the next one | One task list that uses it |
-| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages | | A suggestion that you accepted and the factory built |
+| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
 | 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. It only needs phase 9, so it can start before 10 to 12 are done |
+
+**What comes next,** in this order:
+
+1. Phase 6: get the factory's first score.
+2. Phase 7: let it try to improve itself, starting from that score.
+3. Phase 9: let one task list cover several projects.
+
+Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
+and its launch (phases 4 and 5) and the full-size app (phase 12) come later. Phase 11
+waits for a license, and phase 13 can start after phase 9.
 
 ## The parts and how they fit together
 
