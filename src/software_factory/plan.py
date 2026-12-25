@@ -43,7 +43,8 @@ class Step:
 class Plan:
     title: str
     summary: str
-    stories: tuple[str, ...]
+    stories: str
+    story_count: int
     steps: tuple[Step, ...]
 
 
@@ -68,10 +69,11 @@ def parse(text: str) -> Plan:
         else:
             problems.append(f"unexpected section: {name}")
 
-    stories = _stories(parts.get("Stories", ""))
+    stories = parts.get("Stories", "")
+    count = _count(stories)
     if not parts.get("Summary"):
         problems.append("Summary is empty")
-    if not stories:
+    if not count:
         problems.append("Stories must be a list numbered 1, 2, 3 and so on")
     if not 1 <= len(steps) <= MAX_STEPS:
         problems.append(
@@ -84,15 +86,13 @@ def parse(text: str) -> Plan:
             problems.append(f"step {number}: Done means is empty")
     if problems:
         raise PlanError(problems)
-    return Plan(title[1].strip(), parts["Summary"], tuple(stories), tuple(steps))
+    return Plan(title[1].strip(), parts["Summary"], stories, count, tuple(steps))
 
 
-def _stories(text: str) -> list[str]:
-    """Empty if any text would be left out, so that no story gets lost."""
-    start, *parts = re.split(r"^(\d+)\. ", text, flags=re.MULTILINE)
-    numbers, stories = parts[::2], [story.strip() for story in parts[1::2]]
-    in_order = numbers == [str(n) for n in range(1, len(numbers) + 1)]
-    return stories if in_order and all(stories) and not start.strip() else []
+def _count(stories: str) -> int:
+    """How many stories there are, or 0 if they aren't numbered in order."""
+    found = re.findall(r"^(\d+)\. +\S", stories, re.MULTILINE)
+    return len(found) if found == [str(n) for n in range(1, len(found) + 1)] else 0
 
 
 def _step(title: str, body: str) -> Step:
@@ -125,5 +125,4 @@ def for_builder(plan: Plan, number: int) -> str:
 
 def for_tester(plan: Plan) -> str:
     """The stories, without how the app was split into steps."""
-    stories = [f"{n}. {story}" for n, story in enumerate(plan.stories, 1)]
-    return f"# {plan.title}\n\n{plan.summary}\n\n## Stories\n\n" + "\n".join(stories)
+    return f"# {plan.title}\n\n{plan.summary}\n\n## Stories\n\n{plan.stories}"

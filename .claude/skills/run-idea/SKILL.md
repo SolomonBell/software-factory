@@ -22,11 +22,11 @@ tester only the output of `factory plan --stories`.
 ## Steps
 
 1. **Check the idea** as in `/run-task`, and look for earlier work.
-2. **Make the plan**, unless you already posted one on the issue. Give the idea and
-   the project to the `idea-planner`.
+2. **Make the plan**, unless you already posted one on the issue. Give the idea, the
+   project and a new file path outside the project to the `idea-planner`.
    - `QUESTIONS`: stop as `/run-task` describes.
-   - A plan: save it to a file outside the project and run `factory plan` on it.
-     If it isn't valid, send the problems back. Then post the plan as a comment
+   - `PLAN`: run `factory plan` on the file. If it isn't valid, send the problems
+     back. Then post the plan as a comment
      that starts with its title. Below it, tell the owner to edit it if they like
      and to remove the `needs-owner` label to approve it. Add that label, record
      `needs-owner`, and stop.

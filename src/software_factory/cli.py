@@ -185,7 +185,7 @@ def _plan(args) -> list[str]:
     elif args.step is not None:
         print(plan.for_builder(found, args.step))
     else:
-        count = f"{len(found.steps)} steps, {len(found.stories)} stories"
+        count = f"{len(found.steps)} steps, {found.story_count} stories"
         print(f"{found.title}: the plan is valid ({count})")
     return []
 

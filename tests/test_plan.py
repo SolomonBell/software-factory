@@ -14,6 +14,8 @@ Splits a restaurant bill between friends.
 
 ## Stories
 
+Each story starts with an empty screen.
+
 1. Ada enters 100 and 20%, and sees 120.
 2. Bo enters nothing,
    and is asked for an amount.
@@ -59,8 +61,8 @@ def test_a_plan_is_split_into_its_parts():
     found = plan.parse(PLAN)
     assert found.title == "Tip calculator"
     assert found.summary == "Splits a restaurant bill between friends."
-    assert len(found.stories) == 2
-    assert found.stories[1] == "Bo enters nothing,\n   and is asked for an amount."
+    assert found.story_count == 2
+    assert found.stories.endswith("and is asked for an amount.")
     assert [step.title for step in found.steps] == [
         "Work out the tip",
         "Split the bill",
@@ -82,6 +84,7 @@ def test_the_builder_sees_its_step_but_no_story(monkeypatch, capsys):
 def test_the_tester_sees_the_stories_but_no_step(monkeypatch, capsys):
     assert run(monkeypatch, PLAN, "--stories") == 0
     out = capsys.readouterr().out
+    assert "Each story starts with an empty screen." in out
     assert "1. Ada enters 100" in out
     assert "2. Bo enters nothing" in out
     assert "Work out the tip" not in out
