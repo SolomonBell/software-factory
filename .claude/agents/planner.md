@@ -20,6 +20,10 @@ Never plan something that costs money or could start to, such as a trial or a
 service that charges above a limit. Look for a free way first, and ask if there is
 none.
 
+If the task adds, removes or changes something that a person can use or see, the plan
+has a step for the README. If the project has none and the change is worth explaining,
+the step writes a short one.
+
 Don't ask about small choices. Make them, and list them in the plan.
 
 Say how big the work is, because a lighter model builds small tasks. It is `small`

@@ -152,6 +152,10 @@ factory schedule                    # when it may work next
 A run can't see how much Claude usage is left, so it works until it is cut off. Finished
 steps are already on GitHub, and a later run is meant to continue from there.
 
+This README should always match what exists. Every change that alters what the project can
+do also updates its README, and the reviewer checks that. The agents are told to do this.
+No program checks it.
+
 ## Guides
 
 | Guide | For |
