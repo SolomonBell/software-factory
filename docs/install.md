@@ -42,7 +42,7 @@ It writes these files, and lists each one:
 | `factory.toml` | Tells the agents how to test the project and what to leave alone |
 | `.claude/agents/` | The instructions for each agent |
 | `.claude/skills/` | The commands you type in Claude Code, such as `/run-task` |
-| `.github/ISSUE_TEMPLATE/task.yml` | The form for a new task |
+| `.github/ISSUE_TEMPLATE/` | The forms for a task (`task.yml`), an idea (`idea.yml`) and a pause (`pause.yml`) |
 | `.github/workflows/factory.yml` | Checks every pull request on GitHub |
 | `.claude/factory-files.json` | Remembers what the command wrote, so that a later [update](#update-the-files) can tell which files you changed. Commit it, and don't edit it |
 
@@ -78,7 +78,8 @@ The command ends with this list. Do the steps in order.
    **Issues > Labels**. An issue starts only when you add `ready`. The factory adds `needs-owner`
    when it needs you. An open issue with `pause` stops new tasks. `idea` is for
    [a whole small app](ideas.md). `suggestion` marks a task that the factory suggests
-   with `/find-work`. It starts only when you add `ready` too.
+   with `/find-work`. It starts only when you add `ready` too. The idea and pause forms add
+   their own label, but only if it exists in the repo.
 4. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset
    for the default branch. Require a pull request with 0 approvals, and require the
    status check `factory`. [Merge rules](merge-rules.md) explains why no approval is

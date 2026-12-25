@@ -1,4 +1,4 @@
-"""Puts the factory's agents, skills, task form and checks in another repo."""
+"""Puts the factory's agents, skills, forms and checks in another repo."""
 
 import hashlib
 import json
@@ -12,7 +12,7 @@ from software_factory import init, settings
 
 PACKAGE = Path(__file__).parent
 CHECKS = ".github/workflows/factory.yml"
-TASK_FORM = ".github/ISSUE_TEMPLATE/task.yml"
+FORMS = ".github/ISSUE_TEMPLATE"
 LIST = ".claude/factory-files.json"
 ABOUT = (
     "factory install wrote this list of its files, to tell later which ones you "
@@ -184,7 +184,9 @@ def _originals() -> dict[str, bytes]:
         if path.is_file() and "__pycache__" not in path.parts
     ]
     copies = {f".claude/{path.relative_to(claude).as_posix()}": path for path in paths}
-    copies |= {TASK_FORM: forms / "task.yml", CHECKS: PACKAGE / "checks.yml"}
+    names = ("idea.yml", "pause.yml", "task.yml")
+    copies |= {f"{FORMS}/{name}": forms / name for name in names}
+    copies[CHECKS] = PACKAGE / "checks.yml"
     return {name: path.read_bytes() for name, path in copies.items()}
 
 
