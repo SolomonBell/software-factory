@@ -21,11 +21,12 @@ but not a pause or another run.
    the name you were given.
 
    ```sh
-   list="repos/OWNER/REPO/issues?state=open&per_page=100&sort=created&direction=asc"
-   gh api "$list&labels=pause" > /tmp/pause.json &&
-     gh api "$list&labels=ready" > /tmp/ready.json &&
-     jq -s add /tmp/pause.json /tmp/ready.json > /tmp/issues.json &&
-     factory next < /tmp/issues.json
+   open="state=open&per_page=100&sort=created&direction=asc"
+   gh api "repos/OWNER/REPO/issues?$open&labels=pause" > /tmp/pause.json &&
+     gh api "repos/OWNER/REPO/issues?$open&labels=ready" > /tmp/ready.json &&
+     gh api "repos/OWNER/REPO/pulls?$open" > /tmp/pulls.json &&
+     jq -s add /tmp/pause.json /tmp/ready.json /tmp/pulls.json > /tmp/open.json &&
+     factory next < /tmp/open.json
    ```
 
    - `Stop`: go to step 4.

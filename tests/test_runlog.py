@@ -127,6 +127,30 @@ def test_the_next_run_picks_up_where_a_cut_off_run_stopped(online, monkeypatch, 
     assert "not working on task 7 any more" in capsys.readouterr().err
 
 
+def test_a_run_that_ends_late_does_not_free_a_newer_runs_task(online, monkeypatch):
+    long_ago = datetime.now(UTC) - timedelta(hours=3)
+    add(online, "old", "start", 7, at=long_ago)
+    real_read, reads = runlog._read, []
+
+    def read_slowly(root):
+        found = real_read(root)
+        reads.append(1)
+        if len(reads) == 2:  # Another run claims it while the old one is ending.
+            monkeypatch.setattr(runlog, "_read", real_read)
+            add(online, "new", "start", 7, at=datetime.now(UTC))
+        return found
+
+    monkeypatch.setattr(runlog, "_read", read_slowly)
+    assert claim(monkeypatch, online, "--now", "--run", "old", issues=[]) == 0
+    assert [entry.run for entry in runlog.read(online)] == ["old", "new"]
+
+
+def test_now_reads_the_time_zone_from_the_schedule(online, monkeypatch, capsys):
+    (online / "schedule.toml").write_text("broken")
+    assert claim(monkeypatch, online, "--now") == 1
+    assert "schedule.toml is not valid" in capsys.readouterr().err
+
+
 def test_nothing_runs_on_a_schedule_until_one_is_set(online, monkeypatch, capsys):
     assert claim(monkeypatch, online) == 1
     assert "no schedule.toml" in capsys.readouterr().err

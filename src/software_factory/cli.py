@@ -2,10 +2,8 @@
 
 import argparse
 import json
-import secrets as random
 import sys
 import textwrap
-from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 
@@ -16,7 +14,7 @@ from software_factory import (
     queue,
     report,
     runlog,
-    schedule,
+    runs,
     secrets,
     settings,
     task,
@@ -91,7 +89,11 @@ def _parser() -> argparse.ArgumentParser:
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
 
-    pick = add("next", _next, "claim the next task, given issues as JSON on stdin")
+    pick = add(
+        "next",
+        _next,
+        "claim the next task, given GitHub's issues and pull requests on stdin",
+    )
     add_root(pick)
     pick.add_argument(
         "--run", dest="name", help="this run's name, if it already has one"
@@ -169,21 +171,9 @@ def _task(args) -> list[str]:
 
 
 def _next(args) -> list[str]:
-    now = datetime.now(UTC)
-    hours = None if args.now else schedule.load(args.root)
-    issues = json.load(sys.stdin)
-    run = args.name or f"{now:%Y%m%d-%H%M}-{random.token_hex(2)}"
-    picked = None
-
-    def claim(entries):
-        nonlocal picked
-        picked = queue.pick(issues, entries, run, now, hours)
-        return runlog.Entry(now, run, runlog.START, picked.task)
-
     try:
-        runlog.append(args.root, claim)
+        run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
     except queue.Stop as reason:
-        _let_others_start(args.root, run, now)
         print(f"Stop: {reason}")
         return []
     print(f"Run: {run}\nTask: {picked.task}")
@@ -191,19 +181,8 @@ def _next(args) -> list[str]:
     return []
 
 
-def _let_others_start(root: Path, run: str, now: datetime) -> None:
-    """End this run in the log, if it is the one working."""
-    entries = runlog.read(root)
-    if entries and entries[-1].run == run and entries[-1].event != runlog.STOP:
-        runlog.append(root, lambda _: runlog.Entry(now, run, runlog.STOP))
-
-
 def _record(args) -> list[str]:
-    def entry(entries):
-        queue.check_owner(entries, args.name, args.task)
-        return runlog.Entry(datetime.now(UTC), args.name, args.event, args.task)
-
-    runlog.append(args.root, entry)
+    runs.record(args.root, args.name, args.task, args.event)
     print(f"task {args.task}: {args.event}")
     return []
 

@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 import pytest
 from test_schedule import at, parse
@@ -19,8 +19,14 @@ def pause(body="", **changes):
     return issue(number=1, labels=labels, body=body, **changes)
 
 
-def choose(issues, entries=(), run="new", now=NOW, schedule=None):
-    return pick(issues, list(entries), run, now, schedule)
+def choose(items, entries=(), run="new", now=NOW, schedule=None, ignore=None):
+    ignore = schedule is None if ignore is None else ignore
+    return pick(items, list(entries), run, now, schedule, ignore)
+
+
+def pull(branch, from_repo=1):
+    repo = from_repo and {"id": from_repo}
+    return {"head": {"ref": branch, "repo": repo}, "base": {"repo": {"id": 1}}}
 
 
 def test_the_oldest_ready_issue_goes_first():
@@ -37,6 +43,17 @@ def test_a_task_whose_pull_request_is_waiting_is_left_alone():
     entries = [ago(5, "old", "start", 7), ago(4, "old", "pull-request", 7)]
     with pytest.raises(Stop, match="no task is ready"):
         choose([issue()], entries)
+
+
+def test_an_open_pull_request_counts_even_if_the_log_misses_it():
+    with pytest.raises(Stop, match="no task is ready"):
+        choose([issue(), pull("claude/factory-7")])
+    assert choose([issue(), pull("claude/factory-70")]).task == 7
+
+
+@pytest.mark.parametrize("from_repo", [2, None])
+def test_a_strangers_pull_request_cannot_block_a_task(from_repo):
+    assert choose([issue(), pull("claude/factory-7", from_repo)]).task == 7
 
 
 def test_a_task_can_start_again_once_the_owner_has_answered():
@@ -110,6 +127,20 @@ def test_a_pause_ends_on_its_date_in_the_schedules_time_zone():
     assert choose(paused, schedule=parse()).task == 7
     with pytest.raises(Stop, match="until 2027-01-05"):
         choose(paused, now=at("2027-01-04 23:30"), schedule=parse())
+
+
+def test_the_owner_can_ignore_the_schedule_but_not_a_pause():
+    noon = {"now": at("2027-01-05 12:00"), "schedule": parse(), "ignore": True}
+    assert choose([issue()], **noon).task == 7
+    # In New York it is still the day before.
+    late = noon | {"now": at("2027-01-04 23:30").astimezone(UTC)}
+    with pytest.raises(Stop, match="paused"):
+        choose([issue(), pause("### Start again on\n\n2027-01-05")], **late)
+
+
+def test_no_schedule_means_no_start():
+    with pytest.raises(Stop, match="no schedule"):
+        choose([issue()], ignore=False)
 
 
 def test_nobody_else_can_pause():

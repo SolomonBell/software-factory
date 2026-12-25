@@ -85,7 +85,7 @@ there. Three things keep that safe:
   `claude/factory-log` branch. If two runs try at once, GitHub refuses one of
   them.
 - **Cut-off runs are replaced.** After two hours of silence a run counts as over.
-  If it wakes up later, it is told to stop.
+  If it wakes up later, it finds out before it changes anything on GitHub.
 - **No endless retries.** A task that was cut off five times is skipped.
 
 If you close a pull request without merging it, the queue leaves that task alone.

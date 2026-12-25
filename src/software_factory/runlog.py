@@ -19,7 +19,7 @@ FILENAME = "log.jsonl"
 TRIES = 5
 
 START = "start"
-STEPS = ("plan", "build", "check", "review")
+STEPS = ("plan", "build", "check", "review", "publish")
 RESULTS = ("pull-request", "needs-owner")
 STOP = "stop"
 

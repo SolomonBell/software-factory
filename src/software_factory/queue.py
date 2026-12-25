@@ -29,21 +29,29 @@ class Pick:
 
 
 def pick(
-    issues: list[dict],
+    items: list[dict],
     entries: list[Entry],
     run: str,
     now: datetime,
     schedule: Schedule | None,
+    ignore_schedule: bool = False,
 ) -> Pick:
-    """Choose a task. Without a schedule, only a pause or another run stops it."""
+    """Choose a task from GitHub's lists of open issues and pull requests.
+
+    ignore_schedule skips the hours and the nightly limit, but not a pause.
+    """
+    if not schedule and not ignore_schedule:
+        raise Stop("no schedule is set")
+    issues = [item for item in items if "head" not in item]
+    in_review = {_branch(item) for item in items if "head" in item}
     _check_pause(issues, now, schedule)
     _check_other_runs(entries, run, now)
-    night = _check_hours(now, schedule) if schedule else None
+    night = None if ignore_schedule else _check_hours(now, schedule)
 
     waiting, too_many = [], []
     for number in _ready(issues):
         history = _since_last_result(entries, number)
-        if history is None:
+        if history is None or f"claude/factory-{number}" in in_review:
             continue
         attempts = sum(entry.event == runlog.START for entry in history)
         (too_many if attempts >= MAX_ATTEMPTS else waiting).append((number, history))
@@ -57,10 +65,17 @@ def pick(
 
     # Unfinished work comes first, then the oldest issue.
     number, history = min(waiting, key=lambda item: (not item[1], item[0]))
-    if schedule:
+    if not ignore_schedule:
         _check_limit(entries, number, night, now, schedule)
     steps = [entry.event for entry in history if entry.event in runlog.STEPS]
     return Pick(number, steps[-1] if steps else None)
+
+
+def _branch(pull: dict) -> str | None:
+    """The branch of a pull request, unless it comes from someone's copy."""
+    head, base = pull["head"], pull["base"]
+    is_ours = head["repo"] and head["repo"]["id"] == base["repo"]["id"]
+    return head["ref"] if is_ours else None
 
 
 def check_owner(entries: list[Entry], run: str, number: int) -> None:
