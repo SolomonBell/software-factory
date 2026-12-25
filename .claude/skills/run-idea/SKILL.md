@@ -35,7 +35,8 @@ tester only the output of `factory plan --stories`.
    have edited it. Leave out the line `_End of the plan_` and what follows it, save the
    rest outside the project and run `factory plan` on it. Stop if it isn't valid.
 4. **Build each step** that has no "Step K is done" comment yet, in order:
-   - Give the `builder` the output of `factory plan --step K`.
+   - Give the `builder` the output of `factory plan --step K`. The plan has no sizes,
+     so don't choose a lighter model.
    - Check, push and review it as `/run-task` does in its steps 5 to 7. As the
      base for the review, use the last commit of the step before.
    - After `APPROVE`, comment "Step K is done" with the commit.

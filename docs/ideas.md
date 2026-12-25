@@ -11,6 +11,7 @@
 4. **Approve the plan.** The factory posts a plan and stops. Edit it if you like,
    then remove the `needs-owner` label and run it again.
 5. **Approve the app.** You get one pull request with the whole app.
+6. **Put it online,** if it is a web app: [Putting an app online](launch.md).
 
 ## Hidden tests
 
