@@ -71,6 +71,12 @@ have no limit, because usage left over at the reset is lost.
 in `factory.toml`. `factory changes` reads it from the point where the branch left
 main, so a branch can't loosen its own rules.
 
+**Lighter models for small tasks.** The planner says if a task is small. If so, a
+lighter model builds it, and a stronger one takes over when that goes wrong. Planning
+and review always use the stronger model. A light model that fails can cost more than
+it saves, so the benchmark
+has to show if this helps.
+
 **No automatic merges.** A person decides what goes in. Agents act as the owner's
 GitHub account, so GitHub can't tell their merges from the owner's. Requiring an
 approval wouldn't help: nobody can approve their own pull request, so every merge

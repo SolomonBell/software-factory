@@ -34,7 +34,7 @@ explains the design.
 | 4. First idea to app | Idea to plan, starter template, hidden tests | In progress |
 | 5. Get it online | Previews, launch step, easy undo | In progress |
 | 6. Measure | Benchmark, dashboard, morning summary | In progress |
-| 7. Improve itself | Self-improvement loop, model routing | Not started |
+| 7. Improve itself | Self-improvement loop, model routing | In progress |
 | **Bigger and wider** | | |
 | 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
 | 9. Many projects | One queue that balances work across repos | Not started |

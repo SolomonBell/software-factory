@@ -47,7 +47,8 @@ fails for another reason, try once more, then stop.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
 4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task
-   and the plan. If it is stuck, stop as described below.
+   and the plan. Choose its model as described below. If it is stuck, stop as
+   described below, unless it can still move to the stronger model.
 5. **Check the work.** Run all of these yourself, even if the builder says they
    pass. On any failure, send the output back to the builder.
    - the project's `test` command
@@ -64,6 +65,22 @@ fails for another reason, try once more, then stop.
    the one that is open. Then record `pull-request` if you have a run name. Tell
    the owner it is ready, with the link.
 
+## Which model does the work
+
+Lighter models use less of the owner's plan. Only the builder may run on one,
+because the planner's and the reviewer's mistakes are harder to notice.
+
+- **Small.** If the plan says `Size: small`, start the builder with the model
+  `sonnet`.
+- **Normal.** If the plan says `Size: normal` or no size, start it without choosing a
+  model, so it uses yours.
+- **Moving up.** If the lighter builder is stuck, the project's tests still fail after
+  it tried to fix them once, or the reviewer asks for changes, start a new builder
+  without choosing a model. Give it the task, the plan and what went wrong, and use it
+  for the rest of the task. This is not an extra round of review.
+
+Never choose `fable` or another model that can be charged as extra usage.
+
 ## Pull request text
 
     Closes #N
@@ -73,7 +90,8 @@ fails for another reason, try once more, then stop.
     <the output of `factory pictures`. Leave this part out if nothing can be seen>
     ## Why it was built this way
     ## How it was checked
-    <each "Done means" item and the reviewer's check>
+    <each "Done means" item and the reviewer's check. Say if a lighter model built it,
+    and if the work had to move to the stronger one>
     ## New packages
     <name and reason, or "None">
 
