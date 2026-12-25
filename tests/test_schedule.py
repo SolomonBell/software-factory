@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -108,3 +108,28 @@ def test_load_reports_a_missing_or_broken_file(tmp_path):
     (tmp_path / "schedule.toml").write_text("start =")
     with pytest.raises(SettingsError, match="not valid TOML"):
         schedule.load(tmp_path)
+
+
+def test_nonstop_ends_by_itself():
+    hours = parse(nonstop_until=date(2027, 1, 5))
+    for now in ("2027-01-04 12:00", "2027-01-05 23:59"):
+        assert hours.night_start(at(now)) is not None
+        assert hours.task_limit(at(now)) is None
+    # The next day, the normal hours and limit count again.
+    assert hours.night_start(at("2027-01-06 02:00")) == at("2027-01-05 23:00")
+    assert hours.task_limit(at("2027-01-06 02:00")) == 2
+    assert hours.night_start(at("2027-01-06 12:00")) is None
+
+
+def test_the_nonstop_day_ends_in_the_schedules_time_zone():
+    hours = parse(nonstop_until=date(2027, 1, 5))
+    in_utc = datetime(2027, 1, 6, 4, 59, tzinfo=ZoneInfo("UTC"))  # Still the 5th.
+    assert hours.is_nonstop(in_utc)
+    assert not hours.is_nonstop(in_utc.replace(hour=5))
+
+
+@pytest.mark.parametrize("value", ["2027-01-05", datetime(2027, 1, 5), True, 5])
+def test_nonstop_needs_a_plain_date(value):
+    with pytest.raises(SettingsError) as error:
+        parse(nonstop_until=value)
+    assert "nonstop_until" in error.value.problems[0]
