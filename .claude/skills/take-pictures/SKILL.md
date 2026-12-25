@@ -22,9 +22,10 @@ change without running it.
    PAGE is a file or an address. NAME starts each file name, such as `result`.
    STEPS is a file with JavaScript that uses `page` from Playwright to get the app
    into the right state, such as `await page.fill("#person", "Ada")`. You get
-   `NAME-phone.png`, `NAME-phone-dark.png` and `NAME-computer.png`.
-4. **Look at every picture.** If something looks wrong, such as cut-off text, it is
-   a problem in the change. Treat it like a point from the reviewer: go back to the
+   `NAME-phone.png`, `NAME-phone-dark.png` and `NAME-computer.png`. A very long page
+   is cut off at the bottom. Errors on the page are printed.
+4. **Look at every picture.** If something looks wrong, such as overlapping
+   text, or the change causes an error on the page, it is a problem in the change. Treat it like a point from the reviewer: go back to the
    builder, and check, push and review the fix.
 5. **Put them online.** Record `publish` if you have a run name, then run this in
    the project:

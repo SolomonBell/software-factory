@@ -77,14 +77,16 @@ def _problems(files: list[Path]) -> list[str]:
 
 
 def _newest(root: Path) -> str | None:
-    if not git.run(root, "ls-remote", "origin", REF).strip():
+    found = git.run(root, "ls-remote", "origin", REF).split()
+    if not found:
         return None
-    git.run(root, "fetch", "--quiet", "origin", REF)
-    return git.run(root, "rev-parse", "FETCH_HEAD").strip()
+    # Another run in this folder may be fetching too, so don't share FETCH_HEAD.
+    git.run(root, "fetch", "--quiet", "--no-write-fetch-head", "origin", REF)
+    return found[0]
 
 
 def _other_folders(root: Path, commit: str, number: int) -> list[str]:
-    lines = git.run(root, "ls-tree", commit).splitlines()
+    lines = git.run(root, "ls-tree", "--full-tree", commit).splitlines()
     return [line for line in lines if line.split("\t")[1] != str(number)]
 
 

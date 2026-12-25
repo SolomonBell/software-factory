@@ -1,5 +1,6 @@
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from conftest import commit
@@ -56,6 +57,15 @@ def test_new_pictures_replace_the_old_ones_but_old_links_still_work(online, fold
     assert names == [b"7/a.png", b"8/b.png"]
 
 
+def test_other_tasks_keep_their_pictures_from_any_folder(online, folder):
+    first = publish(online, 1, [picture(folder, "a.png")])
+    commit(online, "src/work.txt", "saved\n")
+    second = publish(online / "src", 2, [picture(folder, "a.png")])
+    newest = re.search("[0-9a-f]{40}", second)[0]
+    again = re.sub("[0-9a-f]{40}", newest, first)
+    assert online_file(online, again) == PNG + b"one"
+
+
 def test_the_work_in_progress_is_left_alone(online, folder):
     commit(online, "work.txt", "saved\n")
     (online / "work.txt").write_text("not saved\n")
@@ -79,6 +89,13 @@ def test_two_tasks_publishing_at_once_both_count(online, folder, monkeypatch):
     text = publish(online, 7, [file])
     assert online_file(online, text) == PNG + b"one"
     assert online_file(online, text.replace("/7/", "/8/")) == PNG + b"one"
+
+
+def test_many_runs_in_one_folder_at_once_all_count(online, folder):
+    file = picture(folder, "a.png")
+    with ThreadPoolExecutor() as pool:
+        texts = list(pool.map(lambda n: publish(online, n, [file]), range(1, 5)))
+    assert [online_file(online, text) for text in texts] == [PNG + b"one"] * 4
 
 
 def test_a_push_that_fails_for_another_reason_is_reported(online, folder):

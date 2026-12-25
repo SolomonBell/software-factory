@@ -15,6 +15,17 @@ const VIEWS = [
 ];
 const MAX_HEIGHT = 2400; // A longer page is cut off here, so the picture stays readable.
 
+// Prints problems as they happen, so they are seen even if a later step fails.
+function report(tab, view) {
+  const print = (problem) => console.error(`error on the page (${view}): ${problem}`);
+  tab.on("pageerror", (error) => print(error.message));
+  tab.on("console", (message) => message.type() === "error" && print(message.text()));
+  tab.on("requestfailed", (request) => print(`could not load ${request.url()}`));
+  tab.on("response", (response) => {
+    if (response.status() >= 400) print(`${response.status()} for ${response.url()}`);
+  });
+}
+
 async function main(page, folder, name = "page", steps) {
   const address = /^https?:/.test(page) ? page : pathToFileURL(resolve(page)).href;
   const AsyncFunction = (async () => {}).constructor;
@@ -25,20 +36,19 @@ async function main(page, folder, name = "page", steps) {
     for (const { name: view, ...options } of VIEWS) {
       const context = await browser.newContext({ ...options, deviceScaleFactor: 2 });
       const tab = await context.newPage();
-      const problems = [];
-      tab.on("pageerror", (error) => problems.push(error.message));
+      report(tab, view);
       await tab.goto(address, { waitUntil: "load" });
       await run(tab);
       const { width, height } = options.viewport;
       const full = await tab.evaluate(() => document.documentElement.scrollHeight);
-      await tab.setViewportSize({
-        width,
-        height: Math.min(Math.max(full, height), MAX_HEIGHT),
+      const path = join(folder, `${name}-${view}.png`);
+      // The window keeps its size, so the layout stays the one people get.
+      await tab.screenshot({
+        path,
+        fullPage: true,
+        clip: { x: 0, y: 0, width, height: Math.min(Math.max(full, height), MAX_HEIGHT) },
       });
-      const file = join(folder, `${name}-${view}.png`);
-      await tab.screenshot({ path: file });
-      console.log(file);
-      for (const problem of problems) console.error(`error on the page: ${problem}`);
+      console.log(path);
       await context.close();
     }
   } finally {
