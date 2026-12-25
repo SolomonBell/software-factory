@@ -10,6 +10,7 @@ from importlib import metadata
 from pathlib import Path
 
 from software_factory import (
+    benchmark,
     changes,
     git,
     history,
@@ -46,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     except git.GitError as error:
         problems = [f"git failed, so nothing was checked or saved: {error}"]
     except (queue.Stop, runlog.LogError, history.NoHistory) as error:
+        problems = [str(error)]
+    except benchmark.BenchmarkError as error:
         problems = [str(error)]
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
@@ -156,6 +159,22 @@ def _parser() -> argparse.ArgumentParser:
     steps = add("history", _history, "show what happened to one task")
     steps.add_argument("task", type=int)
     add_root(steps)
+
+    measure = add("benchmark", _benchmark, "score the factory on its own past tasks")
+    measure.add_argument("--root", type=Path, default=Path("."), help="the factory")
+    parts = measure.add_subparsers(dest="part", required=True)
+    parts.add_parser("list", help="show the tasks")
+    for part, help in (
+        ("prepare", "put a task's starting point in a new folder"),
+        ("score", "try the committed work in a folder against the hidden checks"),
+    ):
+        command = parts.add_parser(part, help=help)
+        command.add_argument("task")
+        command.add_argument("folder", type=Path)
+    held = parts.add_parser("score-held-back", help="score the held-back tasks as one")
+    held.add_argument("folder", type=Path, help="has a folder for each of them")
+    proof = parts.add_parser("verify", help="check that the tasks themselves work")
+    proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
 
 
@@ -304,3 +323,34 @@ def _history(args) -> list[str]:
     timezone = schedule.load(args.root).timezone if has_schedule else UTC
     print(history.text(runlog.read(args.root), args.task, timezone))
     return []
+
+
+def _benchmark(args) -> list[str]:
+    if args.part == "list":
+        for found in benchmark.tasks(args.root).values():
+            print(f"{found.name}{' (held back)' if found.held_back else ''}")
+        return []
+    if args.part == "verify":
+        return _verify(args)
+    if args.part == "prepare":
+        chosen = benchmark.find(args.root, args.task)
+        benchmark.prepare(args.root, chosen, args.folder)
+        print(f"{chosen.name}: ready in {args.folder.resolve()}")
+        return []
+    if args.part == "score":
+        result = benchmark.score(args.root, args.task, args.folder)
+    else:
+        result = benchmark.score_held_back(args.root, args.folder)
+    used = git.run(args.root, "rev-parse", "--short", "HEAD").strip()
+    print(json.dumps({"date": f"{_now():%Y-%m-%d}", "factory": used} | result))
+    return []
+
+
+def _verify(args) -> list[str]:
+    problems = []
+    for name in args.tasks or benchmark.tasks(args.root):
+        found = benchmark.verify(args.root, benchmark.find(args.root, name))
+        problems += found
+        if not found:
+            print(f"{name}: works", flush=True)
+    return problems

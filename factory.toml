@@ -13,8 +13,10 @@ test = "ruff check . && pytest"
 protected_paths = [
     ".claude/**",
     ".github/**",
+    "benchmark/**",
     "factory.toml",
     "schedule.toml",
+    "src/software_factory/benchmark.py",
     "src/software_factory/changes.py",
     "src/software_factory/git.py",
     "src/software_factory/plan.py",

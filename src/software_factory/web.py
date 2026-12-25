@@ -182,6 +182,13 @@ node_modules/
 """
 
 
+VERCELIGNORE = """\
+README.md
+factory.toml
+tests/
+"""
+
+
 def files(name: str) -> dict[str, str]:
     """Each file's path and text. The name must be safe to put in HTML."""
     return {
@@ -192,4 +199,5 @@ def files(name: str) -> dict[str, str]:
         "tests/greet.test.mjs": GREET_TEST,
         "README.md": README.format(name=name, test=TEST),
         ".gitignore": GITIGNORE,
+        ".vercelignore": VERCELIGNORE,
     }
