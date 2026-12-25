@@ -1,220 +1,176 @@
 # Software factory
 
-You write a task as a GitHub issue. Claude agents plan it, build it, test it and
-review it. You approve the merge. It is designed to work through the task list
-overnight, at a set time or on demand, until your spare Claude usage runs out.
+You write a task on GitHub, and a team of Claude agents plans it, builds it, tests it
+and reviews it. You get the finished work with an explanation, and decide if it goes in.
+It works through the list by itself, on a schedule, with Claude usage that would
+otherwise be left over.
+
 The end goal: write an idea in a doc, and get a finished app with little help.
-Apart from a Claude subscription, it only uses things that are free.
+
+**Where it stands:** the factory builds small, clearly described tasks by itself. On
+its first night, December 25, 2026, one run built eight tasks for this repo in about an
+hour. Whole apps, launches and other projects are built but not tried for real yet, as
+the table below shows.
+
+## How a task moves through it
 
 ```mermaid
 flowchart LR
-    queue["Task queue<br/>you write an issue"] --> planner[Planner]
-    guard["Usage guard<br/>start, stop, resume"] --> planner
+    queue["Task list<br/>you write an issue"] --> planner[Planner]
+    guard["Schedule<br/>when it may work"] --> planner
     planner --> builder[Builder]
-    builder --> tests[Automated tests]
+    builder --> tests[Automated checks]
     tests -- fail --> builder
     tests -- pass --> reviewer[Reviewer]
     reviewer -- changes needed --> builder
-    reviewer -- looks good --> merge["Merge<br/>you approve it"]
-    merge --> log[Run log]
+    reviewer -- looks good --> pull["Pull request<br/>the finished work"]
+    pull --> merge["Merge<br/>you decide"]
 ```
 
-[How it works](docs/how-it-works.md) follows one task from issue to merge and
-explains the design.
+A few GitHub words: an **issue** is a note that describes a task. A **branch** is a
+separate copy to work on. A **repo** is a project's folder on GitHub. A **pull request** is finished work that waits for a yes. To
+**merge** is to say yes, which puts the work in `main`, the real copy.
 
-## Status
+## What exists today
 
-| Phase | What it adds | State |
-| --- | --- | --- |
-| **Core factory** | | |
-| 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | Done |
-| 2. One supervised task | Planner, builder and reviewer, run while watched | Done |
-| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | In use, first nights being tested |
-| **Proof that it works** | | |
-| 4. First idea to app | Idea to plan, starter template, hidden tests | In progress |
-| 5. Get it online | Previews, launch step, easy undo | In progress |
-| 6. Measure | Benchmark, dashboard, morning summary | In progress |
-| 7. Improve itself | Self-improvement loop, model routing | In progress |
-| **Bigger and wider** | | |
-| 8. Parallel builders | Two or three agents on tasks that touch different files | Not started |
-| 9. Many projects | One queue that balances work across repos | Not started |
-| 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
-| 11. One-command setup | Anyone can install the factory in their own repo | Not started |
-| 12. Idea to finished app | A full-size app, from a doc to online | Not started |
+- **Working** means it has done real work.
+- **Built, not tried** means it is finished and tested, but hasn't done its real job yet.
+- **Not built** means there is nothing to use yet.
 
-## Running a task
+| Phase | Working | Built, not tried | Not built |
+| --- | --- | --- | --- |
+| **Core factory** | | | |
+| 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
+| 2. One task at a time | Planner, builder and reviewer | | |
+| 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
+| **Proof that it works** | | | |
+| 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
+| 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
+| 6. Measure | Report, dashboard page, morning summary | Benchmark that scores the factory | A first score |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
+| **Bigger and wider** | | | |
+| 8. Parallel builders | | A check for which tasks could be built at once | Building them at once |
+| 9. Many projects | | A list of projects | One task list that uses it |
+| 10. Specialist agents | Commands that find broken links and outdated packages | | The agents for security, docs, tests and packages, and the one that suggests ideas |
+| 11. Setup for others | | A command that installs the factory in another project | A license that lets others use it |
+| 12. Full-size app | | | All of it. It comes last and uses everything above |
 
-1. Open an issue with the **Factory task** form and add the `ready` label.
-2. Open this repo in Claude Code and type `/run-task 12`, with your issue number.
-3. Read the pull request it opens, and merge it if you're happy.
+## The parts and how they fit together
 
-| Agent | Job | Can change files |
+**The task list** is the [issues](https://github.com/SolomonBell/software-factory/issues)
+page of this repo. Only issues that the owner wrote and gave the label `ready` count.
+
+**The agents** are instructions for Claude, one file each. Every agent starts fresh and
+gets only what it needs. So the reviewer can't be talked into anything by the builder.
+
+| Agent | What it does | Changes files |
 | --- | --- | --- |
 | [Planner](.claude/agents/planner.md) | Writes a short plan, or asks you questions | No |
-| [Builder](.claude/agents/builder.md) | Writes the code and its tests on a separate branch | Yes |
-| [Reviewer](.claude/agents/reviewer.md) | Tries the result without hearing the builder's explanation | No |
-| [Idea planner](.claude/agents/idea-planner.md) | Turns an idea into user stories and build steps | No |
-| [Tester](.claude/agents/tester.md) | Uses a finished app and checks the stories, which the builder never sees | No |
+| [Builder](.claude/agents/builder.md) | Writes the code and its tests | Yes |
+| [Reviewer](.claude/agents/reviewer.md) | Tries the result and sends it back if something is wrong | No |
+| [Idea planner](.claude/agents/idea-planner.md) | Turns an idea for an app into build steps | No |
+| [Tester](.claude/agents/tester.md) | Uses a finished app like a visitor would | No |
 
-"No" is an instruction to the agent, not a lock: it can still run commands.
+"No" is an instruction, not a lock. These agents can still run commands.
 
-[`/run-task`](.claude/skills/run-task/SKILL.md) connects them. Some rules are
-checked by code, because an agent could misread an instruction:
+**The skills** are step-by-step recipes that connect the agents. You type them in
+Claude Code:
 
-- `factory task` accepts only issues that the repo's owner wrote and labeled.
-- `factory changes` fails if a branch touches a protected file. It reads the
-  rules from the main branch, so a branch can't loosen its own.
-- `factory secrets` looks for passwords and keys before each push.
+| Skill | What it does |
+| --- | --- |
+| [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
+| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one after another |
+| [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
+| [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
+| [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
+| [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
+| [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on ten of its own old tasks |
+| [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Changes one agent's instructions, and suggests the change only if the score gets better |
 
-If the change can be seen in a browser, the pull request shows pictures of it on a
-phone and a computer, so you can judge it without running anything. They are kept
-on the `claude/factory-pictures` branch.
+**The `factory` program** is ordinary Python code in [`src`](src/software_factory). It
+makes the decisions that shouldn't depend on an agent reading its instructions well:
+which task is next, if it is time to work, if a protected file was touched, if a
+password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 
-After two rounds of review without approval, the task goes back to you with the
-`needs-owner` label.
+**The schedule** is a Claude scheduled task that starts `/run-queue`. The file
+[`schedule.toml`](schedule.toml) says when it may work.
 
-## Building an idea
+**The run log** remembers what every run did. It is a file on its own branch,
+`claude/factory-log`. It also makes sure that only one run works at a time.
 
-An issue with the `idea` label can be a whole small app. The factory writes a plan
-for you to approve, builds it step by step on one branch, checks it against hidden
-tests and opens one pull request. [From an idea to an app](docs/ideas.md) explains
-how to use it.
+**GitHub** keeps everything, and repeats the tests on every pull request.
 
-## Running the queue
+[How it works](docs/how-it-works.md) follows one task through all of these parts and
+explains the design.
 
-`/run-queue` works through every ready issue, oldest first. It is made to run as a
-Claude scheduled task, up to once an hour at night. [Set up the
-schedule](docs/schedule.md) explains how to switch it on.
+## What keeps it safe
 
-- **Start now:** type `/run-queue now` in Claude Code.
-- **Pause:** open an issue with the **Pause the factory** form. You can give a
-  date, such as the end of exams, or close the issue when you want it to go on.
-- **See when it works next:** `factory schedule` lists the next seven nights with
-  their hours and task limits, and says if it is within working hours right now.
-- **See what it did:** `factory report` lists each task with its result, working
-  time, runs and reviews. Below that it shows how many tasks have a pull request,
-  went back to the owner or are unfinished, and the average working time of those
-  with a pull request.
-- **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
-  ready for your yes, waiting for an answer or unfinished. A pull request that
-  undoes a broken change comes first. It also lists factory
-  pull requests that have been open for longer. It only prints, and sends nothing.
+- **Nothing goes into `main` without the owner's OK.** Agents may never merge during a
+  run. For now, the owner lets Claude merge finished work from the project's outline
+  once the tests and the reviewer pass it. Changes to the factory's own rules still
+  wait for a separate yes.
+- **Agents can't quietly change their own rules.** `factory changes` fails if a branch
+  touches a protected file, such as the agents' instructions or the schedule.
+- **Until the lock on `main` is on, GitHub shows failed checks but doesn't block the
+  merge.** So merge only when the checks are green.
+- **It never spends money.** Apart from a Claude subscription, it only uses things that
+  are free.
+- **Nothing goes online without a yes** to each app's first launch. After that, every
+  merge also updates the website.
+- **It stops when `main` is broken.** If the tests fail there, the queue opens a pull
+  request that takes the bad change out, and starts nothing new until you merge or close
+  it. If it can't find the change, it opens a pause issue that says what is wrong. This
+  hasn't happened yet.
+- **It stops instead of guessing.** After two rounds of review without approval, or when
+  something is unclear, the task goes back to you with the label `needs-owner`.
 
-  ```sh
-  open="state=open&per_page=100&sort=created&direction=asc"
-  { gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
-    gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
-  ```
-- **See what happened to one task:** `factory history 12` lists each step of issue
-  12 with the date, time and run. A blank line means that a different run picked
-  it up. Times are in the time zone from `schedule.toml`, or in UTC without that
-  file.
+Some of these are checked by code, and some are only instructions to an agent.
+[How it works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
 
-Claude can't tell a run how much usage is left, so a run simply works until it is
-cut off. Finished steps are already on GitHub, and a later run continues from
-there. Three things keep that safe:
+## Using it
 
-- **One run at a time.** A run claims a task by adding a line to a log on the
-  `claude/factory-log` branch. If two runs try at once, GitHub refuses one of
-  them.
-- **Cut-off runs are replaced.** After two hours of silence a run counts as over.
-  If it wakes up later, it finds out before it changes anything on GitHub.
-- **No endless retries.** A task that was cut off five times is skipped.
+**Give it a task.** Open an issue with the **Factory task** form and add the label
+`ready`. The next scheduled run builds it. To start at once, open this repo in Claude
+Code and type `/run-task 12` with your issue number, or `/run-queue now` for all.
 
-If a merged change breaks something, tell Claude Code what is wrong with
-`/undo-change`. It finds the change, and opens a pull request that takes it out and
-adds a test for the problem. The queue does this by itself when the tests fail on
-main, and starts nothing new until you have merged or closed that pull request. If
-it can't find a change to undo, it opens a pause issue that says what is wrong.
+**Look at the result.** Read the pull request, and merge it if you're happy. If you
+don't want it, close both the pull request and its issue, or a later run may build it
+again.
 
-If you don't want a task any more, close its issue as well as its pull request.
-Otherwise a later run may build it again.
+**Pause it.** Open an issue with the **Pause the factory** form. You can give a date,
+such as the end of exams, or close the issue to go on.
 
-## Starting a new project
-
-There are two kinds of project. Both come with a passing test, a README, a
-`.gitignore` and a `factory.toml`, in a new folder called `my-app` where you are.
-
-For a tool, a script or anything else in Python, create a small Python project.
-It already installs, and has a package called `my_app`:
+**See what it did.** These work in a terminal, once the program is
+[installed](#working-on-the-factory-itself):
 
 ```sh
-factory new my-app
+factory report                      # every task, its result and time
+factory dashboard --out page.html   # the same as a web page
+factory history 12                  # every step of one task
+factory schedule                    # when it may work next
 ```
 
-For something people open in a browser or on a phone, create a small web page. It
-is plain HTML, CSS and JavaScript, with nothing to install or build. Its test needs
-[Node](https://nodejs.org) 22 or newer:
+A run can't see how much Claude usage is left, so it works until it is cut off. Finished
+steps are already on GitHub, and a later run is meant to continue from there.
 
-```sh
-factory new my-app --kind web
-```
+## Guides
 
-If the folder exists and isn't empty, nothing is changed. The command doesn't run
-git or create anything on GitHub.
+| Guide | For |
+| --- | --- |
+| [How it works](docs/how-it-works.md) | One task from start to finish, and why it is built this way |
+| [Commands](docs/commands.md) | The `factory` commands, with examples |
+| [Set up the schedule](docs/schedule.md) | Choosing the hours and starting it |
+| [From an idea to an app](docs/ideas.md) | Having it build a small app |
+| [Putting an app online](docs/launch.md) | The launch steps |
+| [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
+| [Merge rules](docs/merge-rules.md) | GitHub's settings for `main` |
+| [The list of projects](docs/projects.md) | The first step to several projects |
+| [Install in another repo](docs/install.md) | Using it on another project |
 
-## Connecting a project
+## Working on the factory itself
 
-Each project the factory works on has a `factory.toml` in its root. It tells the
-agents how to test the project and what to leave alone. Write a starter file with
-the command that runs the project's tests:
-
-```sh
-factory init path/to/project --test "npm test"
-```
-
-Leave out the path to use the current folder. The project gets the folder's name
-unless you add `--name "my-app"`. If there is already a `factory.toml`, it is left
-unchanged.
-
-Then edit the file to fit the project. For example:
-
-```toml
-[project]
-name = "my-app"
-priority = 1                  # lower numbers go first
-
-[commands]
-setup = "npm ci"              # optional
-test = "npm test"
-
-[rules]
-protected_paths = ["factory.toml", ".github/**", "secrets/**"]
-style = "Follow the existing code. Keep functions short."
-```
-
-Check the file, and see whether a path is protected:
-
-```sh
-factory check path/to/project
-factory protects src/app.js path/to/project
-```
-
-`factory check` also shows the settings it found, so you can see whether it
-understood your file.
-
-## Keeping secrets out
-
-Run this before every push. It checks each new commit for passwords and keys,
-including ones that a later commit deleted.
-
-```sh
-factory secrets
-```
-
-It recognizes common formats, not every possible secret. If it finds one, remove
-it from the commit, not just from the file. If the commit was already pushed,
-replace the key too.
-
-## Measuring the factory
-
-The benchmark lets the agents redo ten tasks that the factory finished before, and
-scores the results with hidden checks. It shows if a change to the factory's
-instructions helps. No full run has been done yet. [How it works](docs/benchmark.md).
-
-## Development
-
-Needs Python 3.11 or newer.
+Needs Python 3.11 or newer. The tests of the web page also need Node 22 or newer, and
+are skipped without it.
 
 ```sh
 pip install -e ".[dev]"
@@ -222,11 +178,11 @@ ruff check .
 pytest
 ```
 
-The tests of the web page need Node 22 or newer, and are skipped without it.
-
 When you report a problem, include the output of `factory --version`.
 
-## How it is made
+Claude agents write most of the code here. A person chooses the work and sets the rules.
 
-Claude agents write much of the code here. A person chooses the work, sets the
-rules and approves every merge.
+## License
+
+You may read this code, but not copy, change or use it without written permission from
+Solomon Bell. The [license](LICENSE) has the exact terms.

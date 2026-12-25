@@ -10,14 +10,7 @@ def create(
     root: Path, test: str, name: str | None = None, setup: str | None = None
 ) -> settings.Settings:
     """Write the file, but only if it would load and none exists yet."""
-    text = _render(root.resolve().name if name is None else name, test, setup)
-    created = settings.loads(text)
-    try:
-        content = text.encode("utf-8")
-    except UnicodeEncodeError:
-        problem = "the name or test command has characters that UTF-8 can't store"
-        raise settings.SettingsError([problem]) from None
-
+    content = render(root, test, name, setup)
     path = root / settings.FILENAME
     try:
         # Mode x never overwrites, even if the file appeared a moment ago.
@@ -31,7 +24,20 @@ def create(
     except OSError as error:
         problem = f"can't write {path}: {error.strerror}"
         raise settings.SettingsError([problem]) from None
-    return created
+    return settings.loads(content.decode("utf-8"))
+
+
+def render(
+    root: Path, test: str, name: str | None = None, setup: str | None = None
+) -> bytes:
+    """What the file for this project contains, but only if it would load."""
+    text = _render(root.resolve().name if name is None else name, test, setup)
+    settings.loads(text)
+    try:
+        return text.encode("utf-8")
+    except UnicodeEncodeError:
+        problem = "the name or test command has characters that UTF-8 can't store"
+        raise settings.SettingsError([problem]) from None
 
 
 def _render(name: str, test: str, setup: str | None) -> str:

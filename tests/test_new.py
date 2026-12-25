@@ -65,7 +65,8 @@ def test_works_when_installed_and_the_project_works_too(tmp_path):
     for name in ("pyproject.toml", "README.md"):
         shutil.copy(REPO / name, source)
     skip = shutil.ignore_patterns("*.egg-info", "__pycache__")
-    shutil.copytree(REPO / "src", source / "src", ignore=skip)
+    for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
+        shutil.copytree(REPO / name, source / name, ignore=skip)
 
     factory = make_venv(tmp_path / "factory-venv")
     run("pip install .", source, factory)
@@ -262,13 +263,13 @@ def test_git_ignores_none_of_the_created_files(here, name):
 
 
 def test_readme_shows_the_command():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Starting a new project\n")[1].split("\n## ")[0]
     assert "\nfactory new my-app\n" in section
 
 
 def test_readme_explains_both_kinds():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
     section = text.split("## Starting a new project\n")[1].split("\n## ")[0]
     assert "create a small Python project" in section
     assert "\nfactory new my-app\n" in section
