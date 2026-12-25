@@ -25,9 +25,9 @@ flowchart LR
 | **Core factory** | | |
 | 1. Foundation | Task form, project settings, automated tests, merge rules, secrets check | Done |
 | 2. One supervised task | Planner, builder and reviewer, run while watched | Done |
-| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | In progress |
+| 3. Run until it's used up | Schedule, start on demand, stop and resume at the usage limit, run log | In use, first nights being tested |
 | **Proof that it works** | | |
-| 4. First idea to app | Idea to plan, starter template, hidden tests | Not started |
+| 4. First idea to app | Idea to plan, starter template, hidden tests | In progress |
 | 5. Get it online | Previews, launch step, easy undo | Not started |
 | 6. Measure | Benchmark, dashboard, morning summary | Not started |
 | 7. Improve itself | Self-improvement loop, model routing | Not started |
@@ -37,8 +37,6 @@ flowchart LR
 | 10. Specialist and idea agents | Security, docs, test coverage and dependency agents, plus suggested issues | Not started |
 | 11. One-command setup | Anyone can install the factory in their own repo | Not started |
 | 12. Idea to finished app | A full-size app, from a doc to online | Not started |
-
-The code for phase 3 is here, but no schedule is switched on yet.
 
 ## Running a task
 
@@ -51,6 +49,8 @@ The code for phase 3 is here, but no schedule is switched on yet.
 | [Planner](.claude/agents/planner.md) | Writes a short plan, or asks you questions | No |
 | [Builder](.claude/agents/builder.md) | Writes the code and its tests on a separate branch | Yes |
 | [Reviewer](.claude/agents/reviewer.md) | Tries the result without hearing the builder's explanation | No |
+| [Idea planner](.claude/agents/idea-planner.md) | Turns an idea into user stories and build steps | No |
+| [Tester](.claude/agents/tester.md) | Uses a finished app and checks the stories, which the builder never sees | No |
 
 "No" is an instruction to the agent, not a lock: it can still run commands.
 
@@ -65,6 +65,13 @@ checked by code, because an agent could misread an instruction:
 After two rounds of review without approval, the task goes back to you with the
 `needs-owner` label.
 
+## Building an idea
+
+An issue with the `idea` label can be a whole small app. The factory writes a plan
+for you to approve, builds it step by step on one branch, checks it against hidden
+tests and opens one pull request. [From an idea to an app](docs/ideas.md) explains
+how to use it.
+
 ## Running the queue
 
 `/run-queue` works through every ready issue, oldest first. It is made to run as a
@@ -74,6 +81,8 @@ schedule](docs/schedule.md) explains how to switch it on.
 - **Start now:** type `/run-queue now` in Claude Code.
 - **Pause:** open an issue with the **Pause the factory** form. You can give a
   date, such as the end of exams, or close the issue when you want it to go on.
+- **See when it works next:** `factory schedule` lists the next seven nights with
+  their hours and task limits, and says if it is within working hours right now.
 - **See what it did:** `factory report` lists each task with its result, working
   time, runs and reviews. Below that it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those

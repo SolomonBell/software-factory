@@ -20,6 +20,28 @@ These are example values. `end` is when the last task may start, so a task can
 finish a little later. `unlimited_nights = 0` always keeps the limit, and
 `tasks_per_night = 0` runs only on the unlimited nights.
 
+After changing the hours, check the next seven nights:
+
+```sh
+factory schedule
+```
+
+On the afternoon of Monday 2027-01-04, the example settings give:
+
+```text
+Monday 2027-01-04, 23:00 to 07:00 America/New_York, 2 tasks
+Tuesday 2027-01-05, 23:00 to 07:00 America/New_York, 2 tasks
+Wednesday 2027-01-06, 23:00 to 07:00 America/New_York, 2 tasks
+Thursday 2027-01-07, 23:00 to 07:00 America/New_York, 2 tasks
+Friday 2027-01-08, 23:00 to 07:00 America/New_York, no limit
+Saturday 2027-01-09, 23:00 to 07:00 America/New_York, no limit
+Sunday 2027-01-10, 23:00 to 07:00 America/New_York, 2 tasks
+```
+
+Each night is named by the day it starts, and its limit is the one at that
+moment. During working hours, a line above the list says so. The list shows only
+the schedule, not a pause or whether the scheduled task below is switched on.
+
 ## 2. Create the scheduled task
 
 1. Add the labels `ready`, `needs-owner` and `pause` to the repo.

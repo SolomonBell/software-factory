@@ -5,7 +5,7 @@ import json
 import sys
 import textwrap
 import tomllib
-from datetime import UTC
+from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from software_factory import (
     history,
     init,
     new,
+    plan,
     queue,
     report,
     runlog,
@@ -23,6 +24,7 @@ from software_factory import (
     secrets,
     settings,
     task,
+    upcoming,
 )
 
 
@@ -31,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         problems = args.run(args)
     except settings.SettingsError as error:
+        problems = error.problems
+    except plan.PlanError as error:
         problems = error.problems
     except task.NotReady as error:
         problems = error.reasons
@@ -97,6 +101,11 @@ def _parser() -> argparse.ArgumentParser:
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
 
+    idea = add("plan", _plan, "check an idea's plan on stdin, or show one part of it")
+    part = idea.add_mutually_exclusive_group()
+    part.add_argument("--step", type=int, help="show one step, for the builder")
+    part.add_argument("--stories", action="store_true", help="show the hidden tests")
+
     pick = add(
         "next",
         _next,
@@ -107,6 +116,10 @@ def _parser() -> argparse.ArgumentParser:
         "--run", dest="name", help="this run's name, if it already has one"
     )
     pick.add_argument("--now", action="store_true", help="ignore the schedule")
+
+    add_root(
+        add("schedule", _schedule, "show the next seven nights the factory may work")
+    )
 
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
@@ -207,6 +220,18 @@ def _task(args) -> list[str]:
     return []
 
 
+def _plan(args) -> list[str]:
+    found = plan.parse(sys.stdin.read())
+    if args.stories:
+        print(plan.for_tester(found))
+    elif args.step is not None:
+        print(plan.for_builder(found, args.step))
+    else:
+        count = f"{len(found.steps)} steps, {found.story_count} stories"
+        print(f"{found.title}: the plan is valid ({count})")
+    return []
+
+
 def _next(args) -> list[str]:
     try:
         run, picked = runs.claim(args.root, json.load(sys.stdin), args.name, args.now)
@@ -215,6 +240,11 @@ def _next(args) -> list[str]:
         return []
     print(f"Run: {run}\nTask: {picked.task}")
     print(f"Last step an earlier run began: {picked.last_step or 'none'}")
+    return []
+
+
+def _schedule(args) -> list[str]:
+    print(upcoming.text(schedule.load(args.root), datetime.now(UTC)))
     return []
 
 

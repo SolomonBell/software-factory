@@ -1,0 +1,26 @@
+name: New idea
+description: A small app or a big feature, from an idea to a finished pull request
+labels: [idea]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should it do, who is it for, and why do you want it? A page or less is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done means
+      description: What must the first version be able to do? Leave out what can wait.
+    validations:
+      required: true
+  - type: textarea
+    id: avoid
+    attributes:
+      label: Do not touch
+      description: Anything it must not do or use.
+  - type: markdown
+    attributes:
+      value: The owner adds the `ready` label when the factory may start. It asks you to approve a plan first.

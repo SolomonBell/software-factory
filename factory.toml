@@ -17,6 +17,7 @@ protected_paths = [
     "schedule.toml",
     "src/software_factory/changes.py",
     "src/software_factory/git.py",
+    "src/software_factory/plan.py",
     "src/software_factory/queue.py",
     "src/software_factory/runlog.py",
     "src/software_factory/runs.py",
