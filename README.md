@@ -206,6 +206,12 @@ It recognizes common formats, not every possible secret. If it finds one, remove
 it from the commit, not just from the file. If the commit was already pushed,
 replace the key too.
 
+## Measuring the factory
+
+The benchmark lets the agents redo ten tasks that the factory finished before, and
+scores the results with hidden checks. It shows if a change to the factory's
+instructions helps. No full run has been done yet. [How it works](docs/benchmark.md).
+
 ## Development
 
 Needs Python 3.11 or newer.
