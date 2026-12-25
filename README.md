@@ -236,3 +236,8 @@ When you report a problem, include the output of `factory --version`.
 
 Claude agents write much of the code here. A person chooses the work, sets the
 rules and approves every merge.
+
+## License
+
+You may read this code, but not copy, change or use it without written permission from
+Solomon Bell. The [license](LICENSE) has the exact terms.
