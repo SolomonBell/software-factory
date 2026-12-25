@@ -24,13 +24,13 @@ class PictureError(Exception):
         super().__init__("; ".join(problems))
 
 
-def publish(root: Path, number: int, files: list[Path]) -> str:
+def publish(root: Path, repo: str, number: int, files: list[Path]) -> str:
     """Push the pictures for a task and return the Markdown that shows them.
 
     They replace the task's earlier pictures. A pull request that shows those
     still works, because every link names one exact version.
     """
-    if problems := _problems(files):
+    if problems := _problems(repo, files):
         raise PictureError(problems)
     blobs = {
         file.name: git.run(
@@ -52,12 +52,15 @@ def publish(root: Path, number: int, files: list[Path]) -> str:
             if _newest(root) == parent:
                 raise  # Not another run's push, so trying again won't help.
             continue
-        return "\n\n".join(_markdown(commit, number, file) for file in files)
+        folder_url = f"https://github.com/{repo}/raw/{commit}/{number}"
+        return "\n\n".join(_markdown(folder_url, file) for file in files)
     raise PictureError([f"{BRANCH} kept changing, so no picture was added"])
 
 
-def _problems(files: list[Path]) -> list[str]:
+def _problems(repo: str, files: list[Path]) -> list[str]:
     problems = []
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        problems.append(f"{repo}: write the repo as OWNER/REPO")
     for file in files:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.png", file.name):
             problems.append(
@@ -94,7 +97,7 @@ def _tree(root: Path, lines: list[str]) -> str:
     return git.run(root, "mktree", input="".join(f"{x}\n" for x in lines)).strip()
 
 
-def _markdown(commit: str, number: int, file: Path) -> str:
+def _markdown(folder_url: str, file: Path) -> str:
     title = file.stem.replace("-", " ").capitalize()
-    # Relative to the pull request. This form also works in a private repo.
-    return f"**{title}**\n\n![{title}](../blob/{commit}/{number}/{file.name}?raw=true)"
+    # The full address, because GitHub shows a short one as a link, not a picture.
+    return f"**{title}**\n\n![{title}]({folder_url}/{file.name})"

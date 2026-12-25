@@ -31,7 +31,7 @@ change without running it.
    the project:
 
    ```sh
-   factory pictures N FOLDER/*.png
+   factory pictures OWNER/REPO N FOLDER/*.png
    ```
 
    It prints the text for "How it looks" in the pull request.

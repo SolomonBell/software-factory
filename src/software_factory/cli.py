@@ -148,6 +148,7 @@ def _parser() -> argparse.ArgumentParser:
         )
     )
     show = add("pictures", _pictures, "put pictures online for a pull request")
+    show.add_argument("repo", metavar="OWNER/REPO")
     show.add_argument("task", type=int)
     show.add_argument("files", nargs="+", type=Path, metavar="file")
     show.add_argument("--root", type=Path, default=Path("."), help="the project")
@@ -289,7 +290,7 @@ def _summary(args) -> list[str]:
 
 
 def _pictures(args) -> list[str]:
-    print(pictures.publish(args.root, args.task, args.files))
+    print(pictures.publish(args.root, args.repo, args.task, args.files))
     return []
 
 
