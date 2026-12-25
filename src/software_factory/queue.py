@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from software_factory import runlog, task
 from software_factory.runlog import Entry
@@ -16,6 +16,11 @@ SILENCE = timedelta(hours=2)
 
 # A task that keeps getting cut off could otherwise use up every night.
 MAX_ATTEMPTS = 5
+
+
+# The last place on Earth where a date begins. Without a schedule to name a time
+# zone, a pause lasts until its end date has begun there too.
+LAST_ZONE = timezone(timedelta(hours=-12))
 
 
 class Stop(Exception):
@@ -86,7 +91,7 @@ def check_owner(entries: list[Entry], run: str, number: int) -> None:
 
 
 def _check_pause(issues: list[dict], now: datetime, schedule: Schedule | None) -> None:
-    today = now.astimezone(schedule.timezone if schedule else None).date()
+    today = now.astimezone(schedule.timezone if schedule else LAST_ZONE).date()
     for issue in issues:
         labels = {label["name"] for label in issue["labels"]}
         if PAUSE not in labels or issue["author_association"] != "OWNER":

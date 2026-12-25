@@ -1,4 +1,4 @@
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from test_schedule import at, parse
@@ -136,6 +136,14 @@ def test_the_owner_can_ignore_the_schedule_but_not_a_pause():
     late = noon | {"now": at("2027-01-04 23:30").astimezone(UTC)}
     with pytest.raises(Stop, match="paused"):
         choose([issue(), pause("### Start again on\n\n2027-01-05")], **late)
+
+
+def test_without_a_schedule_a_pause_lasts_until_the_date_has_begun_everywhere():
+    paused = [issue(), pause("### Start again on\n\n2027-01-05")]
+    began = datetime(2027, 1, 5, 12, tzinfo=UTC)
+    assert choose(paused, now=began).task == 7
+    with pytest.raises(Stop, match="paused"):
+        choose(paused, now=began - timedelta(minutes=1))
 
 
 def test_no_schedule_means_no_start():

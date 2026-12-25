@@ -88,8 +88,8 @@ there. Three things keep that safe:
   If it wakes up later, it finds out before it changes anything on GitHub.
 - **No endless retries.** A task that was cut off five times is skipped.
 
-If you close a pull request without merging it, the queue leaves that task alone.
-Use `/run-task` to try it again.
+If you don't want a task any more, close its issue as well as its pull request.
+Otherwise a later run may build it again.
 
 ## Connecting a project
 
