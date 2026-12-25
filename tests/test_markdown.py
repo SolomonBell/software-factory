@@ -354,4 +354,5 @@ def test_this_repo_passes(capsys):
 
 
 def test_the_readme_shows_the_command():
-    assert "```sh\nfactory docs\n```" in (ROOT / "README.md").read_text("utf-8")
+    text = (ROOT / "docs" / "commands.md").read_text("utf-8")
+    assert "```sh\nfactory docs\n```" in text

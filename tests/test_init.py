@@ -148,7 +148,7 @@ def test_a_file_instead_of_a_folder_is_an_error(tmp_path, capsys):
 
 
 def test_readme_shows_the_command():
-    readme = Path(__file__).parent.parent / "README.md"
+    readme = Path(__file__).parent.parent / "docs" / "commands.md"
     text = readme.read_text(encoding="utf-8")
     section = text.split("## Connecting a project\n")[1].split("\n## ")[0]
     assert 'factory init path/to/project --test "npm test"' in section
