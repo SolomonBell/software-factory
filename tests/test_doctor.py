@@ -147,6 +147,14 @@ def test_no_name_or_email(project, capsys, monkeypatch, unset):
         "2>log no-such-program",
         "if true; then no-such-program; fi",
         "no-such-program && . ./activate",
+        "true '' && no-such-program",
+        "echo ';' x; no-such-program",
+        "echo '<<' x && no-such-program",
+        "echo \\> && no-such-program",
+        "echo a#b && no-such-program",
+        "true # a comment \\\nno-such-program",
+        "no-such-program <<END\nx\nEND",
+        "no-such-program && check() { true; }",
     ],
 )
 def test_missing_program(project, capsys, command):
@@ -164,6 +172,13 @@ def test_missing_program(project, capsys, command):
         "true # && no-such-program",
         "cd . && true",
         "true 'no-such-program && x'",
+        'true -m "" no-such-program',
+        "test '' = ''",
+        "true ';' no-such-program",
+        "true -d '|' -f 1",
+        "true \\; no-such-program",
+        "true '>' x '&&' no-such-program",
+        'true "it\'s; no-such-program"',
     ],
 )
 def test_programs_that_are_there(project, command):
@@ -184,6 +199,17 @@ def test_programs_that_are_there(project, command):
         "~/bin/x && no-such-program",
         "cat <<END\nno-such-program\nEND",
         "cd sub && ./run",
+        "check() { true; }; check",
+        "check () { true; }; check",
+        "function check { true; }; check",
+        "alias foo=true; foo",
+        "names=(foo bar); true",
+        "[[ a < b && c ]]",
+        "(( 1 + 2 )) && true",
+        'true "$(echo "a; no-such-program")"',
+        "true $(no-such-program)",
+        "true $'it\\'s; no-such-program'",
+        "diff <(no-such-program) x",
     ],
 )
 def test_what_cannot_be_checked(project, command):

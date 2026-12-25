@@ -4,7 +4,6 @@ It only reads: nothing is changed, the test command is not run, and nothing
 contacts GitHub.
 """
 
-import io
 import re
 import shlex
 import shutil
@@ -137,20 +136,41 @@ def _test_command(root: Path) -> tuple[bool, str]:
 
 
 # Words that can change what a later name means, or that start text which is not
-# a list of commands.
-_UNKNOWABLE = {".", "source", "export", "eval", "case"}
+# a plain command.
+_UNKNOWABLE = {
+    *(".", "source", "export", "eval", "alias"),
+    *("function", "case", "[[", "time"),
+}
 # Words of the shell that a command can follow.
 _BEFORE_COMMAND = {"!", "{", "if", "then", "else", "elif", "do", "while", "until"}
-_SEPARATORS = set(";&|()\n")
-_PUNCTUATION = ";&|()<>\n"
+
+# The ordinary parts of a shell command. Substitutions such as $(x) and ${x},
+# here documents and (( )) match nothing, which ends the reading.
+_TOKEN = re.compile(
+    r"""
+    (?P<skip> (?: [ \t] | \\\n )+ | \#[^\n]* )
+  | (?P<redirect> \d* (?: &>>? | <> | <&? | >> | >[|&]? ) (?![<(]) )
+  | (?P<separator> [;&|)\n] | \((?!\() )
+  | (?P<word>
+      (?: '[^']*'
+        | "(?: \\. | [^"\\$`] | \$(?![({]) )*"
+        | \\.
+        | \$(?![({'])
+        | [^ \t\n;&|()<>'"\\$`]
+      )+
+      (?= [ \t\n;&|()<>] | \Z )
+    )
+    """,
+    re.VERBOSE | re.DOTALL,
+)
 
 
 def _missing_programs(root: Path, command: str) -> tuple[list[str], bool]:
     """The programs that can't be found, and whether all of them were checked."""
     missing = []
-    checked_all = True
+    commands, checked_all = _commands(command)
     moved = False
-    for words in _commands(command):
+    for words in commands:
         name = _program(words)
         if name is None:
             continue
@@ -165,45 +185,40 @@ def _missing_programs(root: Path, command: str) -> tuple[list[str], bool]:
 
 
 def _is_unknowable(name: str) -> bool:
-    return (
-        name in _UNKNOWABLE
-        or name.startswith(("PATH=", "~", "<<", "(("))
-        or "$" in name
-        or "`" in name
-    )
+    return name in _UNKNOWABLE or name.startswith(("PATH=", "~")) or "$" in name
 
 
-class _KeepLineEnds(io.StringIO):
-    """shlex drops a comment with readline, which must leave the line's end."""
+def _commands(text: str) -> tuple[list[list[str]], bool]:
+    """The words of each command, and whether the text was read to its end.
 
-    def readline(self) -> str:
-        start = self.tell()
-        line = super().readline().removesuffix("\n")
-        self.seek(start + len(line))
-        return line
-
-
-def _commands(command: str) -> list[list[str]]:
-    """Split a shell command into the words of each command in it."""
-    text = _KeepLineEnds(command.replace("\\\n", ""))
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=_PUNCTUATION)
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
+    Reading stops at unusual syntax, because a guess could call a program
+    missing when it isn't.
+    """
     commands = [[]]
     redirected = False
-    for token in lexer:
-        if token.startswith(("<<", "((")):
-            commands[-1].insert(0, token)  # What follows is not commands.
-            break
-        if set(token) <= _SEPARATORS:
+    position = 0
+    while position < len(text):
+        token = _TOKEN.match(text, position)
+        if token is None:
+            _refuse_unclosed_quote(text[position:])
+            return commands, False
+        position = token.end()
+        if token["separator"]:
+            if token[0] == "(" and not _BEFORE_COMMAND.issuperset(commands[-1]):
+                # The words name a function or a list, not a program.
+                return commands[:-1], False
             commands.append([])
-        elif set(token) <= set(_PUNCTUATION):
-            redirected = True
-            continue
-        elif not redirected:  # The word after < or > is a file.
-            commands[-1].append(token)
-        redirected = False
-    return commands
+        elif token["word"] and not redirected:
+            commands[-1] += shlex.split(token[0].replace("\\\n", ""))
+        if not token["skip"]:  # The word after a redirect is a file.
+            redirected = bool(token["redirect"])
+    return commands, True
+
+
+def _refuse_unclosed_quote(rest: str) -> None:
+    """Raise ValueError if that, and not unusual syntax, is what stopped us."""
+    if rest[0] not in "<>(" and not re.search(r"[$`]|\\\Z", rest):
+        raise ValueError("a quote is not closed")
 
 
 def _program(words: list[str]) -> str | None:
@@ -211,8 +226,7 @@ def _program(words: list[str]) -> str | None:
     for word in words:
         if word.startswith("PATH="):
             return word
-        # A number here belongs to a redirect, as in 2>log.
-        if word in _BEFORE_COMMAND or word.isdigit():
+        if word in _BEFORE_COMMAND:
             continue
         if not re.match(r"[A-Za-z_]\w*\+?=", word):
             return word
