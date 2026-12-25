@@ -15,8 +15,14 @@ def test_prints_the_version(factory, project):
 
 def test_the_number_is_in_one_place(project):
     number = re.compile(rf"\b{re.escape(version(project))}\b")
-    found = [p for p in project.glob("src/**/*.py") if number.search(p.read_text())]
-    assert found == []
+    files = [*project.rglob("*.py"), *project.rglob("*.toml"), *project.rglob("*.cfg")]
+    found = [
+        path.name
+        for path in files
+        if "tests" not in path.relative_to(project).parts
+        and number.search(path.read_text())
+    ]
+    assert found == ["pyproject.toml"]
 
 
 def test_other_commands_work_as_before(factory, tmp_path):

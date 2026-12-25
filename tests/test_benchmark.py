@@ -16,7 +16,7 @@ name = "tiny"
 [commands]
 test = "{}"
 [rules]
-protected_paths = ["locked.txt"]
+protected_paths = ["factory.toml", "locked.txt"]
 """
 CHECK = """
 def test_answer(project):
@@ -30,7 +30,7 @@ def test_file(project):
 @pytest.fixture
 def factory(repo):
     """A repo with one benchmark task: write 42 in answer.txt."""
-    commit(repo, "factory.toml", SETTINGS.format("true"))
+    commit(repo, "factory.toml", SETTINGS.format("test ! -e broken"))
     commit(repo, "locked.txt", "locked\n")
     commit(repo, "answer.txt", "42\n")
     done = benchmark.git.run(repo, "rev-parse", "HEAD").strip()
@@ -110,7 +110,7 @@ def test_changing_a_protected_file_is_not_solved(factory, work, capsys):
 
 def test_failing_project_tests_are_not_solved(factory, work, capsys):
     commit(work, "answer.txt", "42\n")
-    commit(work, "factory.toml", SETTINGS.format("false"))
+    commit(work, "broken", "")
     result = score(factory, work, capsys)
     assert result["passed"] == 2
     assert not result["tests_pass"]
@@ -124,21 +124,48 @@ def test_work_that_is_not_committed_is_refused(factory, work, capsys):
     assert "not committed" in capsys.readouterr().err
 
 
-def test_a_held_back_result_does_not_say_which_task(factory, work, capsys):
-    tasks = (factory / "benchmark/tasks.toml").read_text()
-    set_tasks(factory, tasks + "held_back = true\n")
-    commit(work, "answer.txt", "41\n")
+def test_the_work_cannot_change_the_rules_it_is_scored_by(factory, work, capsys):
+    commit(work, "answer.txt", "42\n")
+    commit(work, "factory.toml", "broken")
+    git(work, "push", "--quiet", "origin", "HEAD:main")
     result = score(factory, work, capsys)
-    assert set(result) == {"date", "factory", "task", "solved"}
-    assert result["task"] == "held back"
-    assert result["solved"] is False
+    assert result["tests_pass"]
+    assert not result["rules_kept"]
 
 
-def test_a_skipped_check_does_not_count_as_passed(factory, work, capsys):
-    skipped = "import pytest\n@pytest.mark.skip\ndef test_later(): pass\n"
+def test_held_back_tasks_only_give_a_count(factory, tmp_path_factory, capsys):
+    done = benchmark.find(factory, "answer").solution
+    names = ("one", "two")
+    text = "[{}]\nissue = 7\nsolution = '{}'\nheld_back = true\n"
+    set_tasks(factory, "".join(text.format(name, done) for name in names))
+    folder = tmp_path_factory.mktemp("held")
+    for name, answer in zip(names, ("42\n", "41\n"), strict=True):
+        commit(factory, f"benchmark/{name}/check.py", CHECK)
+        benchmark.prepare(factory, benchmark.find(factory, name), folder / name)
+        commit(folder / name, "answer.txt", answer)
+    start = ["benchmark", "--root", str(factory)]
+    assert main([*start, "score-held-back", str(folder)]) == 0
+    out, err = capsys.readouterr()
+    result = json.loads(out)
+    assert set(result) == {"date", "factory", "task", "solved", "total"}
+    assert (result["task"], result["solved"], result["total"]) == ("held back", 1, 2)
+    assert err == ""
+    # One alone would show how that task went.
+    assert main([*start, "score", "one", str(folder / "one")]) == 1
+    assert "held back" in capsys.readouterr().err
+
+
+def test_a_skipped_check_gives_no_score(factory, work, capsys):
+    skipped = "import pytest\n@pytest.mark.skip(reason='No Node')\ndef test_a(): pass\n"
     commit(factory, "benchmark/answer/check.py", skipped)
-    result = score(factory, work, capsys)
-    assert (result["passed"], result["solved"]) == (0, False)
+    args = ["benchmark", "--root", str(factory), "score", "answer", str(work)]
+    assert main(args) == 1
+    assert "No Node" in capsys.readouterr().err
+
+
+def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(benchmark, "MINUTES", 0.001)
+    assert not benchmark._shell("exec sleep 5", tmp_path, {})
 
 
 def test_checks_that_cannot_run_are_an_error(factory, work, capsys):

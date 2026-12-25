@@ -1,3 +1,5 @@
+import re
+
 from conftest import output, refusal
 
 FULL = """\
@@ -39,7 +41,8 @@ def test_missing_settings_are_named(factory, tmp_path):
     for setting in ("priority", "setup", "protected", "style"):
         assert setting in text
     assert "100" in text
-    assert text.count("not set") + text.count("default") + text.count("none") >= 4
+    # The other three have no default that applies.
+    assert len(re.findall(r"not set|none|empty|default|missing", text)) >= 3
 
 
 def test_an_invalid_file_prints_only_errors(factory, tmp_path):

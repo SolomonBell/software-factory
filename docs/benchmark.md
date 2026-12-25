@@ -24,8 +24,8 @@ solved task can be luck.
 - The checks are in `benchmark/`, which is protected. Agents get a copy of the project
   from before the task, without its history and without the benchmark.
 - The agents are told not to look for the solution. This is a request, not a lock.
-- Three tasks are held back. Their results are saved without saying which task they are
-  for, so a change can't be made to fit them. If only the other seven improve, the
+- Three tasks are held back. Only the number of them that were solved is saved, never
+  which ones, so a change can't be made to fit them. If only the other seven improve, the
   factory has learned the test and has not become better.
 
 ## Commands
@@ -33,11 +33,13 @@ solved task can be luck.
     factory benchmark list
     factory benchmark prepare TASK FOLDER
     factory benchmark score TASK FOLDER
+    factory benchmark score-held-back FOLDER
     factory benchmark verify [TASK ...]
 
-`verify` proves that the tasks are fair: every task must fail on the code from before
-it was done, and pass on the real solution. Run it after changing a check. It needs
-the repo's full history.
+`verify` finds broken tasks: every task must fail on the code from before it was done,
+and pass on the real solution. It can't show that a check accepts every good solution
+or catches every bad one, so changes to the checks still need a careful review. It
+needs the repo's full history, and Node for the web page.
 
 To run the whole benchmark, ask Claude to use `/run-benchmark`. It uses a lot of the
 weekly allowance, so run it at most once a week. It never starts by itself. Results

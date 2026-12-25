@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 
 from conftest import output, write_log
@@ -28,6 +29,10 @@ def test_lists_only_this_tasks_steps_in_order(factory, repo):
     assert len(found) == 4
     for line, parts in zip(found, expected, strict=True):
         assert all(part in line for part in parts)
+        day = 5 if parts[1] == "run-one" else 6
+        date = line.replace(parts[0], "")
+        assert re.search(rf"\b0?{day}(th)?\b", date)
+        assert re.search(r"\b0?1\b|Jan", date)
     assert "UTC" in text
 
 

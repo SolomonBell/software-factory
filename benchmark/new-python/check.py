@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -37,6 +38,19 @@ def test_a_folder_with_files_is_left_alone(factory, tmp_path):
     refusal(result)
     assert result.returncode == 1
     assert [path.name for path in folder.iterdir()] == ["notes.txt"]
+
+
+def test_works_after_a_normal_install(project, tmp_path):
+    """The other checks use the project's own setup, which reads its folder."""
+    copy, env = tmp_path / "copy", tmp_path / "env"
+    shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git"))
+    subprocess.run([sys.executable, "-m", "venv", env], check=True)
+    programs = env / ("Scripts" if os.name == "nt" else "bin")
+    install = [programs / "python", "-m", "pip", "install", "--quiet", copy]
+    subprocess.run(install, check=True, timeout=300)
+    shutil.rmtree(copy)
+    subprocess.run([programs / "factory", "new", "my-app"], cwd=tmp_path, check=True)
+    assert (tmp_path / "my-app/factory.toml").exists()
 
 
 @pytest.mark.parametrize("name", ["1app", "my app", "class", "a/b", "../up", "é!"])

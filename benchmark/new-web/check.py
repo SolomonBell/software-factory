@@ -19,42 +19,60 @@ def everything(folder):
     return "\n".join(p.read_text() for p in folder.rglob("*") if p.suffix in kinds)
 
 
+def index(folder):
+    (found,) = folder.rglob("index.html")
+    return found.read_text()
+
+
 def test_creates_the_files(page, factory):
     names = {path.name for path in page.iterdir()}
-    assert {"index.html", "README.md", ".gitignore", "factory.toml"} <= names
+    assert {"README.md", ".gitignore", "factory.toml"} <= names
+    assert index(page)
     output(factory("check", "my-app"))
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="Node is not installed")
 def test_its_own_test_passes(page):
     commands = tomllib.loads((page / "factory.toml").read_text())["commands"]
-    assert "node" in commands["test"]
     subprocess.run(commands["test"], shell=True, cwd=page, check=True, timeout=120)
+    scripts = [p for p in page.rglob("*") if p.suffix in {".js", ".mjs", ".cjs"}]
+    assert any("node:test" in path.read_text() for path in scripts)
 
 
-def test_nothing_comes_from_npm_or_another_website(page):
+def test_loads_nothing_from_npm_or_another_website(page):
     package = page / "package.json"
     assert not package.exists() or "ependencies" not in package.read_text()
-    assert not re.search(r"""(src|href)\s*=\s*["'](https?:)?//""", everything(page))
+    outside = r"""["']?(https?:)?//"""
+    loads = rf"""src\s*=\s*{outside}|<link[^>]*href\s*=\s*{outside}"""
+    loads += rf"""|url\(\s*{outside}|@import\s+{outside}"""
+    assert not re.search(loads, everything(page))
 
 
 def test_fits_a_phone_and_both_color_modes(page):
-    html = (page / "index.html").read_text()
+    html = index(page)
     assert re.search(r"<title>\s*\S", html)
     assert "width=device-width" in html
     assert re.search(
         r"prefers-color-scheme|color-scheme|light-dark\(", everything(page)
     )
+
+
+def test_can_be_used_with_a_keyboard(page):
+    html = index(page)
     assert not re.search(r"""tabindex\s*=\s*["']?[1-9]""", html)
+    clickable = re.findall(r"<(?:div|span|p|li|img)\b[^>]*\bonclick[^>]*>", html)
+    assert all("tabindex" in tag for tag in clickable)
+    if re.search(r"""onclick|["']click["']""", everything(page)):
+        assert re.search(r"<(button|input|select|textarea|summary|a)\b|tabindex", html)
 
 
 def test_python_is_still_the_default(factory, tmp_path):
     output(factory("new", "my-app"))
     assert list((tmp_path / "my-app").rglob("*.py"))
-    assert not (tmp_path / "my-app/index.html").exists()
+    assert not list((tmp_path / "my-app").rglob("index.html"))
 
 
 def test_the_readme_explains_both(project):
     text = (project / "README.md").read_text()
     assert "--kind web" in text
-    assert re.search(r"factory new [\w-]+\s*$", text, re.M)
+    assert re.search(r"factory new [\w<>-]+(?![\w<>-]| +--kind)", text)

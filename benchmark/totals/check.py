@@ -16,6 +16,19 @@ def report(factory, repo, entries):
     return table, "\n".join(line for line in lines if not line.startswith("|"))
 
 
+def count(label, text):
+    """The numbers in the part of a sentence that has this label."""
+    parts = re.split(r"[,;:]?\s+and\s+|[,;\n]|\.(?!\d)", text)
+    found = [re.findall(r"\d+", part) for part in parts if re.search(label, part, re.I)]
+    return {int(number) for numbers in found for number in numbers}
+
+
+def averages(text):
+    return [
+        line for line in text.splitlines() if re.search(r"average|mean\b", line, re.I)
+    ]
+
+
 def test_totals_and_average(factory, repo):
     entries = [
         *work(1, 10, "pull-request"),
@@ -26,15 +39,19 @@ def test_totals_and_average(factory, repo):
     table, below = report(factory, repo, entries)
     assert len(table) == 11
     assert table[2].startswith("| #1 | pull-request | 10 min |")
-    # In any order: 2 pull requests, 3 back to the owner, 4 unfinished, 17 minutes.
-    assert sorted(re.findall(r"\d+", below)) == ["17", "2", "3", "4"]
+    (average,) = averages(below)
+    assert re.search(r"\b17(\.0+)?\b", average)
+    totals = below.replace(average, "")
+    assert 2 in count(r"pull.request|\bPRs?\b", totals)
+    assert 3 in count(r"owner|\bback\b", totals)
+    assert 4 in count(r"unfinished|not finished|incomplete|in progress", totals)
 
 
 def test_no_average_without_a_pull_request(factory, repo):
     table, below = report(factory, repo, work(3, 90, "needs-owner"))
     assert len(table) == 3
-    assert "90" not in below
-    assert re.findall(r"[1-9]\d*", below) == ["1"]
+    assert averages(below) == []
+    assert 1 in count(r"owner|\bback\b", below)
 
 
 def test_an_empty_log_says_so(factory, repo):

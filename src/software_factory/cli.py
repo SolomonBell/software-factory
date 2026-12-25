@@ -171,6 +171,8 @@ def _parser() -> argparse.ArgumentParser:
         command = parts.add_parser(part, help=help)
         command.add_argument("task")
         command.add_argument("folder", type=Path)
+    held = parts.add_parser("score-held-back", help="score the held-back tasks as one")
+    held.add_argument("folder", type=Path, help="has a folder for each of them")
     proof = parts.add_parser("verify", help="check that the tasks themselves work")
     proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
@@ -330,15 +332,17 @@ def _benchmark(args) -> list[str]:
         return []
     if args.part == "verify":
         return _verify(args)
-    chosen = benchmark.find(args.root, args.task)
     if args.part == "prepare":
+        chosen = benchmark.find(args.root, args.task)
         benchmark.prepare(args.root, chosen, args.folder)
         print(f"{chosen.name}: ready in {args.folder.resolve()}")
+        return []
+    if args.part == "score":
+        result = benchmark.score(args.root, args.task, args.folder)
     else:
-        result = benchmark.score(args.root, chosen, args.folder)
-        used = git.run(args.root, "rev-parse", "--short", "HEAD").strip()
-        about = {"date": f"{_now():%Y-%m-%d}", "factory": used}
-        print(result.as_json(chosen.held_back, **about))
+        result = benchmark.score_held_back(args.root, args.folder)
+    used = git.run(args.root, "rev-parse", "--short", "HEAD").strip()
+    print(json.dumps({"date": f"{_now():%Y-%m-%d}", "factory": used} | result))
     return []
 
 

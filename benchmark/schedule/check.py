@@ -24,19 +24,25 @@ def write(folder, start, end, reset_day, unlimited=2):
     )
 
 
+def says_working(line):
+    """Whether a line says that the factory is within its working hours."""
+    yes = r"\b(now|currently|within|inside|right|at the moment|working until)\b"
+    no = r"\b(not|outside|isn't)\b"
+    return bool(re.search(yes, line, re.I)) and not re.search(no, line, re.I)
+
+
 def nights(text):
-    """The lines that name a day and hold the hours."""
+    """The last seven lines that name a day and hold the hours."""
     lines = [line for line in text.splitlines() if re.search(r"\d\d:00", line)]
-    return [line for line in lines if any(day in line for day in DAYS)]
+    return [line for line in lines if any(day in line for day in DAYS)][-7:]
 
 
 def test_lists_seven_nights_in_order(factory, tmp_path):
     now = datetime.now(UTC)
     start, end = now + timedelta(hours=3), now + timedelta(hours=5)
     write(tmp_path, start, end, "Monday")
-    text = output(factory("schedule"))
-    found = nights(text)
-    assert len(found) == len(text.strip().splitlines()) == 7
+    found = nights(output(factory("schedule")))
+    assert len(found) == 7
     for number, line in enumerate(found):
         day = start + timedelta(days=number)
         assert DAYS[day.weekday()] in line
@@ -66,9 +72,8 @@ def test_says_when_it_is_within_working_hours(factory, tmp_path):
     inside = output(factory("schedule")).strip().splitlines()[0]
     write(tmp_path, now + timedelta(hours=3), now + timedelta(hours=5), "Monday")
     outside = output(factory("schedule")).strip().splitlines()[0]
-    says_so = re.compile(r"\b(now|currently|within|working|inside)\b", re.I)
-    assert says_so.search(inside)
-    assert not says_so.search(outside)
+    assert says_working(inside)
+    assert not says_working(outside)
 
 
 def test_a_missing_or_wrong_file_is_an_error(factory, tmp_path):
