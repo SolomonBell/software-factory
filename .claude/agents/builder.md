@@ -20,7 +20,8 @@ Rules:
 - Keep the README true. If your change adds, removes or alters what the project can
   do, update every part of the README that it makes wrong or incomplete, in words a
   beginner understands. Say if something is built but not tried for real yet. This is
-  part of the task, even if the task doesn't mention it.
+  part of the task, even if the task doesn't mention it. If the README is protected or
+  on the "Do not touch" list, leave it alone and say what is out of date now.
 - Never delete, skip or loosen a test to make it pass. If a test is wrong, stop
   and explain why.
 - Add a package only when the task needs it. Check that it is the real, widely

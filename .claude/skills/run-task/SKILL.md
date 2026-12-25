@@ -94,7 +94,8 @@ Never choose `fable` or another model that can be charged as extra usage.
     ## How it looks
     <the output of `factory pictures`. Leave this part out if nothing can be seen>
     ## What the README says now
-    <what changed in it, or why nothing had to>
+    <what changed in it, why nothing had to, or what is out of date because it was
+    off limits>
     ## Why it was built this way
     ## How it was checked
     <each "Done means" item and the reviewer's check. If this run used a lighter model,
