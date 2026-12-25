@@ -101,6 +101,13 @@ def _parser() -> argparse.ArgumentParser:
     def add_root(command):
         command.add_argument("root", nargs="?", type=Path, default=Path("."))
 
+    def add_project(command):
+        command.add_argument(
+            "--project",
+            metavar="OWNER/REPO",
+            help="another project from projects.toml (default: this repo)",
+        )
+
     def add_base(command):
         command.add_argument("--base", default="origin/main", help="compare with this")
 
@@ -199,6 +206,14 @@ def _parser() -> argparse.ArgumentParser:
         help="claim a second task, while this run still works on this one",
     )
 
+    pick.add_argument(
+        "--projects",
+        action="store_true",
+        help="choose from all of projects.toml, given a JSON object with each "
+        "project's name and its issues and pull requests",
+    )
+    add_project(pick)
+
     add_root(
         add("schedule", _schedule, "show the next seven nights the factory may work")
     )
@@ -224,6 +239,7 @@ def _parser() -> argparse.ArgumentParser:
     record.add_argument("task", type=int)
     record.add_argument("event", choices=runlog.STEPS + runlog.RESULTS)
     add_root(record)
+    add_project(record)
 
     shown = add("report", _report, "show the run log as a table with totals")
     shown.add_argument(
@@ -233,6 +249,7 @@ def _parser() -> argparse.ArgumentParser:
         help="show only tasks with work in the last N days",
     )
     add_root(shown)
+    add_project(shown)
 
     about = "write the run log and benchmark scores as a web page"
     web = add("dashboard", _dashboard, about)
@@ -244,14 +261,12 @@ def _parser() -> argparse.ArgumentParser:
         help="GitHub's list of open and closed pull requests, as JSON",
     )
     add_root(web)
+    add_project(web)
 
-    add_root(
-        add(
-            "summary",
-            _summary,
-            "sum up the last day, given GitHub's issues and pull requests on stdin",
-        )
-    )
+    about = "sum up the last day, given GitHub's issues and pull requests on stdin"
+    day = add("summary", _summary, about)
+    add_root(day)
+    add_project(day)
     show = add("pictures", _pictures, "put pictures online for a pull request")
     show.add_argument("repo", metavar="OWNER/REPO")
     show.add_argument("task", type=int)
@@ -261,6 +276,7 @@ def _parser() -> argparse.ArgumentParser:
     steps = add("history", _history, "show what happened to one task")
     steps.add_argument("task", type=int)
     add_root(steps)
+    add_project(steps)
 
     add(
         "together",
@@ -510,13 +526,29 @@ def _vulnerable(args) -> list[str]:
 def _next(args) -> list[str]:
     if args.beside is not None and args.name is None:
         return ["--beside needs --run, with the name of the run that has the task"]
+    if args.projects and (args.beside is not None or args.project):
+        return ["--projects chooses the project itself, so leave out the other options"]
     items = json.load(sys.stdin)
+    if not isinstance(items, dict if args.projects else list):
+        wanted = "an object with a list for each project" if args.projects else "a list"
+        return [f"the input must be {wanted}"]
+    project = args.project
     try:
-        run, picked = runs.claim(args.root, items, args.name, args.now, args.beside)
+        if args.projects:
+            run, project, picked = runs.claim_in_projects(
+                args.root, items, args.name, args.now
+            )
+        else:
+            run, picked = runs.claim(
+                args.root, items, args.name, args.now, args.beside, project
+            )
     except queue.Stop as reason:
         print(f"Stop: {reason}")
         return []
-    print(f"Run: {run}\nTask: {picked.task}")
+    print(f"Run: {run}")
+    if project:
+        print(f"Project: {project}")
+    print(f"Task: {picked.task}")
     print(f"Last step an earlier run began: {picked.last_step or 'none'}")
     return []
 
@@ -561,13 +593,19 @@ def _next_project(root: Path) -> list[str]:
 
 
 def _record(args) -> list[str]:
-    runs.record(args.root, args.name, args.task, args.event)
+    runs.record(args.root, args.name, args.task, args.event, args.project)
     print(f"task {args.task}: {args.event}")
     return []
 
 
+def _entries(args) -> list[runlog.Entry]:
+    """The run log of the project that was asked for."""
+    name = projects.log_name(args.root, args.project)
+    return runlog.of(runlog.read(args.root), name)
+
+
 def _report(args) -> list[str]:
-    entries = runlog.read(args.root)
+    entries = _entries(args)
     if args.days:
         print(report.recent_text(entries, args.days, _now()))
     else:
@@ -578,7 +616,7 @@ def _report(args) -> list[str]:
 def _dashboard(args) -> list[str]:
     # Make the whole page first, so an error leaves an old one alone.
     found = None if args.pulls is None else pulls.load(args.pulls)
-    entries, timezone = runlog.read(args.root), _timezone(args.root)
+    entries, timezone = _entries(args), _timezone(args.root)
     page = dashboard.page(entries, timezone, scores.load(args.root), pulls=found)
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
@@ -590,7 +628,7 @@ def _dashboard(args) -> list[str]:
 
 def _summary(args) -> list[str]:
     items = json.load(sys.stdin)
-    _print_safely(summary.text(items, runlog.read(args.root), _now()))
+    _print_safely(summary.text(items, _entries(args), _now()))
     return []
 
 
@@ -605,7 +643,7 @@ def _now() -> datetime:
 
 
 def _history(args) -> list[str]:
-    print(history.text(runlog.read(args.root), args.task, _timezone(args.root)))
+    print(history.text(_entries(args), args.task, _timezone(args.root)))
     return []
 
 

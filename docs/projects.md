@@ -1,12 +1,21 @@
 # The list of projects
 
-The factory is meant to get one queue for several projects. The first step is a
-list of them, in a `projects.toml` in the root of this repo. **The queue does not
-use the list yet.** It still works on this project only.
+One factory can work on several projects. List them in a `projects.toml` in the root of
+this repo, and one scheduled run takes tasks from all of them. Without that file, it works
+on this project only. **This is built and tested, but it hasn't been used on a second
+project yet,** so this repo has no `projects.toml` for now.
+
+Before you add a project, [install the factory in it](install.md), so that it has a
+`factory.toml`, the task form and the checks. Claude also needs access to its repo.
 
 An example:
 
 ```toml
+[[project]]
+name = "owner/software-factory"
+priority = 1
+home = true
+
 [[project]]
 name = "owner/website"
 priority = 1
@@ -28,6 +37,7 @@ Each `[[project]]` is one project:
 | `name` | The name on GitHub, as `owner/repo`. Required. |
 | `priority` | A whole number, 1 or more. Lower numbers go first. Required. |
 | `paused` | `true` to set the project aside. Optional. |
+| `home` | `true` for this repo, the one with the list, the schedule and the run log. The queue needs exactly one. To work only on other projects, also set `paused` for it. |
 
 This priority only orders the list. It is separate from the `priority` in a
 project's own `factory.toml`.
@@ -42,6 +52,7 @@ It reads the `projects.toml` in the folder you are in, or in one you name, such 
 `factory projects path/to/factory`. For the example above it prints:
 
 ```text
+owner/software-factory, priority 1, home
 owner/website, priority 1
 owner/game, priority 2
 owner/old-app, priority 1, paused
@@ -56,7 +67,27 @@ letters), an unknown setting or a file without any project is refused, with all
 problems listed at once. Without the file, the command says that the factory works
 on this project only, which is not an error.
 
-## Choose the next project
+## How a run uses the list
+
+A run collects the open issues and pull requests of every project, and gives them to
+`factory next --projects`. That picks one task, and writes it down in the run log so that
+no other run takes it:
+
+1. The lowest priority number goes first.
+2. With the same priority, a project with unfinished work goes first, then the one that
+   the factory worked on longest ago.
+3. In that project, unfinished work goes first, then the oldest issue.
+
+The schedule, the nightly limit and "one run at a time" count for all projects together. A
+[pause](../README.md#using-it) in this repo stops everything, and one in another project
+stops only that project. If a project can't be read, the run leaves it out and goes on with
+the others.
+
+To see what happened in one project, name it: `factory report --project owner/game`. The
+same option works with `factory history`, `factory dashboard` and `factory summary`.
+Without it, they show this repo only.
+
+## Try the choice by hand
 
 `factory projects next` picks the project to work on now. Tell it, for every project
 in the list, how many tasks wait and when the factory last worked on it. It reads
@@ -65,6 +96,7 @@ this as JSON, a common way to write data as text. For the example above:
 ```sh
 factory projects next <<'END'
 [
+  {"name": "owner/software-factory", "waiting": 0, "last_worked": null},
   {"name": "owner/website", "waiting": 0, "last_worked": "2026-12-24T03:10:00+00:00"},
   {"name": "owner/game", "waiting": 2, "last_worked": null},
   {"name": "owner/old-app", "waiting": 5, "last_worked": null}
@@ -72,7 +104,7 @@ factory projects next <<'END'
 END
 ```
 
-It prints one name. Here the website has no waiting task and the old app is paused,
+It prints one name. Here this repo and the website have no waiting task and the old app is paused,
 so it prints:
 
 ```text
@@ -106,4 +138,5 @@ as a missing or unknown key or a project given twice. All problems in the input 
 listed at once. Without a `projects.toml`, there is nothing to choose from, which
 is an error here.
 
-The command only prints: it starts nothing, and the queue doesn't use it yet.
+The command only prints and starts nothing. A run doesn't need it, because it uses
+`next --projects` above.

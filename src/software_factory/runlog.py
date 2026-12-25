@@ -36,10 +36,20 @@ class Entry:
     run: str
     event: str  # START, one of STEPS, one of RESULTS, or STOP.
     task: int | None = None
+    project: str | None = None  # As owner/repo. None is the repo that has the log.
 
 
 def read(root: Path) -> list[Entry]:
     return _read(root)[0]
+
+
+def of(entries: list[Entry], project: str | None) -> list[Entry]:
+    """The entries about one project. GitHub ignores case in names."""
+    return [entry for entry in entries if key(entry.project) == key(project)]
+
+
+def key(project: str | None) -> str | None:
+    return project and project.lower()
 
 
 def append(root: Path, make: Callable[[list[Entry]], Entry]) -> Entry:
@@ -82,14 +92,22 @@ def file_line(root: Path, name: str, text: str) -> str:
     return f"100644 blob {blob}\t{name}\n"
 
 
+def _as_dict(entry: Entry) -> dict:
+    data = asdict(entry) | {"at": entry.at.isoformat()}
+    if entry.project is None:
+        del data["project"]
+    return data
+
+
 def _push(root: Path, entries: list[Entry], parent: str | None) -> bool:
     """Whether GitHub accepted the new version."""
-    lines = [json.dumps(asdict(e) | {"at": e.at.isoformat()}) for e in entries]
+    lines = [json.dumps(_as_dict(entry)) for entry in entries]
     text = "\n".join(lines) + "\n"
     lines = [file_line(root, FILENAME, text), file_line(root, *OFFLINE)]
     tree = git.run(root, "mktree", input="".join(lines)).strip()
     last = entries[-1]
-    about = f" task {last.task}" if last.task else ""
+    about = f" {last.project}" if last.project else ""
+    about += f" task {last.task}" if last.task else ""
     parents = ["-p", parent] if parent else []
     message = f"Run {last.run}:{about} {last.event}"
     commit = git.run(root, "commit-tree", tree, *parents, "-m", message).strip()
