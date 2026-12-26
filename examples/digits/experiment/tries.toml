@@ -22,3 +22,13 @@ settings = { model = "forest", trees = [50, 200, 500] }
 name = "small neural network"
 why = "The kind of model that is used for larger images, in its smallest form"
 settings = { model = "network", neurons = [32, 64, 128] }
+
+[[try]]
+name = "support vectors"
+why = "Second round: the best C was the highest one tried, so go higher"
+settings = { model = "vectors", C = 100, gamma = [0.0001, 0.0003, 0.001] }
+
+[[try]]
+name = "support vectors"
+why = "Second round: look closer around the best gamma, and below the lowest one"
+settings = { model = "vectors", C = 10, gamma = [0.0001, 0.0005, 0.002] }
