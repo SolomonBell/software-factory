@@ -91,7 +91,8 @@ them. The owner decides on every change that passes.
 
 A better first try doesn't prove that the whole factory gets better. The other agents'
 instructions can't be tested this way. The results are in `benchmark/first-builds.jsonl`
-and don't count as benchmark scores.
+and don't count as benchmark scores. `factory dashboard` shows them in a section of
+their own.
 
 This hasn't been done yet.
 

@@ -1,6 +1,7 @@
 """Reads the benchmark's results and gives the score of each run.
 
-Only the date and the counts of a run are given, never how a single task went.
+It also adds up the builder's first tries for each version of its instructions. Only
+dates and counts are given, and the commit of first tries, never how a single task went.
 """
 
 import datetime
@@ -14,6 +15,7 @@ from pathlib import Path
 from software_factory import git
 from software_factory.benchmark import FOLDER, BenchmarkError, Task, tasks
 from software_factory.improve import HELD_BACK
+from software_factory.improve import RESULTS as FIRST_TRIES
 
 RESULTS = f"{FOLDER}/results.jsonl"
 
@@ -31,6 +33,16 @@ class Scores:
     finished: tuple[Run, ...] = ()  # In the order of the file.
     unfinished: int = 0  # Runs that lack the result of some task.
     unclear: int = 0  # Runs that may lack one, but their list of tasks is unknown.
+
+
+@dataclass(frozen=True)
+class Version:
+    """The builder's first tries with one version of its instructions."""
+
+    commit: str  # As the first of its lines writes it.
+    date: datetime.date  # The day of its last line in the file.
+    solved: int
+    total: int
 
 
 @dataclass
@@ -63,7 +75,24 @@ def load(root: Path) -> Scores:
     )
 
 
-def _results(path: Path) -> list[dict]:
+def first_tries(root: Path) -> tuple[Version, ...]:
+    """One sum for each version, in the order in which they first appear."""
+    versions: dict[str, list[dict]] = {}
+    for result in _results(root / FIRST_TRIES, needs_commit=True):
+        commit = result["commit"]
+        # Git can give a longer short name for the same commit later.
+        same = (v for v in versions if v.startswith(commit) or commit.startswith(v))
+        versions.setdefault(next(same, commit), []).append(result)
+    return tuple(_version(commit, lines) for commit, lines in versions.items())
+
+
+def _version(commit: str, results: list[dict]) -> Version:
+    solved = sum(result["solved"] for result in results)
+    total = sum(result["total"] for result in results)
+    return Version(commit, results[-1]["date"], solved, total)
+
+
+def _results(path: Path, needs_commit: bool = False) -> list[dict]:
     try:
         lines = path.read_bytes().split(b"\n")
     except FileNotFoundError:
@@ -75,7 +104,7 @@ def _results(path: Path) -> list[dict]:
         if not line.strip():
             continue
         try:
-            results.append(_result(line))
+            results.append(_result(line, needs_commit))
         except (ValueError, RecursionError) as error:
             # The parser's own message could repeat what is on the line.
             known = isinstance(error, _Invalid)
@@ -88,7 +117,7 @@ class _Invalid(ValueError):
     """A line is JSON, but not a result. Says why."""
 
 
-def _result(line: bytes) -> dict:
+def _result(line: bytes, needs_commit: bool) -> dict:
     """The date, commit, task, solved and total of one line."""
     found = json.loads(line.decode("utf-8"))
     if not isinstance(found, dict):
@@ -108,6 +137,8 @@ def _result(line: bytes) -> dict:
         if not isinstance(solved, bool):
             raise _Invalid('"solved" must be true or false')
     date = _date(found.get("date"))
+    if needs_commit and not _is_commit(found.get("factory")):
+        raise _Invalid('"factory" must be a commit')
     return {
         "date": date,
         "commit": found.get("factory"),
@@ -115,6 +146,10 @@ def _result(line: bytes) -> dict:
         "solved": int(solved),
         "total": total,
     }
+
+
+def _is_commit(text: object) -> bool:
+    return isinstance(text, str) and bool(re.fullmatch(r"[0-9a-f]{7,64}", text))
 
 
 def _date(text: object) -> datetime.date:
@@ -151,7 +186,7 @@ def _runs(root: Path, results: list[dict], today: set[str]) -> list[_Group]:
 
 def _expected_at(root: Path, commit: object) -> set[str] | None:
     """What a finished run had at a commit, or None if that can't be found."""
-    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{7,64}", commit):
+    if not _is_commit(commit):
         return None
     try:
         # The dot makes the path start at root, also inside a bigger repo.

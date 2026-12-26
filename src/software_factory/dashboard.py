@@ -1,9 +1,10 @@
-"""Turns the run log, the benchmark scores and pull requests into one web page.
+"""Turns the run log, scores, first tries and pull requests into one web page.
 
 The page works without internet.
 """
 
 from collections import Counter
+from collections.abc import Sequence
 from datetime import date, timedelta, tzinfo
 from html import escape
 from itertools import dropwhile
@@ -11,7 +12,7 @@ from itertools import dropwhile
 from software_factory import report, runlog
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
-from software_factory.scores import Run, Scores
+from software_factory.scores import Run, Scores, Version
 
 MAX_DAYS = 30
 MAX_WEEKS = 26
@@ -184,10 +185,12 @@ def page(
     scores: Scores = NO_SCORES,
     *,
     pulls: list[Pull] | None = None,
+    first_tries: Sequence[Version] = (),
 ) -> str:
     """The whole HTML file. The log's days and times are in the time zone.
 
-    Without pulls, the page has no section about pull requests.
+    Without pulls, the page has no section about pull requests, and without first
+    tries, it has none about those.
     """
     by_task = report.group_by_task(entries)
     times = f'<p class="quiet">Times are in {_safe(timezone)}.</p>'
@@ -207,7 +210,8 @@ def page(
         # The weeks depend on the time zone, so say which one it is.
         zone = [times] if any(pull.merged_at for pull in pulls or []) else []
         log = [*zone, "<p>The run log is empty.</p>", *section]
-    return "\n".join([HEAD, *log, _benchmark(scores), FOOT])
+    tries = [_first_tries(first_tries)] if first_tries else []
+    return "\n".join([HEAD, *log, _benchmark(scores), *tries, FOOT])
 
 
 def approved_at_first_review(entries: list[Entry]) -> bool | None:
@@ -297,7 +301,7 @@ def _table(
     busiest = max(counts[day] for day in days)
     rows = [_row(day, counts[day], round(100 * counts[day] / busiest)) for day in days]
     older = counts.total() - sum(counts[day] for day in days)
-    return _bar_table(*names, rows), older
+    return _bar_table(names, rows), older
 
 
 def _pulls(pulls: list[Pull], timezone: tzinfo) -> str:
@@ -356,7 +360,7 @@ def _benchmark(scores: Scores) -> str:
         )
         rows = [_score(run) for run in reversed(scores.finished)]
         parts.append(f'<p class="quiet">{note}</p>')
-        parts.append(_bar_table("Date", "Tasks solved", rows))
+        parts.append(_bar_table(("Date", "Tasks solved"), rows))
         if any(run.old_tasks for run in scores.finished):
             note = "Runs with an older list of tasks can't be compared with the others."
             parts.append(f'<p class="quiet">{note}</p>')
@@ -389,11 +393,33 @@ def _score(run: Run) -> str:
     return _row(run.date, solved, width, "count wide")
 
 
-def _bar_table(label: str, value: str, rows: list[str]) -> str:
+def _first_tries(versions: Sequence[Version]) -> str:
+    note = (
+        "This is what the lighter model got right before anyone reviewed its work, "
+        "for each version of the builder's instructions, so it can't be compared "
+        "with the benchmark score. A small difference between versions can be luck."
+    )
+    names = ("Version", "Last result (UTC)", "Tasks solved")
+    parts = [
+        "<h2>First tries of the builder</h2>",
+        f'<p class="quiet">{note}</p>',
+        _bar_table(names, [_version(version) for version in versions]),
+    ]
+    return "\n".join(parts)
+
+
+def _version(version: Version) -> str:
+    width = round(100 * version.solved / version.total)
+    solved = f"{version.solved} of {version.total}"
+    commit = _safe(version.commit)
+    return _row(commit, solved, width, "count wide", day=version.date)
+
+
+def _bar_table(names: tuple[str, ...], rows: list[str]) -> str:
+    header = "".join(f'<th scope="col">{name}</th>' for name in names)
     parts = [
         '<table class="chart">',
-        f'<thead><tr><th scope="col">{label}</th><th scope="col">{value}</th></tr>'
-        "</thead>",
+        f"<thead><tr>{header}</tr></thead>",
         "<tbody>",
         *rows,
         "</tbody>",
@@ -402,10 +428,20 @@ def _bar_table(label: str, value: str, rows: list[str]) -> str:
     return "\n".join(parts)
 
 
-def _row(label: object, value: object, width: int, kind: str = "count") -> str:
+def _row(
+    label: object,
+    value: object,
+    width: int,
+    kind: str = "count",
+    *,
+    day: date | None = None,
+) -> str:
     bar = f'<span class="bar" style="width: {width}%"></span>'
+    # A narrow column, so that the bars get the rest of the room.
+    style = "width: 1%; padding-right: 1rem"
+    between = "" if day is None else f'<td style="{style}">{day}</td>'
     return (
-        f'<tr><th scope="row">{label}</th><td><div class="day">'
+        f'<tr><th scope="row">{label}</th>{between}<td><div class="day">'
         f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'
         "</div></td></tr>"
     )

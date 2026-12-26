@@ -621,7 +621,13 @@ def _dashboard(args) -> list[str]:
     # Make the whole page first, so an error leaves an old one alone.
     found = None if args.pulls is None else pulls.load(args.pulls)
     entries, timezone = _entries(args), _timezone(args.root)
-    page = dashboard.page(entries, timezone, scores.load(args.root), pulls=found)
+    page = dashboard.page(
+        entries,
+        timezone,
+        scores.load(args.root),
+        pulls=found,
+        first_tries=scores.first_tries(args.root),
+    )
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
     except OSError as error:
