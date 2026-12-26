@@ -138,7 +138,7 @@ explains the design.
   that can't be undone still need the owner's own yes each time.
 - **Agents can't quietly change their own rules.** `factory changes` fails if a branch
   touches a protected file, such as the agents' instructions, the schedule or the
-  files that look for secrets.
+  checks that GitHub runs.
 - **Until the lock on `main` is on, GitHub shows failed checks but doesn't block the
   merge.** So merge only when the checks are green.
 - **It never spends money.** Apart from a Claude subscription, it only uses things that
