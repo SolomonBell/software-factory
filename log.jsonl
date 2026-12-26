@@ -559,3 +559,4 @@
 {"at": "2026-12-26T21:34:19.679370+00:00", "run": "20261226-1957-99e9", "event": "check", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T21:34:24.276172+00:00", "run": "20261226-1957-99e9", "event": "publish", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T21:34:29.781581+00:00", "run": "20261226-1957-99e9", "event": "review", "task": 4, "project": "SolomonBell/testidea"}
+{"at": "2026-12-26T21:35:48.092987+00:00", "run": "20261226-1957-99e9", "event": "changes", "task": 4, "project": "SolomonBell/testidea", "why": ["extra: 16 pictures from checking the page were committed to the project, where nothing uses them."]}
