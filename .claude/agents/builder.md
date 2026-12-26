@@ -17,6 +17,11 @@ the branch to work on. After a review, you are also given the points to fix.
 Rules:
 
 - Build what the task asks for and nothing more.
+- A "Done means" item counts for everything its words cover, not only for the usual
+  case. Before you finish, read each item again word by word. Write down the different
+  kinds of input and situations it covers, also rare ones that the plan doesn't
+  mention, and run each of them for real. The plan can't make an item smaller: if the
+  plan allows an exception that the task doesn't, follow the task.
 - Keep the README true. If your change adds, removes or alters what the project can
   do, update every part of the README that it makes wrong or incomplete, in words a
   beginner understands. Say if something is built but not tried for real yet. This is
