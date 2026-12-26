@@ -13,12 +13,32 @@ agents use.
 - **See what it did:** `factory report` lists each task with its result, working
   time, runs and reviews. With `--days 7` it shows only tasks with work in the
   last 7 days, with their full numbers.
-  Below that it shows how many tasks have a pull request,
+
+  Below the table, one line shows which step takes the time, for the same tasks as
+  the table:
+
+  ```text
+  Total working time 85 min: plan 10 min (12%), build 40 min (47%), check 7 min (8%), review 20 min (24%), other 8 min (9%)
+  ```
+
+  A step lasts from its own entry in the log to the next entry of that task in the
+  same run. "Other" is the rest of the working time, such as getting started,
+  publishing and the moment after a review sent work back. The wait between two runs
+  doesn't count. If a run was cut off, the time after its last entry isn't known, so
+  it doesn't count either. Minutes and shares are rounded so that they add up to the
+  total and to 100%. The rows of the table are rounded one by one, so adding those up
+  can give a few minutes more or less. The line is left out if there is no working
+  time yet.
+
+  This is time, not Claude usage. The times of tasks built at the same time overlap,
+  so the total can be longer than the time that really passed.
+
+  Below that line it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
-- **See it as a web page:** `factory dashboard --out page.html` writes the same
-  numbers to one HTML file, with a chart of finished tasks per day, a table of all
-  tasks and the share of tasks that were approved at the first review. The log
+- **See it as a web page:** `factory dashboard --out page.html` writes the
+  report's numbers, except the time per step, to one HTML file, with a chart of
+  finished tasks per day, a table of all tasks and the share of tasks that were approved at the first review. The log
   doesn't store an approval, and older logs don't say that work was sent back. So that
   share is worked out from the order of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
