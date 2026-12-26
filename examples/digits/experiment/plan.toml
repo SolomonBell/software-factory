@@ -1,0 +1,18 @@
+goal = "Read a handwritten digit from a small picture"
+score = "percent of digits read correctly"
+better = "higher"
+hours = 0.5
+minutes_per_training = 2
+repeats = 5                   # each time, another fifth of the images gives the score
+train = "python examples/digits/train.py"
+test = "python examples/digits/test.py"
+data = ["examples/digits/data/train.csv"]
+test_data = ["examples/digits/data/test.csv"]
+
+[space]
+model = ["average", "neighbors", "vectors", "forest", "network"]
+neighbors = { from = 1, to = 15 }
+C = { from = 0.1, to = 100 }
+gamma = { from = 0.0001, to = 0.01 }
+trees = { from = 10, to = 1000 }
+neurons = { from = 8, to = 512 }

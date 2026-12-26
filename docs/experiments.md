@@ -3,8 +3,9 @@
 The factory can search for the best model for a project: it tries many models and settings,
 records every result and compares the best ones. **You pick the winner.**
 
-These tools are new. They were tested with tiny made-up trainings only, never with a real
-project or on a graphics card.
+These tools are new. One whole search was done with real public data:
+[reading handwritten digits](../examples/digits/README.md), with small models that train in
+seconds. They were never tried with a real project or on a graphics card.
 
 ## How it goes
 
