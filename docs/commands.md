@@ -245,7 +245,7 @@ It prints one line per check: the folder is a git repo with a remote called
 origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
 for commits, the programs in the test command can be found, and `schedule.toml`,
 if there is one, is valid. Where the factory is installed, it also checks that
-`.claude/` and `schedule.toml` are protected, so that agents can't change their
+`.claude/`, `CLAUDE.md`, `.mcp.json` and `schedule.toml` are protected, so that agents can't change their
 instructions or working hours. A line that starts with `error:` says how to fix the
 problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
 

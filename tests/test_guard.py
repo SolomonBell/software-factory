@@ -1,4 +1,4 @@
-"""The checks that GitHub runs must not depend on a file that agents may change."""
+"""The two safety checks must not depend on a file that agents may change."""
 
 import subprocess
 import sys
@@ -47,19 +47,20 @@ def test_problems_fail(project, capsys):
     assert err == "error: protected file changed: safe/rules.md\n"
 
 
+@pytest.mark.parametrize("base", ["nowhere", ""])
 @pytest.mark.parametrize("check", guard.CHECKS)
-def test_a_check_that_could_not_run_fails(project, capsys, check):
-    assert guard.main([check, "--base", "nowhere"]) == 1
+def test_a_check_that_could_not_run_fails(project, capsys, check, base):
+    assert guard.main([check, "--base", base]) == 1
     assert "nothing was checked" in capsys.readouterr().err
 
 
-def test_everything_that_github_runs_is_protected():
+def test_everything_that_the_checks_use_is_protected():
     code = (
         "import sys, software_factory.guard; print(*(m.__file__ for n, m in "
         "sys.modules.items() if n.startswith('software_factory') and m.__file__))"
     )
     used = subprocess.check_output([sys.executable, "-c", code], text=True).split()
-    names = {Path(name).name for name in used} - {"__init__.py"}
+    names = {Path(name).name for name in used}
     assert {"guard.py", "changes.py", "secrets.py", "settings.py"} <= names
     rules = settings.load(REPO)
     assert all(rules.protects(f"src/software_factory/{name}") for name in names)

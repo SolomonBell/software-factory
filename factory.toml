@@ -19,6 +19,7 @@ protected_paths = [
     "factory.toml",
     "projects.toml",
     "schedule.toml",
+    "src/software_factory/__init__.py",
     "src/software_factory/benchmark.py",
     "src/software_factory/changes.py",
     "src/software_factory/checks.yml",

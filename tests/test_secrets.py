@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 from conftest import commit
@@ -6,7 +7,7 @@ from conftest import commit
 from software_factory import git
 from software_factory.cli import main
 from software_factory.git import GitError
-from software_factory.secrets import scan
+from software_factory.secrets import in_text, scan
 
 # Built from pieces, so that this file does not look like it holds real keys.
 FAKE_KEYS = {
@@ -71,6 +72,29 @@ def test_someones_git_settings_cannot_hide_a_key(repo, name, value):
     commit(repo, ".env", "DEBUG=1\n")
     found = {(f.kind, f.path) for f in scan(repo, "main")}
     assert found == {("AWS key", "app.py"), ("environment file", ".env")}
+
+
+def test_a_git_setting_cannot_hide_the_second_of_two_near_changes(repo):
+    git.run(repo, "config", "diff.interHunkContext", "5")
+    git.run(repo, "switch", "main")
+    commit(repo, "app.py", "a\nb\nc\nd\ne\nf\n")
+    git.run(repo, "switch", "-C", "work")
+    commit(repo, "app.py", f"x\nb\nc\n{FAKE_KEYS['AWS key']}\ne\nf\n")
+    assert [f.line for f in scan(repo, "main")] == [4]
+
+
+def test_a_git_setting_cannot_confuse_the_place_in_a_message(repo):
+    git.run(repo, "config", "log.showSignature", "true")
+    message = f"Fix\n\n{FAKE_KEYS['AWS key']}"
+    git.run(repo, "commit", "--allow-empty", "-m", message)
+    [found] = scan(repo, "main")
+    head = git.run(repo, "rev-parse", "HEAD")[:10]
+    assert (found.commit, found.line) == (head, 3)
+
+
+def test_an_environment_file_in_a_folder_with_an_accent_is_found(repo):
+    commit(repo, "d\u00e9/.env", "DEBUG=1\n")
+    assert [f.path for f in scan(repo, "main")] == ["d\u00e9/.env"]
 
 
 @pytest.mark.parametrize("line", ['api_key = "KEY"', "{'api_key': 'KEY'}"])
@@ -155,6 +179,10 @@ def test_environment_files_are_blocked_but_examples_are_not(repo):
         "https://example.com/a:b@c",
         "the secret token is stored elsewhere",
         json.dumps({"source": ['token = "changeme"', 'password = input("Your 1st")']}),
+        # Too short, and the marks that JSON adds must not make them longer.
+        json.dumps('"refresh_token": "newtoken123"'),
+        json.dumps(json.dumps('tokenizer = "distilgpt2"')),
+        json.dumps(json.dumps(json.dumps('secret_name = "app-key-1"'))),
         json.dumps({"tokens": "a1", "text": 'the 12 secrets of "good" models'}),
     ],
 )
@@ -185,3 +213,10 @@ def test_command_passes_on_clean_commits(repo, capsys):
 def test_command_fails_when_nothing_could_be_checked(repo, capsys):
     assert main(["secrets", str(repo), "--base", "no-such-branch"]) == 1
     assert "nothing was checked" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text", ["token", "token\\", 'token="', "a.a-", "AB "])
+def test_one_long_line_takes_no_time(text):
+    start = time.monotonic()
+    in_text("-----BEGIN " + text * (1_000_000 // len(text)))
+    assert time.monotonic() - start < 20
