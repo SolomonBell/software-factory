@@ -33,7 +33,25 @@ agents use.
   This is time, not Claude usage. The times of tasks built at the same time overlap,
   so the total can be longer than the time that really passed.
 
-  Below that line it shows how many tasks have a pull request,
+  The last lines of the report say what fits in a night:
+
+  ```text
+  Runs that finished a task: 6, tasks finished: 33, average run from first to last entry: 53 min
+  Tasks that fit in an hour of a run at that pace: about 6.3
+  ```
+
+  They cover the runs that finished at least one task, meaning that it got a pull
+  request. A run's time goes from its first to its last entry, so tasks built at the
+  same time count by the time that really passed, not twice. If a run was cut off,
+  the time after its last entry isn't known. With `--days`, they use the same tasks
+  as the table. These lines are not on the web page.
+
+  This is a rough guess: tasks differ in size, and the usage limit can end a run
+  earlier. For example, at about 6.3 tasks an hour, a night of five hours has time
+  for a little over 30 tasks. This helps to choose
+  [`tasks_per_night`](schedule.md).
+
+  Below the time per step it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
 - **See it as a web page:** `factory dashboard --out page.html` writes the

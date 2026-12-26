@@ -21,7 +21,7 @@ def text(entries: list[Entry]) -> str:
     by_task = group_by_task(entries)
     if not by_task:
         return table(entries)
-    totals = [*_step_line(by_task), *_totals(by_task)]
+    totals = [*_step_line(by_task), *_totals(by_task), *_pace_lines(entries)]
     return "\n".join([table(entries), "", *totals])
 
 
@@ -108,6 +108,40 @@ def average_minutes(by_task: dict[int, list[Entry]]) -> int | None:
     return minutes(sum(times, timedelta()) / len(times)) if times else None
 
 
+def _pace_lines(entries: list[Entry]) -> list[str]:
+    """How many tasks fit in an hour of a run, going by the runs that finished one.
+
+    Each run's time counts once, however many tasks it built at the same time.
+    """
+    runs = defaultdict(list)
+    for entry in entries:
+        runs[entry.run].append(entry)
+    count = tasks = 0
+    total = timedelta()
+    for run in runs.values():
+        by_task = group_by_task(run).values()
+        finished = sum(result(e) == "pull-request" for e in by_task)
+        if finished:
+            count += 1
+            tasks += finished
+            times = [entry.at for entry in run]
+            total += max(times) - min(times)
+    if not count:
+        return ["No run has finished a task yet, so what fits in an hour isn't known."]
+    first = (
+        f"Runs that finished a task: {count}, tasks finished: {tasks}, "
+        f"average run from first to last entry: {minutes(total / count)} min"
+    )
+    if not minutes(total):
+        return [
+            first,
+            "What fits in an hour isn't known yet, "
+            "because these runs took less than a minute.",
+        ]
+    pace = tasks / (total / timedelta(hours=1))
+    return [first, f"Tasks that fit in an hour of a run at that pace: about {pace:.1f}"]
+
+
 def _row(number: int, entries: list[Entry]) -> str:
     runs = len({entry.run for entry in entries})
     reviews = sum(entry.event == "review" for entry in entries)
@@ -141,4 +175,5 @@ def recent_text(entries: list[Entry], days: int, now: datetime) -> str:
     if not recent:
         period = "day" if days == 1 else f"{days} days"
         return f"Nothing was worked on in the last {period}."
-    return text([e for e in entries if e.task in recent])
+    # Entries without a task, such as stop, still belong to their run's time.
+    return text([e for e in entries if not e.task or e.task in recent])
