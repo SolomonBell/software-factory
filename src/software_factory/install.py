@@ -18,6 +18,38 @@ ABOUT = (
     "factory install wrote this list of its files, to tell later which ones you "
     "changed. Commit it, and don't edit it."
 )
+SOURCE = "https://github.com/SolomonBell/software-factory"
+# The recipes speak about the factory's own repo. In a copy, these texts must say where
+# the factory command comes from instead: for each file, the old text and the new one.
+REWORDED = {
+    ".claude/skills/find-work/SKILL.md": (
+        "the `factory` command from the main branch, as `/run-task`\n   describes.",
+        f"the `factory` command from the main branch of\n"
+        f"   {SOURCE}, cloned into a new\n"
+        "   folder outside the project, as `/run-task`\n   describes.",
+    ),
+    ".claude/skills/run-benchmark/SKILL.md": (
+        "Work from this repo's main branch and use the `factory`\n"
+        "   command installed from it.",
+        f"Work from the main branch of\n   {SOURCE}, cloned into a new\n"
+        "   folder outside the project, and use the `factory`\n"
+        "   command installed from it.",
+    ),
+    ".claude/skills/run-queue/SKILL.md": (
+        "use the `factory` command\n     from this repo's main branch for every check.",
+        "use the `factory` command\n"
+        f"     from the main branch of {SOURCE},\n"
+        "     cloned into a new folder outside the project, for every check.",
+    ),
+    ".claude/skills/run-task/SKILL.md": (
+        "Install the `factory` command from this repo's main branch before any\n"
+        "work starts, with `pip install .` and not `-e`, so that",
+        "Install the `factory` command before any work starts, from the\n"
+        f"main branch of {SOURCE} and not from\n"
+        "this repo. Clone that branch into a new folder outside the project and run\n"
+        "`pip install .` there, not `pip install -e .`, so that",
+    ),
+}
 
 TO_DO = """\
 What you still have to do (docs/install.md in the factory's repo explains each step):
@@ -232,7 +264,26 @@ def _originals() -> dict[str, bytes]:
     names = ("idea.yml", "pause.yml", "task.yml")
     copies |= {f"{FORMS}/{name}": forms / name for name in names}
     copies[CHECKS] = PACKAGE / "checks.yml"
-    return {name: path.read_bytes() for name, path in copies.items()}
+    return _name_source({name: path.read_bytes() for name, path in copies.items()})
+
+
+def _name_source(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Say in the copies where the factory command comes from."""
+    changed, problems = {}, []
+    for name, (old, new) in REWORDED.items():
+        # Git on Windows can give the originals other line endings.
+        content = _lines(files.get(name, b""))
+        if content.count(old.encode()) == 1:
+            changed[name] = content.replace(old.encode(), new.encode())
+        else:
+            problems.append(
+                f"the factory's own {name} doesn't have the text about where the "
+                "factory command comes from exactly once, so install.py must be "
+                "changed to fit it"
+            )
+    if problems:
+        raise settings.SettingsError([*problems, "nothing was changed"])
+    return files | changed
 
 
 def _missing(root: Path, files: dict[str, bytes]) -> dict[str, bytes]:
