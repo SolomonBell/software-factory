@@ -33,7 +33,7 @@ agents use.
   This is time, not Claude usage. The times of tasks built at the same time overlap,
   so the total can be longer than the time that really passed.
 
-  The last lines of the report say what fits in a night:
+  The lines after the totals say what fits in a night:
 
   ```text
   Runs that finished a task: 6, tasks finished: 33, average run from first to last entry: 53 min
@@ -54,6 +54,39 @@ agents use.
   Below the time per step it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
+
+  At the end, the report compares the first tries of each Claude model, for
+  example:
+
+  ```text
+  First tries of each model:
+
+  | First built by | Tasks | Approved at the first review | A stronger model took over |
+  | --- | --- | --- | --- |
+  | sonnet | 12 | 9 of 11 reviewed | 2 (1 before the first review) |
+  | opus | 4 | 3 of 4 reviewed | 0 |
+
+  Model of the first build not known: 40 tasks. They are not in this table.
+  opus: 4 tasks are too few to compare. It takes at least 10.
+  A task counts for the model that built it first, also if a stronger model took over before the review.
+  The lighter model gets the smaller tasks, so a higher share doesn't show that it is better.
+  ```
+
+  A task counts for the model of its first build step in the log, even if a
+  stronger model took over later. The last column says how often that happened,
+  and how often before the first review. An approval then still counts for the
+  first model. Tasks without a build step are not counted. If the log doesn't say
+  which model did the first build, as for older builds, the task is "not known".
+  It is never guessed from a later build.
+
+  The log doesn't store an approval, so it is worked out from the order of the
+  steps, the same way as on the web page. Tasks that weren't reviewed yet are left
+  out of "of ... reviewed". With fewer than 10 tasks built first by a model, the
+  report says that this is too few to compare. A higher share doesn't show that a
+  lighter model is better, because it gets the smaller, easier tasks.
+
+  This part appears only once a model was saved for a build. With `--days`, it
+  covers the same tasks as the table. It is not on the web page.
 - **See it as a web page:** `factory dashboard --out page.html` writes one HTML
   file. It shows how many tasks have a pull request, went back to the owner or are
   unfinished, the average working time of those with a pull request, a chart of

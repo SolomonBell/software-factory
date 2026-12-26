@@ -47,7 +47,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried once, with TestIdea: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, the next runs save which model built each task. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, runs save which model built each task, and `factory report` compares the models' first tries. There are too few tasks with a saved model to compare yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Up to three builders at once, if their plans don't change the same code. Two worked at once in two runs, and three in the run after that. All three tasks were approved at the first review | | |
 | 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both | The morning summary for all projects in one message | |
@@ -192,7 +192,7 @@ such as the end of exams, or close the issue to go on.
 [installed](#working-on-the-factory-itself):
 
 ```sh
-factory report                      # each task's result and time, and the time per step
+factory report                      # task results and times, and each model's first tries
 factory dashboard --out page.html   # a web page with time per step, mistakes and benchmark scores
 factory dashboard --pulls pulls.json --out page.html   # with the merge rate, see docs/commands.md
 factory history 12                  # every step of one task
