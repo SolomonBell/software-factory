@@ -561,3 +561,4 @@
 {"at": "2026-12-26T21:34:29.781581+00:00", "run": "20261226-1957-99e9", "event": "review", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T21:35:48.092987+00:00", "run": "20261226-1957-99e9", "event": "changes", "task": 4, "project": "SolomonBell/testidea", "why": ["extra: 16 pictures from checking the page were committed to the project, where nothing uses them."]}
 {"at": "2026-12-26T21:35:50.862795+00:00", "run": "20261226-1957-99e9", "event": "build", "task": 4, "project": "SolomonBell/testidea", "model": "opus"}
+{"at": "2026-12-26T21:36:16.919051+00:00", "run": "20261226-1957-99e9", "event": "check", "task": 4, "project": "SolomonBell/testidea"}
