@@ -121,7 +121,7 @@ def test_the_next_run_picks_up_where_a_cut_off_run_stopped(online, monkeypatch, 
 
 def test_one_run_builds_two_tasks_at_once(online, monkeypatch, capsys):
     text = (Path(__file__).parents[1] / "schedule.toml").read_text(encoding="utf-8")
-    assert "tasks_at_once = 2" in text
+    assert "tasks_at_once = 3" in text
     (online / "schedule.toml").write_text(text, encoding="utf-8")
     both = [issue(), issue(number=8)]
     claim(monkeypatch, online, "--now", issues=both)
@@ -255,14 +255,17 @@ def test_a_second_task_of_another_project(online, monkeypatch, capsys):
     text = Path(__file__).parent.parent.joinpath("schedule.toml").read_text()
     (online / "schedule.toml").write_text(text)
     add(online, "mine", "start", 7, at=datetime.now(UTC))
-    lists = {"me/factory": [issue(), issue(number=8)], "me/game": [issue()]}
+    issues = [issue(number=number) for number in (7, 8, 9, 10)]
+    lists = {"me/factory": issues, "me/game": [issue()]}
     options = ["--projects", "--now", "--run", "mine", "--beside", "7"]
     options += ["--project", "me/factory"]
     assert claim(monkeypatch, online, *options, issues=lists) == 0
     assert "Project: me/factory\nTask: 8\n" in capsys.readouterr().out
-    # A refused second task doesn't end the run.
     assert claim(monkeypatch, online, *options, issues=lists) == 0
-    assert "already working on two tasks" in capsys.readouterr().out
+    assert "Project: me/factory\nTask: 9\n" in capsys.readouterr().out
+    # A refused task doesn't end the run.
+    assert claim(monkeypatch, online, *options, issues=lists) == 0
+    assert "already working on three tasks" in capsys.readouterr().out
     assert runlog.read(online)[-1].event == "start"
 
 

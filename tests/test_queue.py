@@ -219,6 +219,30 @@ def test_a_third_task_has_to_wait():
     assert second(issues, done, tasks_per_night=5).task == 9
 
 
+def test_three_at_once():
+    entries = [*WORKING, ago(0.5, "new", "start", 7)]
+    issues = [issue(number=number) for number in (4, 7, 9, 11)]
+    three = {"tasks_at_once": 3, "tasks_per_night": 5}
+    # Any unfinished task can be named, and none of them is given again.
+    for beside in (4, 7):
+        assert second(issues, entries, beside, **three).task == 9
+    entries.append(ago(0.4, "new", "start", 9))
+    with pytest.raises(Stop, match="already working on three"):
+        second(issues, entries, **three)
+    done = [*entries, ago(0.2, "new", "pull-request", 4)]
+    with pytest.raises(Stop, match="has finished task 4"):
+        second(issues, done, **three)
+    assert second(issues, done, 9, **three).task == 11
+
+
+def test_nothing_is_built_beside_an_app():
+    idea = {"labels": [{"name": "ready"}, {"name": "idea"}]}
+    entries = [*WORKING, ago(0.5, "new", "start", 7)]
+    issues = [issue(number=4), issue(number=7, **idea), issue(number=9)]
+    with pytest.raises(Stop, match="task 7 is an idea"):
+        second(issues, entries, tasks_at_once=3, tasks_per_night=5)
+
+
 def test_a_second_task_needs_an_unfinished_first_one_of_the_same_run():
     finished = [*WORKING, ago(0.5, "new", "pull-request", 4)]
     with pytest.raises(Stop, match="has finished task 4"):

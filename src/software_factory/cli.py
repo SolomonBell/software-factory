@@ -203,7 +203,7 @@ def _parser() -> argparse.ArgumentParser:
         "--beside",
         type=int,
         metavar="TASK",
-        help="claim a second task, while this run still works on this one",
+        help="claim another task, while this run still works on this one",
     )
 
     pick.add_argument(
