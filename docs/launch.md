@@ -22,6 +22,34 @@ The first launch always needs your yes, and the night run can't start one. After
 that, the website changes each time you merge a pull request. So a merge is also
 your yes to the new version.
 
+## Check the website
+
+After a launch, and after every merge that updates the website, one command can compare
+the website with the app's files. It is for apps without a build step, such as those from
+`factory new --kind web`. Wait until Vercel has finished, then run this in the app's
+folder with the website's own address:
+
+```sh
+git switch main
+git pull
+factory online https://my-app.vercel.app
+```
+
+It checks that the page opens without a login, that its files are online and the same as
+yours, and that private files such as the tests can't be opened. What to do with an error:
+
+- **Something differs or isn't online:** Vercel may still be busy, or your folder isn't on
+  the newest `main`. Wait a minute, pull and try again. If it stays, look at the newest
+  deployment on Vercel.
+- **A file can be opened by anyone:** add it to `.vercelignore` and merge that. Files
+  that were online may have been read, so replace any password that was in them.
+- **The page asks for a login or leads elsewhere:** check that you used the website's own
+  address. The longer address of a single deployment asks for a Vercel login, which is right.
+
+[Commands](commands.md#checking-a-website-after-its-launch) explains what it checks and
+what it can't see. `/launch-app` doesn't use this command by itself yet, and it hasn't
+been tried on a real website yet.
+
 ## Good to know
 
 - **Anyone with the link can open the app,** so nothing private belongs in it.
