@@ -46,7 +46,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
-| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones | A chart of the scores on the dashboard page | |
+| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones | On the dashboard page, a chart of the benchmark scores and one of the builder's first tries | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests a change to the builder's instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | Three at once | |

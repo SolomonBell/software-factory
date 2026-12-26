@@ -552,9 +552,12 @@ def test_a_line_that_cant_be_read_writes_no_page(command, tmp_path, bad, old):
 
 
 def test_the_page_with_scores_works_offline_on_a_phone_and_in_dark_mode(
-    benchmark_page,
+    benchmark_page, tmp_path
 ):
+    path = tmp_path / "project" / "benchmark" / "first-builds.jsonl"
+    path.write_text(result("alpha", True, commit="abc1234"))
     shown = benchmark_page(*full_run())
+    assert "First tries of the builder" in shown.text
     for text in ("http:", "https:", "url(", "@import"):
         assert text not in shown.html
     for tag, attrs in shown.tags:
@@ -725,3 +728,141 @@ def test_pull_requests_and_scores_are_on_the_same_page():
     shown = Page(text)
     assert pull_numbers(shown)[0] == ["1"]
     assert score_rows(shown) == [["2027-01-12", "7 of 10"]]
+
+
+HEADING = "First tries of the builder"
+
+
+def a_try(task, solved, commit, date="2027-01-05", **more):
+    return result(task, solved, date=date, commit=commit, **more)
+
+
+@pytest.fixture
+def tries_page(command, tmp_path):
+    """Runs the command with these first tries, on a project without tasks.toml."""
+    folder = tmp_path / "project" / "benchmark"
+    folder.mkdir()
+
+    def run(*lines):
+        text = "".join(f"{line}\n" for line in lines)
+        (folder / "first-builds.jsonl").write_text(text, encoding="utf-8")
+        assert command(MIXED)[0] == 0
+        return Page((tmp_path / "page.html").read_text(encoding="utf-8"))
+
+    return run
+
+
+def try_rows(shown):
+    found = [rows for _, _, rows in shown.tables if rows[0][0] == "Version"]
+    assert len(found) <= 1
+    return found[0][1:] if found else None
+
+
+def test_first_tries_come_below_the_benchmark_score(tries_page):
+    shown = tries_page(a_try("alpha", True, "abc1234"))
+    assert shown.html.index("Benchmark score") < shown.html.index(HEADING)
+    assert try_rows(shown) == [["abc1234", "2027-01-05", "1 of 1"]]
+
+
+def test_each_version_has_a_row_and_a_bar_in_the_files_order(tries_page):
+    shown = tries_page(
+        a_try("alpha", True, "bbbbbbb"),
+        a_try("alpha", False, "aaaaaaa", date="2027-01-07"),
+        a_try("bravo", True, "bbbbbbb", date="2027-01-06"),
+        a_try("held back", 2, "bbbbbbb", date="2027-01-06", total=4),
+        a_try("bravo", False, "aaaaaaa", date="2027-01-08"),
+    )
+    assert try_rows(shown) == [
+        ["bbbbbbb", "2027-01-06", "4 of 6"],
+        ["aaaaaaa", "2027-01-08", "0 of 2"],
+    ]
+    headers = [rows[0] for _, _, rows in shown.tables]
+    assert ["Version", "Last result (UTC)", "Tasks solved"] in headers
+    assert bar_widths(shown)[-2:] == ["width: 67%", "width: 0%"]
+
+
+def test_the_first_tries_are_explained(tries_page):
+    text = tries_page(a_try("alpha", True, "abc1234")).text
+    for part in (
+        "lighter model",
+        "before anyone reviewed",
+        "can't be compared with the benchmark score",
+        "can be luck",
+    ):
+        assert part in text
+
+
+def test_first_tries_never_show_how_a_task_went(tries_page):
+    def lines(alpha, held, **more):
+        return [
+            a_try("alpha", alpha, "abc1234", **more),
+            a_try("bravo", not alpha, "abc1234"),
+            a_try("held back", held, "abc1234", total=2),
+        ]
+
+    first = tries_page(*lines(True, 1, failed=["secret-check"]))
+    second = tries_page(*lines(False, 1))
+    assert first.html == second.html
+    assert try_rows(first) == [["abc1234", "2027-01-05", "2 of 4"]]
+    for text in ("alpha", "bravo", "held", "secret-check"):
+        assert text not in first.html.lower()
+
+
+@pytest.mark.parametrize("text", [None, "", "\n  \n\n"])
+def test_without_first_tries_the_page_is_the_same(command, tmp_path, text):
+    if text is not None:
+        (tmp_path / "project" / "benchmark").mkdir()
+        (tmp_path / "project" / "benchmark" / "first-builds.jsonl").write_text(text)
+    assert command(MIXED)[0] == 0
+    html = (tmp_path / "page.html").read_text(encoding="utf-8")
+    assert html == page(MIXED, UTC)
+    assert HEADING not in html
+
+
+def test_the_section_changes_nothing_else_on_the_page(benchmark_page, tmp_path):
+    without = benchmark_page(*full_run())
+    path = tmp_path / "project" / "benchmark" / "first-builds.jsonl"
+    path.write_text(a_try("alpha", False, "abc1234"))
+    given = benchmark_page(*full_run())
+    start = given.html.index(f"<h2>{HEADING}</h2>")
+    end = given.html.index("</main>")
+    assert given.html[:start] + given.html[end:] == without.html
+    assert score_rows(given) == score_rows(without) == [["2027-01-05", "4 of 4"]]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"private":',
+        b"[1]",
+        b'{"private": "\xff"}',
+        a_try("alpha", True, "abc1234", date="2027-13-01").encode(),
+        a_try("alpha", "private", "abc1234").encode(),
+        b'{"date": "2027-01-05", "task": "alpha", "solved": true}',
+        a_try("alpha", True, 1234567).encode(),
+        a_try("alpha", True, "private").encode(),
+    ],
+)
+@pytest.mark.parametrize("old", [None, "old"])
+def test_a_bad_first_try_writes_no_page(command, tmp_path, bad, old):
+    folder = tmp_path / "project" / "benchmark"
+    folder.mkdir()
+    path = folder / "first-builds.jsonl"
+    good = a_try("alpha", True, "abc1234").encode()
+    path.write_bytes(good + b"\n\n" + bad + b"\n")
+    out = tmp_path / "page.html"
+    if old:
+        out.write_text(old)
+    code, printed, error = command(MIXED, out)
+    assert (code, printed) == (1, "")
+    assert error.startswith(f"error: {path}, line 3: ")
+    assert "private" not in error
+    assert (out.read_text() if out.exists() else None) == old
+
+
+def test_the_docs_describe_the_first_tries():
+    docs = Path(__file__).parents[1] / "docs" / "commands.md"
+    text = docs.read_text(encoding="utf-8")
+    item = text.split("**See it as a web page:**")[1].split("\n- **")[0]
+    assert HEADING in item
+    assert "benchmark/first-builds.jsonl" in item
