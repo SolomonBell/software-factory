@@ -89,6 +89,23 @@ factory experiment final experiments/height     # test the best three on the kep
 - **When the data changes, everything is trained again,** because old scores can't be
   compared with new ones. The old results stay in the file, and their hours still count.
 
+## How to read the page
+
+- **Mistakes:** the page shows each mistake once for each model, and in how many repeats it was
+  found. "3 read as 8, in 5 of 5 repeats (2 to 4 times each)" means that every repeat named it,
+  and how often it happened in one repeat. A repeat names at most ten mistakes, so the others may
+  have made it too. After the final test, these are the mistakes on the kept-aside data.
+- **"Probably the same model":** these choices got exactly the same score and mistakes in every
+  repeat. So the setting that differs seems to make no difference. If the project saves no
+  mistakes, only the scores were compared, which is a weaker sign. If their final tests differ,
+  the page says that they are not the same model.
+
+If such choices are among the best three, they use up more than one of the three places in the
+final test. The page warns about that before `final`, while you can still change it: add tries
+with clearly other settings to `tries.toml`, and `run` again. Only tries that score better push
+the others down, and the page says how many of them are needed. The factory doesn't leave out a
+choice by itself.
+
 ## What the project's programs must do
 
 `train` and `test` can be any commands, in any language. They run in the project's main
@@ -106,6 +123,10 @@ second) and `mistakes` (up to ten short texts about where the model is wrong):
 ```json
 {"score": 4.2, "details": {"answers per second": 900}, "mistakes": ["Worse for children"]}
 ```
+
+If you count how often a mistake happened, write that at the end as "(3 times)", such as
+"3 read as 8 (3 times)". Then the page knows that it is the same mistake in each repeat, also if
+the count differs.
 
 ## What is checked and what isn't
 

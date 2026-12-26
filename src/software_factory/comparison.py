@@ -4,6 +4,9 @@ It never picks the winner. It also says what the numbers can't show, such as a l
 is only luck, and what was never tried.
 """
 
+import json
+import re
+
 from software_factory import experiment
 from software_factory.experiment import (
     DONE,
@@ -18,6 +21,8 @@ from software_factory.experiment import (
 )
 
 SHOWN = 10
+# How often a mistake happened, such as "3 read as 8 (2 times)".
+COUNTED = re.compile(r"(.*\S)\s*\(([0-9]{1,9}) times?\)", re.DOTALL)
 
 
 def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
@@ -44,6 +49,7 @@ def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
         "**You pick the winner.** This page only compares.",
         _table(groups, order[:SHOWN], tested),
         _luck(plan, groups, order),
+        _probably_same(groups, order, tested, final_started=bool(chosen)),
         _kept_aside(tested, len({id for id, _ in chosen})),
         _mistakes(groups, order[:FINALISTS], tested),
         _what_was_done(plan, tries, results, groups, data),
@@ -133,6 +139,107 @@ def _luck(plan: Plan, groups: dict[str, list[Result]], order: list[str]) -> str:
     )
 
 
+def _probably_same(
+    groups: dict[str, list[Result]],
+    order: list[str],
+    tested: dict[str, list[Result]],
+    final_started: bool,
+) -> str:
+    """Names choices that can't be told apart. It changes no order and no finalist."""
+    alike: dict[tuple, list[str]] = {}
+    for id in order:
+        alike.setdefault(_outcome(groups[id]), []).append(id)
+    same = [ids for ids in alike.values() if len(ids) > 1]
+    parts = []
+    for ids in same[:SHOWN]:
+        part = _same_results(groups, ids, tested)
+        if not final_started:
+            part += _places_used_up(groups, order, ids)
+        parts.append(part)
+    if len(same) > SHOWN:
+        parts.append(f"And {len(same) - SHOWN} more groups with the same results.")
+    return "\n\n".join(parts)
+
+
+def _outcome(group: list[Result]) -> tuple:
+    """What two runs of the same model have in common. Time and speed always differ."""
+    by_seed = sorted(group, key=lambda one: one.seed)
+    return tuple((one.score, one.mistakes) for one in by_seed)
+
+
+def _same_results(
+    groups: dict[str, list[Result]], ids: list[str], tested: dict[str, list[Result]]
+) -> str:
+    first = groups[ids[0]]
+    saved = any(one.mistakes for one in first)
+    what = "score and mistakes" if saved else "score"
+    when = "in every repeat" if len(first) > 1 else "in their only training"
+    names = _differing(groups, ids)
+    text = (
+        f"{_and([f'`{id}`' for id in ids])} got exactly the same {what} {when}. "
+        f"They differ only in {_and(names)}"
+    )
+    weaker = (
+        ""
+        if saved
+        else " Only the scores were compared, because no mistakes were saved, so this "
+        "is a weaker sign."
+    )
+    final = [id for id in ids if id in tested]
+    if len({_outcome(tested[id]) for id in final}) > 1:
+        which = "the same model" if len(final) == 2 else "all the same model"
+        return (
+            f"**Same results in training:** {text}.{weaker} But the final tests of "
+            f"{_and([f'`{id}`' for id in final])} differ, so they are not {which}."
+        )
+    seem = "it seems" if len(names) == 1 else "these seem"
+    return (
+        f"**Probably the same model:** {text}, so {seem} to make no difference here."
+        f"{weaker}"
+    )
+
+
+def _places_used_up(
+    groups: dict[str, list[Result]], order: list[str], ids: list[str]
+) -> str:
+    finalists = order[:FINALISTS]
+    used = sum(id in finalists for id in ids)
+    if used < 2:
+        return ""
+    # As many better tries as it takes to push the second one out of the final test.
+    needed = FINALISTS - order.index(ids[1])
+    tries = "1 such try is" if needed == 1 else f"{needed} such tries are"
+    return (
+        f" **In the final test, they would use up {used} of the {len(finalists)} "
+        "places.** To avoid that, add tries with clearly other settings to "
+        f"`tries.toml`, not just another value of {_and(_differing(groups, ids))}, and "
+        "train them before `factory experiment final`. Only a try that scores better "
+        f"than these pushes them down, and {tries} needed. Nothing is left out by "
+        "itself."
+    )
+
+
+def _differing(groups: dict[str, list[Result]], ids: list[str]) -> list[str]:
+    """The names of the settings that aren't the same in all of these choices."""
+    found: dict[str, set[str]] = {}
+    for id in ids:
+        for name, value in groups[id][0].settings.items():
+            found.setdefault(name, set()).add(json.dumps(value))
+    everywhere = set.intersection(*(set(groups[id][0].settings) for id in ids))
+    return [
+        _text(name)
+        for name, values in found.items()
+        if len(values) > 1 or name not in everywhere
+    ]
+
+
+def _and(words: list[str]) -> str:
+    if len(words) > SHOWN:
+        words = [*words[:SHOWN], f"{len(words) - SHOWN} more"]
+    *others, last = words
+    return f"{', '.join(others)} and {last}" if others else last
+
+
 def _kept_aside(tested: dict[str, list[Result]], chosen: int) -> str:
     if len(tested) < chosen:
         return (
@@ -157,11 +264,44 @@ def _mistakes(
 ) -> str:
     lines = []
     for id in best:
-        found = [text for one in tested.get(id, groups[id]) for text in one.mistakes]
-        lines += [f"- `{id}`: {_text(text)}" for text in dict.fromkeys(found)]
+        lines += [f"- `{id}`: {line}" for line in _counted(tested.get(id, groups[id]))]
     if not lines:
         return "## Where the best ones make mistakes\n\nThe project didn't save this."
-    return "## Where the best ones make mistakes\n\n" + "\n".join(lines)
+    return (
+        "## Where the best ones make mistakes\n\n"
+        "Each mistake is shown once for each model, with the number of repeats that "
+        'named it. A count at the end, such as "(3 times)", doesn\'t make it another '
+        "mistake. A repeat names at most ten mistakes, so the other repeats may have "
+        "made it too.\n\n" + "\n".join(lines)
+    )
+
+
+def _counted(group: list[Result]) -> list[str]:
+    """Each mistake once, the one that most repeats have in common first."""
+    seeds: dict[str, set[int]] = {}
+    counts: dict[str, list[int | None]] = {}
+    for one in group:
+        for text in one.mistakes:
+            match = COUNTED.fullmatch(text)
+            mistake = match[1] if match else text
+            seeds.setdefault(mistake, set()).add(one.seed)
+            counts.setdefault(mistake, []).append(int(match[2]) if match else None)
+    repeats = "repeat" if len(group) == 1 else "repeats"
+    return [
+        f"{_text(mistake)}, in {len(seeds[mistake])} of {len(group)} {repeats}"
+        f"{_how_often(counts[mistake])}"
+        for mistake in sorted(seeds, key=lambda one: -len(seeds[one]))
+    ]
+
+
+def _how_often(counts: list[int | None]) -> str:
+    # "Each" would be wrong if one of them didn't say how often.
+    if None in counts:
+        return ""
+    low, high = min(counts), max(counts)
+    if low == high:
+        return f" ({low} {'time' if low == 1 else 'times'} each)"
+    return f" ({low} to {high} times each)"
 
 
 def _what_was_done(
@@ -174,11 +314,15 @@ def _what_was_done(
     newest = experiment.trained(results, data)
     listed = {one.id for one in tries}
     failed = [one for one in newest.values() if one.status == FAILED]
-    hours = experiment.used_hours(results)
+    took = _in_words(experiment.used_hours(results) * 3600)
+    if plan.hours < 1:
+        limit = _amount(f"{plan.hours * 60:g}", "minute")
+    else:
+        limit = _amount(f"{plan.hours:g}", "hour")
     lines = [
         f"- {len(groups)} of {len(tries)} choices of settings on the list have a "
         f"score, with {plan.repeats} trainings each.",
-        f"- All trainings together took {hours:.1f} of at most {plan.hours:g} hours.",
+        f"- All trainings together took {took} of at most {limit}.",
     ]
     if unfinished := len(tries) - len(groups):
         lines.append(
@@ -233,6 +377,20 @@ def _time(seconds: float) -> str:
     if seconds < 60:
         return f"{seconds:.1f} s"
     return f"{seconds / 60:.1f} min" if seconds < 3600 else f"{seconds / 3600:.1f} h"
+
+
+def _in_words(seconds: float) -> str:
+    if seconds < 1:
+        return "less than 1 second"
+    for length, unit in ((1, "second"), (60, "minute")):
+        # Rounded first, so that 59.99 seconds are 1 minute and not 60 seconds.
+        if round(seconds / length, 1) < 60:
+            return _amount(f"{seconds / length:.1f}".removesuffix(".0"), unit)
+    return _amount(f"{seconds / 3600:.1f}".removesuffix(".0"), "hour")
+
+
+def _amount(number: str, unit: str) -> str:
+    return f"{number} {unit}" if number == "1" else f"{number} {unit}s"
 
 
 def _size(size: float) -> str:

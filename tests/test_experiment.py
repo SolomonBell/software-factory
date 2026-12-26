@@ -699,3 +699,267 @@ def test_an_unfinished_final_test_is_shown_as_such(project, capsys):
     assert factory(project, "final") == 0
     assert "3 tests failed. Fix the test command" in capsys.readouterr().out
     assert "0 of 3 models have all their results" in compare(project, capsys)
+
+
+def rewrite(project, edit):
+    """Changes each result on the disk, so that no test has to wait for a time."""
+    changed = results(project)
+    for one in changed:
+        edit(one)
+    text = "".join(json.dumps(one) + "\n" for one in changed)
+    (project / "height/results.jsonl").write_text(text)
+
+
+@pytest.mark.parametrize(
+    ("hours", "seconds", "shown"),
+    [
+        ("0.5", 0, "less than 1 second of at most 30 minutes"),
+        ("0.5", 1, "1 second of at most 30 minutes"),
+        ("0.5", 45, "45 seconds of at most 30 minutes"),
+        ("0.5", 59.99, "1 minute of at most 30 minutes"),
+        ("0.5", 144.8, "2.4 minutes of at most 30 minutes"),
+        ("1.0", 3599.9, "1 hour of at most 1 hour"),
+        ("2.5", 5400, "1.5 hours of at most 2.5 hours"),
+    ],
+)
+def test_the_page_shows_the_time_in_a_fitting_unit(
+    project, capsys, hours, seconds, shown
+):
+    change(project, "height/plan.toml", "hours = 1", f"hours = {hours}")
+    assert factory(project, "run") == 0
+    rewrite(project, lambda one: one.update(seconds=seconds / 5))
+    page = compare(project, capsys)
+    assert f"All trainings together took {shown}." in page
+    assert "took 0.0" not in page
+
+
+def named(project, *mistakes):
+    """Lets each repeat name its own mistakes."""
+    old = '"mistakes": ["short | people"]'
+    change(project, "train.py", old, f'"mistakes": {list(mistakes)}[seed]')
+    old = f"hours = 1\nrepeats = {len(mistakes)}"
+    change(project, "height/plan.toml", "hours = 1", old)
+    assert factory(project, "run") == 0
+
+
+def mistakes_of_the_best(project, page):
+    best = max((one for one in results(project) if one["score"]), key=score)["id"]
+    start = f"- `{best}`: "
+    lines = [line for line in page.splitlines() if line.startswith(start)]
+    return [line.removeprefix(start) for line in lines]
+
+
+def score(one):
+    return one["score"]
+
+
+def test_the_same_mistake_in_several_repeats_is_shown_once(project, capsys):
+    named(
+        project,
+        ["9 read as 4 (1 time)", "3 read as 8 (3 times)", "in the dark"],
+        ["3 read as 8 (2 times)", "1 read as 7 (5 times)"],
+        ["3 read as 8 (4 times)", "in the dark", "1 read as 7 (5 times)"],
+    )
+    page = compare(project, capsys)
+    assert mistakes_of_the_best(project, page) == [
+        "3 read as 8, in 3 of 3 repeats (2 to 4 times each)",
+        "in the dark, in 2 of 3 repeats",
+        "1 read as 7, in 2 of 3 repeats (5 times each)",
+        "9 read as 4, in 1 of 3 repeats (1 time each)",
+    ]
+    assert "Each mistake is shown once for each model" in page
+    assert "with the number of repeats that named it" in page
+
+
+def test_mistakes_that_differ_stay_apart(project, capsys):
+    named(
+        project,
+        ["3 read as 8 (2 times)", "Worse for children (5%)", "(2 times)"],
+        ["3 read as 5 (2 times)", "Worse for children (9%)", "(3 times)"],
+    )
+    assert mistakes_of_the_best(project, compare(project, capsys)) == [
+        "3 read as 8, in 1 of 2 repeats (2 times each)",
+        "Worse for children (5%), in 1 of 2 repeats",
+        "(2 times), in 1 of 2 repeats",
+        "3 read as 5, in 1 of 2 repeats (2 times each)",
+        "Worse for children (9%), in 1 of 2 repeats",
+        "(3 times), in 1 of 2 repeats",
+    ]
+
+
+def test_one_repeat_that_names_a_mistake_twice_counts_once(project, capsys):
+    named(project, ["old (2 times)", "old (3 times)", "new", "new (2 times)"], [])
+    assert mistakes_of_the_best(project, compare(project, capsys)) == [
+        "old, in 1 of 2 repeats (2 to 3 times each)",
+        # It didn't say how often each time, so the page doesn't either.
+        "new, in 1 of 2 repeats",
+    ]
+
+
+def test_mistakes_of_the_final_test_are_counted_too(project, capsys):
+    change(project, "test.py", "/ 10}", '/ 10, "mistakes": ["far away (2 times)"]}')
+    named(project, ["short"], ["short"])
+    assert factory(project, "final") == 0
+    page = compare(project, capsys)
+    assert mistakes_of_the_best(project, page) == [
+        "far away, in 2 of 2 repeats (2 times each)"
+    ]
+    assert "Each mistake is shown once for each model" in page
+
+
+def equal(project, *worth, repeats=2):
+    """Trains with depth 0 to 3 worth this much. Depth 0 is the simple model."""
+    change(project, "height/plan.toml", "hours = 1", f"hours = 1\nrepeats = {repeats}")
+    change(
+        project,
+        "train.py",
+        '"depth", 0)',
+        f'"depth", 0)\nif depth < 4: depth = {worth}[depth]',
+    )
+    assert factory(project, "run") == 0
+
+
+def id_of(project, depth):
+    for one in results(project):
+        if one["settings"].get("depth", 0) == depth:
+            return one["id"]
+
+
+def about_the_same(page):
+    marks = ("**Probably the same", "**Same results in training")
+    return [line for line in page.splitlines() if line.startswith(marks)]
+
+
+def test_equal_choices_are_named_before_they_use_up_the_final_test(project, capsys):
+    equal(project, 0, 1, 1, 3)
+    [line] = about_the_same(compare(project, capsys))
+    assert f"`{id_of(project, 1)}` and `{id_of(project, 2)}` got exactly" in line
+    assert "the same score and mistakes in every repeat" in line
+    assert "They differ only in depth" in line
+    assert "use up 2 of the 3 places" in line
+    assert "`tries.toml`, not just another value of depth" in line
+    assert "1 such try is needed" in line
+    # The page only warns. Both still get the final test, and are named after it.
+    assert factory(project, "final") == 0
+    tests = [one for one in results(project) if one["status"] == "started"]
+    assert [one["settings"]["depth"] for one in tests] == [3, 3, 1, 1, 2, 2]
+    [line] = about_the_same(compare(project, capsys))
+    assert line.startswith("**Probably the same model:**")
+    assert "places" not in line
+
+
+@pytest.mark.parametrize(
+    ("worth", "warning"),
+    [
+        ((0, 1, 3, 3), "use up 2 of the 3 places"),
+        ((0, 3, 3, 3), "use up 3 of the 3 places"),
+        ((0, 0, 2, 3), None),
+    ],
+)
+def test_the_warning_fits_the_places_of_equal_choices(project, capsys, worth, warning):
+    equal(project, *worth)
+    [line] = about_the_same(compare(project, capsys))
+    if warning:
+        assert warning in line
+        assert "2 such tries are needed" in line
+    else:
+        assert "differ only in model and depth, so these seem" in line
+        assert "places" not in line
+
+
+def test_only_two_choices_have_only_two_places(project, capsys):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1]")
+    equal(project, 1, 1, repeats=1)
+    [line] = about_the_same(compare(project, capsys))
+    assert "in their only training" in line
+    assert "use up 2 of the 2 places" in line
+
+
+@pytest.mark.parametrize("part", [{"score": 0.6000001}, {"mistakes": ["other"]}])
+def test_one_difference_in_one_repeat_is_enough_to_be_not_the_same(
+    project, capsys, part
+):
+    equal(project, 0, 1, 1, 3)
+    other = id_of(project, 2)
+    rewrite(
+        project,
+        lambda one: one.update(part if one["id"] == other and one["seed"] else {}),
+    )
+    assert about_the_same(compare(project, capsys)) == []
+
+
+def test_different_final_tests_show_that_equal_choices_are_not_the_same(
+    project, capsys
+):
+    equal(project, 0, 1, 1, 3)
+    assert factory(project, "final") == 0
+    first, second = id_of(project, 1), id_of(project, 2)
+
+    def edit(one):
+        if (one["kind"], one["status"], one["id"]) == ("test", "done", second):
+            one["score"] += 0.1
+
+    rewrite(project, edit)
+    [line] = about_the_same(compare(project, capsys))
+    assert line.startswith("**Same results in training:**")
+    assert f"But the final tests of `{first}` and `{second}` differ" in line
+    assert "so they are not the same model" in line
+    assert "no difference here" not in line
+
+
+def test_a_repeated_final_test_is_compared_by_its_seed(project, capsys):
+    change(
+        project,
+        "test.py",
+        "size / 10",
+        'size / 10 + int(os.environ["FACTORY_MODEL"][-1])',
+    )
+    equal(project, 0, 1, 1, 3)
+    assert factory(project, "final") == 0
+    second = id_of(project, 2)
+    lines = results(project)
+    # As if seed 0 had failed first and was tested again after seed 1.
+    late = [
+        one
+        for one in lines
+        if (one["id"], one["seed"], one["kind"]) == (second, 0, "test")
+    ]
+    lines = [one for one in lines if one not in late] + late
+    text = "".join(json.dumps(one) + "\n" for one in lines)
+    (project / "height/results.jsonl").write_text(text)
+    [line] = about_the_same(compare(project, capsys))
+    assert line.startswith("**Probably the same model:**")
+
+
+def test_results_without_mistakes_and_details_still_give_a_page(project, capsys):
+    equal(project, 0, 1, 1, 3)
+
+    def edit(one):
+        del one["mistakes"], one["details"]
+
+    rewrite(project, edit)
+    page = compare(project, capsys)
+    [line] = about_the_same(page)
+    assert "exactly the same score in every repeat" in line
+    assert "Only the scores were compared" in line
+    assert "The project didn't save this" in page
+
+
+def test_very_many_equal_choices_do_not_fill_the_page(project, capsys):
+    old = "depth = { from = 1, to = 9 }"
+    change(project, "height/plan.toml", old, "depth = { from = 1, to = 99 }")
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", str(list(range(1, 25))))
+    change(project, "train.py", '"depth", 0)', '"depth", 0) + 9')
+    assert factory(project, "run") == 0
+
+    def edit(worth):
+        return lambda one: one.update(score=worth(one["settings"].get("depth", 0)))
+
+    rewrite(project, edit(lambda depth: 1))
+    [line] = about_the_same(compare(project, capsys))
+    assert line.count("`") == 2 * 10 + 4  # Ten ids, a file and a command.
+    assert " and 15 more got exactly" in line
+    rewrite(project, edit(lambda depth: depth // 2))
+    page = compare(project, capsys)
+    assert len(about_the_same(page)) == 10
+    assert "And 2 more groups with the same results." in page
