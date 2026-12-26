@@ -30,10 +30,14 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
 
 ## Steps
 
-1. **Start or continue.** Look on GitHub for branches `claude/improve-DATE`. A branch
+1. **Start or continue.** Look on GitHub for branches `claude/improve-DATE`, also with a
+   number at the end, such as `claude/improve-2027-01-05-2`. Branches that start with
+   `claude/improve-results-` only hold results, so leave them out. A branch
    is finished if its last commit message starts with `Finished`. If one is not, go on
    with it. If all are finished and the newest is from the last seven days, say so and
-   stop, unless the owner asked for another test. Otherwise start a new branch from main.
+   stop, unless the owner asked for another test. Otherwise start a new branch from the newest
+   main. If a branch name is taken, here or in step 6, add `-2`, or the next free number.
+   Never add to a finished branch.
    - OLD is the commit on main where the branch started. NEW is the commit on the branch
      that changes `builder.md`, once there is one.
    - Prepare as in step 1 of `/run-benchmark`: a SOLUTIONS folder with the clone on your
@@ -87,8 +91,9 @@ rules about folders, environments and deleting SOLUTIONS, with these differences
 - Don't answer, correct or remind it. If it stops early or gets stuck, commit what there
   is and score that.
 - If something else cut it off before it ended by itself, such as the usage limit, a crash
-  or a lost connection, score nothing. Delete that task's folder, its `-origin.git` folder
-  and its environment, and do the task again from the start with a new builder. Other
+  or a lost connection, score nothing. Delete that task's folder, its `-origin.git` folder,
+  its environment and the scratch files that the builder left in other places, such as
+  `/tmp`, but not your own copies. Then do the task again from the start with a new builder. Other
   held-back tasks that are finished stay as they are, unless their folders are gone when
   you continue; then do those again too. These are the only reasons to do a task again,
   and they are the same for OLD and NEW.
