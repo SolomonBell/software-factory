@@ -208,6 +208,7 @@ No program checks it.
 | Guide | For |
 | --- | --- |
 | [How it works](docs/how-it-works.md) | One task from start to finish, and why it is built this way |
+| [Decisions and failures](docs/decisions.md) | The choices behind the project, and an honest list of what failed |
 | [Commands](docs/commands.md) | The `factory` commands, with examples |
 | [Set up the schedule](docs/schedule.md) | Choosing the hours and starting it |
 | [From an idea to an app](docs/ideas.md) | Having it build a small app |
