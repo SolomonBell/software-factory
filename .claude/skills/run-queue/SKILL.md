@@ -94,8 +94,10 @@ It doesn't save any usage. `tasks_at_once` in `schedule.toml` is the most there 
    owner there, go on without it.
 3. If `tasks_at_once` is 3, do 1 and 2 once more for a third task, C. `--beside A` stays
    right, because it can name any task you are working on.
-4. Compare the `Files` of all plans with `factory together`. Leave out `README.md`, which
-   nearly every task changes.
+4. Compare the `Files` of all plans with `factory together`. Leave out `README.md` and
+   `docs/commands.md`. Nearly every task changes one of them, mostly in a part of its own.
+   Leave the file in for plans that change the same section of it. If a plan has nothing
+   else, give `task-N` as its only file, because an empty list has to wait.
    - Build the tasks after `Together:` at the same time, as below.
    - Build the tasks under `Waiting:` after all of those are finished, one at a time,
      whatever the reason says. If its plan clashes with another task on a file, say in its
@@ -123,9 +125,10 @@ It doesn't save any usage. `tasks_at_once` in `schedule.toml` is the most there 
    with the number of its own task.
 7. Before step 9, look at the files that the branch really changes, with
    `git diff --name-only refs/remotes/origin/main...HEAD`, and compare them with the other
-   branches as they are now. If two change the same file apart from `README.md`, say so in
-   the text of the pull request. Then do step 9 for each task as soon as it is ready. Don't
-   change a pull request after its `pull-request` is recorded.
+   branches as they are now. If two change the same file, even `README.md` or
+   `docs/commands.md`, say so in the text of the pull request. Then do step 9 for each
+   task as soon as it is ready. Don't change a pull request after its `pull-request` is
+   recorded.
 8. When all have a result, remove the copies with `git worktree remove`, and go back to
    step 2 of "Steps".
 
