@@ -150,6 +150,9 @@ explains the design.
   hasn't happened yet.
 - **It stops instead of guessing.** After two rounds of review without approval, or when
   something is unclear, the task goes back to you with the label `needs-owner`.
+- **It doesn't try forever.** After five attempts that were cut off, no scheduled run
+  tries a task again. The morning summary (`factory summary`) then lists it and says
+  what you can do.
 
 Some of these are checked by code, and some are only instructions to an agent.
 [How it works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.

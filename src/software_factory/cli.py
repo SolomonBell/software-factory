@@ -763,7 +763,8 @@ def _dashboard(args) -> list[str]:
 
 def _summary(args) -> list[str]:
     items = json.load(sys.stdin)
-    _print_safely(summary.text(items, _entries(args), _now()))
+    name = projects.log_name(args.root, args.project)
+    _print_safely(summary.text(items, runlog.read(args.root), _now(), name))
     return []
 
 

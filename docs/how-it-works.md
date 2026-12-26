@@ -113,6 +113,9 @@ the commands:
 - **Which tasks may start.** The owner wrote the issue, and it has the `ready` label.
 - **When the queue may work.** `factory next` checks for a pause, the hours, the
   nightly limit, other runs and a waiting undo. It skips a task after five unfinished attempts.
+  The morning summary (`factory summary`) then lists the task under its own heading,
+  "Given up after 5 attempts that were cut off", every day until the owner acts:
+  type `/run-task` with its number, or split it into smaller tasks and close it.
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
 - **What was reviewed.** `factory unchanged` fails if the work, or its branch on GitHub,

@@ -3,9 +3,10 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from test_runlog import listed
 from test_task import issue
 
-from software_factory import cli, runlog
+from software_factory import cli, queue, runlog
 from software_factory.cli import main
 from software_factory.runlog import Entry
 from software_factory.summary import text
@@ -16,8 +17,14 @@ MINUTE = timedelta(minutes=1)
 DAY = timedelta(hours=24)
 
 
-def log(number, event="build", age=timedelta(hours=3)):
-    return Entry(NOW - age, "a", event, number)
+def log(number, event="build", age=timedelta(hours=3), run="a", project=None):
+    return Entry(NOW - age, run, event, number, project)
+
+
+def starts(number, count=queue.MAX_ATTEMPTS, age=timedelta(hours=3), project=None):
+    """Attempts by different runs: run1, run2 and so on."""
+    runs = [f"run{n}" for n in range(1, count + 1)]
+    return [log(number, "start", age, run, project) for run in runs]
 
 
 def pull(number, age=timedelta(hours=2), from_repo=1, **changes):
@@ -189,3 +196,107 @@ def test_a_pull_request_that_undoes_a_change_comes_first():
         f'- #101: Undo "Add a clock" {link(1)}\n\n'
         "Unfinished:\n- #7: T"
     )
+
+
+GIVEN_UP = """\
+Given up after 5 attempts that were cut off. No scheduled run tries these again.
+Type /run-task with the number in Claude Code, or split the task into smaller ones \
+and close it:
+- #7: T"""
+UNFINISHED = "Unfinished:\n- #7: T"
+HOUR = timedelta(hours=1)
+
+
+def test_a_task_that_was_given_up_is_listed_days_later():
+    found = text([issue(title="T")], starts(7, age=5 * DAY), NOW)
+    assert found == f"{NOTHING}\n\n{GIVEN_UP}"
+
+
+def test_a_task_that_was_given_up_last_night_is_listed_once():
+    entries = [*starts(7), log(7, "build", run="run5")]
+    assert text([issue(title="T")], entries, NOW) == GIVEN_UP
+
+
+def test_the_other_groups_go_around_the_tasks_that_were_given_up():
+    items = [issue(title="T"), asking(4, title="Q"), issue(number=9, title="U")]
+    entries = [*starts(7), log(4, "needs-owner"), log(9, "start")]
+    assert text(items, entries, NOW) == (
+        f"Waiting for an answer:\n- #4: Q\n\n{GIVEN_UP}\n\nUnfinished:\n- #9: U"
+    )
+
+
+def test_tasks_that_were_given_up_are_sorted_by_number():
+    items = [issue(number=n, title="T") for n in (10, 7)]
+    entries = [*starts(10), *starts(7)]
+    assert text(items, entries, NOW) == f"{GIVEN_UP}\n- #10: T"
+
+
+def test_four_attempts_are_not_given_up():
+    items = [issue(title="T")]
+    assert text(items, starts(7, count=4), NOW) == UNFINISHED
+    assert text(items, starts(7, count=4, age=5 * DAY), NOW) == NOTHING
+
+
+def test_a_task_with_an_open_pull_request_is_not_given_up():
+    items = [issue(title="T"), pull(7)]
+    assert text(items, starts(7), NOW) == f"Ready for your yes:\n- #7: T {link(7)}"
+    assert text(items, starts(7, age=5 * DAY), NOW) == NOTHING
+
+
+def test_a_strangers_pull_request_does_not_hide_a_task_that_was_given_up():
+    items = [issue(title="T"), pull(7, from_repo=2)]
+    assert text(items, starts(7), NOW) == GIVEN_UP
+
+
+def test_a_task_that_waits_for_the_owner_is_not_given_up():
+    items = [asking(7, title="T")]
+    assert text(items, starts(7), NOW) == "Waiting for an answer:\n- #7: T"
+    assert text(items, starts(7, age=5 * DAY), NOW) == NOTHING
+
+
+def test_a_task_without_the_ready_label_is_not_given_up():
+    items = [issue(title="T", labels=[])]
+    assert text(items, starts(7, age=5 * DAY), NOW) == NOTHING
+
+
+def test_attempts_before_a_result_do_not_count():
+    entries = [*starts(7), log(7, "needs-owner"), log(7, "start", run="run6")]
+    assert text([issue(title="T")], entries, NOW) == UNFINISHED
+
+
+@pytest.mark.parametrize(
+    ("last", "expected"),
+    [
+        (log(7, "build", HOUR, "run5"), UNFINISHED),
+        (log(7, "build", queue.SILENCE - MINUTE, "run5"), UNFINISHED),
+        (log(7, "build", queue.SILENCE, "run5"), GIVEN_UP),
+        (log(None, "stop", HOUR, "run5"), GIVEN_UP),
+        # The run's newest step can be about another task that it works on.
+        (log(8, "build", HOUR, "run5"), UNFINISHED),
+        # Another run is working, so the last attempt at this task is over.
+        (log(8, "build", HOUR, "run6"), GIVEN_UP),
+        (log(8, "build", HOUR, "run5", "me/game"), UNFINISHED),
+    ],
+)
+def test_the_fifth_attempt_counts_once_its_run_is_over(last, expected):
+    found = text([issue(title="T")], [*starts(7), last], NOW)
+    assert found.removesuffix("\n\nClosed or no longer labeled ready: #8") == expected
+
+
+def test_attempts_in_another_project_do_not_count():
+    items, entries = [issue(title="T")], starts(7, project="me/game")
+    assert text(items, entries, NOW) == NOTHING
+    assert text(items, entries, NOW, "me/game") == GIVEN_UP
+
+
+def test_the_command_sees_that_a_run_in_another_project_is_over(
+    monkeypatch, capsys, tmp_path
+):
+    listed(tmp_path)
+    # The end of a run is recorded without a project.
+    entries = [*starts(7, age=HOUR, project="me/game"), log(None, "stop", MINUTE)]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps([issue(title="T")])))
+    monkeypatch.setattr(runlog, "read", lambda _: entries)
+    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    assert main(["summary", str(tmp_path), "--project", "me/game"]) == 0
+    assert capsys.readouterr().out == GIVEN_UP + "\n"
