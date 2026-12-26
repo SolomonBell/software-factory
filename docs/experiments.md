@@ -104,6 +104,8 @@ Rough guess: the 90 trainings that are left take about 1.6 minutes.
 
 It takes the average time of the finished trainings, times the number of trainings that are left.
 If that doesn't fit in the hours of the plan, it says about how many trainings would fit.
+When the hours are used up, `plan` still shows the guess. It helps you decide how many more hours
+to allow.
 
 **It is only a guess.** The other 90 trainings of the example really took 2 minutes, not 1.6. The
 forests and networks came later, and the longest training took 2.7 seconds, not 1.3. With bigger
@@ -111,7 +113,8 @@ models, the difference can be far bigger. The guess gets better once each kind o
 trained.
 
 **To get a first guess,** start `run`, stop it with Ctrl-C after a few trainings and use `plan`.
-The finished trainings stay, and their time counts for the hours of the plan.
+The finished trainings stay, and their time counts for the hours of the plan. If the hours are
+used up before a training on this data is finished, the plan needs more hours first.
 
 - **Used for the guess:** every finished training on the same data, also of settings that you took
   off the list since then.

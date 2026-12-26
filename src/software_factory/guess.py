@@ -45,18 +45,20 @@ def text(
             f"Nothing to guess: the final test has started, so {_trainings(left)} on "
             "the list can't be done any more with this data."
         )
-    if _seconds_left(plan, results) <= 0:
-        return f"{_hours_left(plan, results)} Not done: {_trainings(left)}."
     finished = [one for one in results if one.kind == TRAIN and one.status == DONE]
     times = [one.seconds for one in finished if one.data == data]
     if not times:
         older = " Those on older data don't count." if finished else ""
-        return (
-            "Can't guess yet how long it takes, because no training on this data is "
-            f"finished.{older}\n"
+        # Without time left, run would do nothing.
+        advice = (
             "  Try a few first: use factory experiment run, stop it with Ctrl-C after "
             "a few trainings, and use this command again.\n"
-            f"  {_hours_left(plan, results)}"
+            if _seconds_left(plan, results) > 0
+            else ""
+        )
+        return (
+            "Can't guess yet how long it takes, because no training on this data is "
+            f"finished.{older}\n{advice}  {_hours_left(plan, results)}"
         )
     average = math.fsum(times) / len(times)
     if left == 1:
@@ -74,9 +76,12 @@ def text(
 
 
 def _fit(plan: Plan, results: list[Result], average: float, left: int) -> str:
-    # Rounded, because tiny errors of the computer must not turn 3 into 2.99999.
-    room = round(_seconds_left(plan, results) / average, 6) if average > 0 else left
+    seconds = _seconds_left(plan, results)
     hours = _hours_left(plan, results)
+    if seconds <= 0:
+        return f"It doesn't fit, because no time is left. {hours}"
+    # Rounded, because tiny errors of the computer must not turn 3 into 2.99999.
+    room = round(seconds / average, 6) if average > 0 else left
     if room >= left:
         return f"It fits: {hours}"
     if room < 1:

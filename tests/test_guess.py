@@ -92,10 +92,31 @@ def test_one_training_is_not_many():
 
 
 @pytest.mark.parametrize("time", [36, 40])
-def test_used_up_hours_leave_nothing_to_guess(time):
+def test_used_up_hours_still_show_the_guess(time):
     assert timed(time, hours=0.01, left=3) == (
-        "The time of the plan is used up (36 seconds). Not done: 3 trainings."
+        f"Rough guess: the 3 trainings that are left take about {time * 3 / 60:g} "
+        "minutes.\n"
+        f"  Based on 1 finished training on the same data: {time} seconds on average, "
+        f"the shortest {time} seconds, the longest {time} seconds.\n"
+        "  Other settings can take much longer.\n"
+        "  It doesn't fit, because no time is left. The time of the plan is used up "
+        "(36 seconds)."
     )
+
+
+@pytest.mark.parametrize("kind", ["failed", "stopped", "older data"])
+def test_used_up_hours_without_a_finished_training_suggest_no_run(kind):
+    plan, results, data = digits(hours=0.01)
+    text = guess.text(plan, [other(results[0], kind)], data, 90)
+    assert text.startswith("Can't guess yet")
+    assert text.endswith("\n  The time of the plan is used up (36 seconds).")
+    assert "factory experiment run" not in text
+
+
+def test_trainings_that_took_no_time_do_not_fit_in_used_up_hours():
+    plan, results, data = digits(hours=0.01)
+    results = [replace(results[0], seconds=0), other(results[1], "failed")]
+    assert "It doesn't fit, because no time" in guess.text(plan, results, data, 1)
 
 
 @pytest.mark.parametrize(

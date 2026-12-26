@@ -992,6 +992,11 @@ def test_the_plan_guesses_the_time_of_what_is_left(project, capsys):
         "It doesn't fit: 2 minutes of the plan's 12 minutes are left, not enough for "
         "one training."
     ) in planned(project, capsys)
+    change(project, "height/plan.toml", "hours = 0.2", "hours = 0.1")
+    text = planned(project, capsys)
+    assert "the 2 trainings that are left take about 5 minutes." in text
+    assert "the shortest 1 minute, the longest 4 minutes." in text
+    assert "It doesn't fit, because no time is left." in text
 
 
 def test_a_failed_training_is_not_used_for_the_guess(project, capsys):
