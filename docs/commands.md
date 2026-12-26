@@ -209,7 +209,15 @@ setup = "npm ci"              # optional
 test = "npm test"
 
 [rules]
-protected_paths = ["factory.toml", ".github/**", ".claude/**", "schedule.toml", "secrets/**"]
+protected_paths = [
+    "factory.toml",
+    "schedule.toml",
+    ".github/**",
+    ".claude/**",
+    "**/CLAUDE.md",
+    "**/.mcp.json",
+    "secrets/**",
+]
 style = "Follow the existing code. Keep functions short."
 lessons = ["Try every new command with an empty file too."]   # optional
 ```
@@ -243,8 +251,8 @@ problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
 
 ## Keeping secrets out
 
-Run this before every push. It checks each new commit for passwords and keys,
-including ones that a later commit deleted.
+Run this before every push. It checks each new commit and its message for passwords and
+keys, including ones that a later commit deleted.
 
 ```sh
 factory secrets

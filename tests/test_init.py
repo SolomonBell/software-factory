@@ -7,7 +7,14 @@ from software_factory.cli import main
 from software_factory.init import create
 from software_factory.settings import load, loads
 
-NEW_RULES = ("factory.toml", ".github/**", ".claude/**", "schedule.toml")
+NEW_RULES = (
+    "factory.toml",
+    "schedule.toml",
+    ".github/**",
+    ".claude/**",
+    "**/CLAUDE.md",
+    "**/.mcp.json",
+)
 
 TRICKY = [
     'say "hi"',
@@ -66,6 +73,9 @@ def test_protects_the_settings_and_github_files(project):
     assert created.protects(".claude/agents/builder.md")
     assert created.protects(".claude/settings.json")
     assert created.protects("schedule.toml")
+    assert created.protects("CLAUDE.md")
+    assert created.protects("app/CLAUDE.md")
+    assert created.protects(".mcp.json")
     assert not created.protects("src/app.js")
 
 

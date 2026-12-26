@@ -569,6 +569,16 @@ def test_data_behind_a_link_counts_too(project, tmp_path_factory):
     assert len(results(project)) == 10
 
 
+@pytest.mark.parametrize("part", ["run", "final", "compare"])
+def test_kept_aside_data_linked_into_the_training_data_is_refused(
+    project, capsys, part
+):
+    (project / "data/more.csv").symlink_to(project / "kept/test.csv")
+    assert factory(project, part) == 1
+    assert "isn't kept aside" in capsys.readouterr().err
+    assert not (project / "height/results.jsonl").exists()
+
+
 def test_a_link_to_nothing_is_refused(project, capsys):
     (project / "data/gone").symlink_to(project / "nowhere")
     assert factory(project, "run") == 1

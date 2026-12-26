@@ -322,7 +322,7 @@ def test_an_older_settings_file_is_not_rewritten(repo, capsys):
     assert start(repo) == 0
     path = repo / "factory.toml"
     new = path.read_text(encoding="utf-8")
-    old = new.replace(', ".claude/**", "schedule.toml"]', "]")
+    old = new.replace('    ".claude/**",\n', "")
     assert old != new
     path.write_text(old, encoding="utf-8")
     before = tree(repo)

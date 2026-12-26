@@ -270,6 +270,7 @@ def test_invalid_schedule(project, capsys):
 
 LIST = ".claude/factory-files.json"
 CHECKS = ".github/workflows/factory.yml"
+OTHERS = '"**/CLAUDE.md", "**/.mcp.json"'
 
 
 def set_rules(root, *patterns, marker=LIST):
@@ -286,12 +287,13 @@ def set_rules(root, *patterns, marker=LIST):
 @pytest.mark.parametrize(
     ("patterns", "missing"),
     [
-        ((), '".claude/**", "schedule.toml"'),
-        (("factory.toml", ".github/**"), '".claude/**", "schedule.toml"'),
-        ((".claude/**",), '"schedule.toml"'),
-        (("schedule.toml",), '".claude/**"'),
-        ((".claude/*", "schedule.toml"), '".claude/**"'),
-        ((".claude/agents/**", "schedule.toml"), '".claude/**"'),
+        ((), f'".claude/**", {OTHERS}, "schedule.toml"'),
+        (("factory.toml", ".github/**"), f'".claude/**", {OTHERS}, "schedule.toml"'),
+        ((".claude/**", "**/CLAUDE.md", "**/.mcp.json"), '"schedule.toml"'),
+        (("schedule.toml",), f'".claude/**", {OTHERS}'),
+        ((".claude/*", "schedule.toml"), f'".claude/**", {OTHERS}'),
+        ((".claude/agents/**", "schedule.toml"), f'".claude/**", {OTHERS}'),
+        ((".claude/**", "CLAUDE.md", ".mcp.json", "schedule.toml"), OTHERS),
     ],
 )
 def test_unprotected_rules(project, capsys, patterns, missing):
@@ -303,7 +305,12 @@ def test_unprotected_rules(project, capsys, patterns, missing):
 
 
 @pytest.mark.parametrize(
-    "patterns", [(".claude/**", "schedule.toml"), (".cl*/**", "*.toml"), ("**",)]
+    "patterns",
+    [
+        (".claude/**", "**/CLAUDE.md", "**/.mcp.json", "schedule.toml"),
+        (".cl*/**", "**/CLAUDE.md", "**/.mcp.json", "*.toml"),
+        ("**",),
+    ],
 )
 def test_protected_rules(project, patterns):
     set_rules(project, *patterns)

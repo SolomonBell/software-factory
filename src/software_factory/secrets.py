@@ -1,7 +1,7 @@
 """Finds passwords and keys in commits that have not been pushed to main yet.
 
-It reads every commit, not just the final files, because a key that was added
-and then deleted is still visible in the history of a public repo.
+It reads every commit and its message, not just the final files, because a key that was
+added and then deleted is still visible in the history of a public repo.
 """
 
 import re
@@ -22,11 +22,13 @@ PATTERNS = {
     "password in a URL": r"\b[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s/@{}$<>]{6,}@",
     # A quoted value of 12 or more characters with a letter and a digit.
     "password or key": (
-        r"(?i)(?:password|passwd|secret|token|api_?-?key)[\w-]*[\"']?\s*[:=]\s*"
-        r"[\"'](?=[^\"']*\d)(?=[^\"']*[a-z])[^\"'\s${}<>]{12,}[\"']"
+        # A file in JSON, such as a notebook, has a backslash before each quote.
+        r"(?i)(?:password|passwd|secret|token|api_?-?key)[\w-]*\\*[\"']?\s*[:=]\s*"
+        r"\\*[\"'](?=[^\"']*\d)(?=[^\"']*[a-z])[^\"'\s${}<>]{12,}[\"']"
     ),
 }
 COMPILED = {kind: re.compile(pattern) for kind, pattern in PATTERNS.items()}
+MESSAGE = "the commit message"
 SAFE_ENV_FILES = {".env.example", ".env.sample", ".env.template"}
 
 
@@ -49,7 +51,19 @@ def scan(root: Path, base: str) -> list[Finding]:
         *("--diff-merges=first-parent", "--src-prefix=a/", "--dst-prefix=b/"),
         *("--format=commit %H", "--end-of-options", f"{base}..HEAD", "--"),
     )
-    return scan_log(log)
+    return scan_log(log) + _scan_messages(root, base)
+
+
+def _scan_messages(root: Path, base: str) -> list[Finding]:
+    """A message goes to GitHub too, and stays in the history."""
+    arguments = ("log", "-z", "--format=%H%n%B", "--end-of-options", f"{base}..HEAD")
+    findings = []
+    for entry in git.run(root, *arguments, "--").split("\0"):
+        commit, *lines = entry.split("\n")
+        for number, text in enumerate(lines, start=1):
+            if kind := in_text(text):
+                findings.append(Finding(kind, MESSAGE, number, commit[:10]))
+    return findings
 
 
 def scan_log(log: str) -> list[Finding]:

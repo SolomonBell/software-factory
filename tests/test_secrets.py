@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from conftest import commit
 
@@ -26,6 +28,76 @@ def test_each_kind_is_found(repo, kind):
     commit(repo, "app.py", f"# first line\n{FAKE_KEYS[kind]}\n")
     [found] = scan(repo, "main")
     assert (found.kind, found.path, found.line) == (kind, "app.py", 2)
+
+
+@pytest.mark.parametrize(
+    ("kind", "key"),
+    [
+        ("private key", "-----BEGIN " + "PRIVATE KEY-----"),
+        ("private key", "-----BEGIN OPENSSH " + "PRIVATE KEY-----"),
+        ("GitHub token", "github_pat_" + "a1b2" * 10),
+        *(("GitHub token", f"gh{one}_" + "a1b2" * 9) for one in "ousr"),
+        ("AWS key", "ASIA" + "A1B2" * 4),
+        ("Stripe key", "rk_live_" + "a1b2" * 5),
+        ("OpenAI key", "sk-" + "a1b2" * 10),
+    ],
+)
+def test_other_forms_of_a_kind_are_found(repo, kind, key):
+    commit(repo, "app.py", f"{key}\n")
+    assert [f.kind for f in scan(repo, "main")] == [kind]
+
+
+def test_renaming_a_file_to_an_environment_file_is_found(repo):
+    git.run(repo, "switch", "main")
+    commit(repo, "settings.txt", "DEBUG=1\n")
+    git.run(repo, "switch", "-C", "work")
+    git.run(repo, "mv", "settings.txt", ".env")
+    git.run(repo, "commit", "-m", "Rename")
+    assert [f.path for f in scan(repo, "main")] == [".env"]
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("color.ui", "always"),
+        ("diff.noprefix", "true"),
+        ("diff.mnemonicPrefix", "true"),
+        ("diff.external", "true"),
+    ],
+)
+def test_someones_git_settings_cannot_hide_a_key(repo, name, value):
+    git.run(repo, "config", name, value)
+    commit(repo, "app.py", FAKE_KEYS["AWS key"])
+    commit(repo, ".env", "DEBUG=1\n")
+    found = {(f.kind, f.path) for f in scan(repo, "main")}
+    assert found == {("AWS key", "app.py"), ("environment file", ".env")}
+
+
+@pytest.mark.parametrize("line", ['api_key = "KEY"', "{'api_key': 'KEY'}"])
+@pytest.mark.parametrize("times", [1, 2])
+def test_a_key_inside_json_is_found(repo, line, times):
+    text = line.replace("KEY", "correct1" + "horse2")
+    if times == 2:
+        text = text.replace("'", '"')
+    for _ in range(times):  # A notebook, and a notebook saved inside JSON.
+        text = json.dumps({"source": [text]})
+    commit(repo, "a.ipynb", text)
+    assert [f.kind for f in scan(repo, "main")] == ["password or key"]
+
+
+@pytest.mark.parametrize(
+    ("message", "line"), [("Add KEY", 1), ("Fix it\n\nIt said KEY here", 3)]
+)
+def test_a_key_in_a_commit_message_is_found(repo, capsys, message, line):
+    key = FAKE_KEYS["GitHub token"]
+    git.run(repo, "commit", "--allow-empty", "-m", message.replace("KEY", key))
+    commit(repo, "app.py", "clean\n")
+    assert main(["secrets", str(repo), "--base", "main"]) == 1
+    err = capsys.readouterr().err
+    head = git.run(repo, "rev-parse", "HEAD~1")[:10]
+    assert err == (
+        f"error: GitHub token at the commit message:{line} in commit {head}\n"
+    )
 
 
 @pytest.mark.parametrize("start", ['API_KEY = "', 'client_secret = "', '"token": "'])
@@ -82,6 +154,8 @@ def test_environment_files_are_blocked_but_examples_are_not(repo):
         'token = "changeme"',
         "https://example.com/a:b@c",
         "the secret token is stored elsewhere",
+        json.dumps({"source": ['token = "changeme"', 'password = input("Your 1st")']}),
+        json.dumps({"tokens": "a1", "text": 'the 12 secrets of "good" models'}),
     ],
 )
 def test_ordinary_code_is_not_flagged(repo, text):
