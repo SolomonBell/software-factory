@@ -128,6 +128,10 @@ def update(root):
     return main(["install", str(root), "--update"])
 
 
+def remove(root, *options):
+    return main(["install", str(root), "--remove", *options])
+
+
 def newer(monkeypatch, changes=None, without=()):
     """Pretend that the factory has other files than it really has."""
     changed = {**originals(), **(changes or {})}
@@ -506,6 +510,9 @@ def test_never_commits_or_stages(repo, monkeypatch):
     assert update(repo) == 0
     assert (repo / BUILDER).read_bytes() == b"new\n"
     assert state() == before
+    assert remove(repo) == 0
+    assert not (repo / BUILDER).exists()
+    assert state() == before
 
 
 def test_never_runs_another_program(repo, monkeypatch):
@@ -517,6 +524,8 @@ def test_never_runs_another_program(repo, monkeypatch):
     newer(monkeypatch, {BUILDER: b"new\n", EXTRA: b"extra\n"})
     assert update(repo) == 0
     assert (repo / BUILDER).read_bytes() == b"new\n"
+    assert remove(repo) == 0
+    assert not (repo / BUILDER).exists()
 
 
 def test_a_folder_without_git_is_refused(tmp_path, capsys):
@@ -948,6 +957,409 @@ def test_update_refuses_a_name(repo, capsys, monkeypatch):
     assert "--name can't be used with --update" in capsys.readouterr().err
 
 
+def write_list(root, sums):
+    content = json.dumps({"about": "", "files": sums})
+    (root / LIST).write_text(content, encoding="utf-8")
+
+
+def with_modes(root):
+    modes = {path: path.stat().st_mode for path in root.rglob("*")}
+    return tree(root), modes
+
+
+def fail_once(monkeypatch, owner, name, matches, error):
+    """Let a function fail the first time that its arguments match."""
+    real, failed = getattr(owner, name), []
+
+    def fake(*args, **kwargs):
+        if not failed and matches(*args):
+            failed.append(args)
+            raise error
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(owner, name, fake)
+    return failed
+
+
+def test_remove_deletes_the_files_the_list_and_empty_folders(repo, capsys, monkeypatch):
+    (repo / "empty").mkdir()
+    before = tree(repo)
+    newer(monkeypatch, {EXTRA: b"extra\n"})
+    assert start(repo) == 0
+    monkeypatch.undo()
+    settings = (repo / "factory.toml").read_bytes()
+    windows = (repo / BUILDER).read_bytes().replace(b"\n", b"\r\n")
+    (repo / BUILDER).write_bytes(windows)
+    (repo / REVIEWER).unlink()
+    names = listed(repo).keys() - {"factory.toml", REVIEWER}
+    capsys.readouterr()
+    assert remove(repo) == 0
+    assert tree(repo) == before | {"factory.toml": settings}
+    out = capsys.readouterr().out
+    assert out.startswith(f"Deleted {len(names) + 1} files in {repo}:\n")
+    assert block(out, "Deleted ") == [*sorted(names), LIST]
+    folders = block(out, "Deleted these folders, because they were empty")
+    assert {".claude", ".claude/skills/extra", ".github"} <= set(folders)
+    assert "empty" not in folders
+    assert "Left as they are" not in out
+    assert "temporary folder" not in out
+
+
+def test_remove_can_delete_only_the_list(repo, capsys):
+    (repo / ".claude").mkdir()
+    write_list(repo, {})
+    assert remove(repo) == 0
+    assert tree(repo) == {"README.md": b"hello\n"}
+    assert f"Deleted 1 file in {repo}:\n  {LIST}\n\n" in capsys.readouterr().out
+
+
+def test_remove_keeps_what_the_owner_changed(repo, capsys):
+    assert start(repo) == 0
+    (repo / BUILDER).write_text("mine\n")
+    capsys.readouterr()
+    assert remove(repo) == 0
+    assert files(repo).keys() == {"README.md", "factory.toml", BUILDER}
+    assert (repo / BUILDER).read_text() == "mine\n"
+    out = capsys.readouterr().out
+    assert block(out, "Left as they are, because you changed them") == [BUILDER]
+    assert BUILDER not in block(out, "Deleted ")
+    folders = block(out, "Deleted these folders")
+    assert ".github" in folders
+    assert ".claude" not in folders
+
+
+@pytest.mark.parametrize("content", [None, b"not [ valid"])
+def test_remove_never_deletes_the_settings(repo, capsys, content):
+    assert start(repo) == 0
+    if content:
+        (repo / "factory.toml").write_bytes(content)
+    (repo / "schedule.toml").write_bytes(b"mine = 1\n")
+    kept = {n: (repo / n).read_bytes() for n in ("factory.toml", "schedule.toml")}
+    write_list(repo, listed(repo) | checksums(kept))
+    capsys.readouterr()
+    assert remove(repo) == 0
+    assert files(repo) == kept | {"README.md": b"hello\n"}
+    out = capsys.readouterr().out
+    assert "factory.toml and schedule.toml are never deleted" in out
+    assert "You can delete them by hand." in out
+    assert "Left as they are" not in out
+
+
+def test_remove_never_touches_other_files(repo, capsys):
+    assert start(repo) == 0
+    own = {
+        ".claude/agents/mine.md": b"mine\n",
+        ".claude/settings.json": b"{}\n",
+        ".github/workflows/mine.yml": b"mine\n",
+    }
+    for name, content in own.items():
+        (repo / name).write_bytes(content)
+    capsys.readouterr()
+    assert remove(repo) == 0
+    left = files(repo)
+    del left["factory.toml"]
+    assert left == own | {"README.md": b"hello\n"}
+    out = capsys.readouterr().out
+    assert not any(name in out for name in own)
+
+
+def test_remove_follows_no_link(repo, tmp_path_factory, capsys):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside")
+    shutil.move(repo / REVIEWER, outside / "reviewer.md")
+    (repo / REVIEWER).symlink_to(outside / "reviewer.md")
+    shutil.move(repo / ".github", outside / "github")
+    (repo / ".github").symlink_to(outside / "github")
+    (repo / BUILDER).unlink()
+    (repo / BUILDER).mkdir()
+    before = files(outside)
+    capsys.readouterr()
+    assert remove(repo) == 0
+    assert files(outside) == before
+    assert (repo / REVIEWER).is_symlink()
+    assert (repo / ".github").is_symlink()
+    assert (repo / BUILDER).is_dir()
+    assert not (repo / LIST).exists()
+    blocked = block(capsys.readouterr().out, "Left as they are, because they are links")
+    expected = [BUILDER, REVIEWER, FORM, IDEA_FORM, PAUSE_FORM, WORKFLOW]
+    assert sorted(blocked) == sorted(expected)
+
+
+def test_remove_refuses_a_linked_claude_folder(repo, tmp_path_factory, capsys):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside") / "claude"
+    shutil.move(repo / ".claude", outside)
+    (repo / ".claude").symlink_to(outside)
+    before, before_outside = tree(repo), tree(outside)
+    assert remove(repo) == 1
+    assert tree(repo) == before
+    assert tree(outside) == before_outside
+    assert ".claude is in the way" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("function", ["read_bytes", "lstat"])
+def test_remove_deletes_nothing_if_a_file_is_out_of_reach(
+    repo, capsys, monkeypatch, function
+):
+    """A file that can't be looked at must not be taken for one that is gone."""
+    assert start(repo) == 0
+    before = tree(repo)
+    path = repo / BUILDER
+    error = PermissionError(13, "Permission denied", str(path))
+    failed = fail_once(monkeypatch, Path, function, lambda each: each == path, error)
+    capsys.readouterr()
+    assert remove(repo) == 1
+    assert failed
+    assert tree(repo) == before
+    message = f"can't read {path}: Permission denied, so nothing was changed"
+    assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("error", [OSError(28, "No space left"), KeyboardInterrupt()])
+@pytest.mark.parametrize("stage", ["prepare", "second move", "list move", "folder"])
+def test_a_failed_remove_puts_everything_back(repo, capsys, monkeypatch, stage, error):
+    assert start(repo) == 0
+    (repo / BUILDER).chmod(0o755)
+    (repo / ".claude" / "agents").chmod(0o700)
+    before = with_modes(repo)
+    second = sorted(listed(repo).keys() - {"factory.toml"})[1]
+    if stage == "prepare":
+        call = (install.tempfile, "mkdtemp", lambda *_: True)
+        what = "create a temporary folder"
+    elif stage == "folder":
+        # The folders in it are gone by then. One of them had an unusual mode.
+        call = (Path, "rmdir", lambda path: path == repo / ".claude")
+        what = "delete .claude"
+    else:
+        name = second if stage == "second move" else LIST
+        call = (os, "replace", lambda old, new: old == repo / name)
+        what = f"delete {name}"
+    failed = fail_once(monkeypatch, *call, error)
+    capsys.readouterr()
+    if isinstance(error, OSError):
+        assert remove(repo) == 1
+        shown = capsys.readouterr()
+        assert shown.out == ""
+        assert shown.err == (
+            f"error: can't {what}: No space left, so nothing was changed\n"
+        )
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            remove(repo)
+    assert failed
+    assert with_modes(repo) == before
+    monkeypatch.undo()
+    assert remove(repo) == 0
+
+
+def test_a_file_that_remove_cannot_put_back_is_saved(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    before = files(repo)
+    first, second, third = sorted(listed(repo).keys() - {"factory.toml"})[:3]
+    real, calls = os.replace, []
+
+    def refuse(source, target):
+        calls.append(source)
+        if len(calls) > 2:
+            raise OSError(13, "Permission denied")
+        real(source, target)
+
+    monkeypatch.setattr(os, "replace", refuse)
+    capsys.readouterr()
+    assert remove(repo) == 1
+    [folder] = repo.glob(".factory-remove-*")
+    error = capsys.readouterr().err
+    assert f"can't delete {third}: Permission denied\n" in error
+    assert "nothing was changed" not in error
+    # The third move never happened, so that file is not lost.
+    saved = dict(
+        re.findall(r"can't put back (.+), but the file is saved as (.+)", error)
+    )
+    assert saved.keys() == {str(repo / first), str(repo / second)}
+    for name in (first, second):
+        copy = Path(saved[str(repo / name)])
+        assert copy.parent == folder
+        assert copy.read_bytes() == before.pop(name)
+    left = files(repo)
+    assert {name: left[name] for name in before} == before
+
+
+def test_a_folder_that_cannot_be_created_again_is_named(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    before = files(repo)
+    error = OSError(5, "Input/output error")
+    monkeypatch.setattr(
+        install.shutil, "rmtree", lambda *_, **__: pytest.fail("deletes saved files")
+    )
+    fail_once(monkeypatch, Path, "rmdir", lambda path: path == repo / ".claude", error)
+    agents = repo / ".claude" / "agents"
+    real = Path.mkdir
+
+    def refuse(path, *args, **kwargs):
+        if path == agents:
+            raise error
+        real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    capsys.readouterr()
+    assert remove(repo) == 1
+    shown = capsys.readouterr().err
+    assert f"can't create the folder {agents} again\n" in shown
+    lost = {name for name in before if name.startswith(".claude/agents/")}
+    saved = dict(
+        re.findall(r"can't put back (.+), but the file is saved as (.+)", shown)
+    )
+    assert saved.keys() == {str(repo / name) for name in lost}
+    for name in lost:
+        assert Path(saved[str(repo / name)]).read_bytes() == before[name]
+
+
+def test_remove_names_a_temporary_folder_that_stays(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    monkeypatch.setattr(install.shutil, "rmtree", lambda *_, **__: None)
+    capsys.readouterr()
+    assert remove(repo) == 0
+    [folder] = repo.glob(".factory-remove-*")
+    out = capsys.readouterr().out
+    assert block(out, "This temporary folder couldn't be deleted") == [str(folder)]
+
+
+def test_remove_without_the_list_is_refused(repo, capsys):
+    assert start(repo) == 0
+    (repo / LIST).unlink()
+    before = tree(repo)
+    capsys.readouterr()
+    assert remove(repo) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"there is no {LIST}" in error
+    assert "Nothing was deleted" in error
+    assert "run factory install again without --test and --name" in error
+    # What the message says to do works.
+    assert again(repo) == 0
+    assert remove(repo) == 0
+    assert files(repo).keys() == {"README.md", "factory.toml"}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"{", b"\xff", b"[]", b"{}", b'{"files": []}', b'{"files": {"a": 1}}'],
+)
+def test_remove_refuses_a_damaged_list(repo, capsys, content):
+    assert start(repo) == 0
+    (repo / LIST).write_bytes(content)
+    before = tree(repo)
+    capsys.readouterr()
+    assert remove(repo) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"{LIST} is damaged. Restore it from git. Nothing was changed" in error
+
+
+def test_remove_refuses_a_linked_list(repo, tmp_path_factory, capsys):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside") / "list.json"
+    shutil.move(repo / LIST, outside)
+    (repo / LIST).symlink_to(outside)
+    before = tree(repo)
+    assert remove(repo) == 1
+    assert tree(repo) == before
+    assert f"{LIST} is not a normal file" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *("OUTSIDE", "ABSOLUTE", ".claude/../README.md", ".git/config", ".GIT/config"),
+        *(".", "", "a\\b", "C:x", "a\0", "\ud800", "./README.md", "docs//a.md"),
+        *(LIST, LIST.upper()),
+    ],
+)
+def test_remove_refuses_a_list_with_a_bad_name(repo, tmp_path_factory, capsys, name):
+    assert start(repo) == 0
+    outside = tmp_path_factory.mktemp("outside") / "outside.txt"
+    outside.write_text("outside\n")
+    name = {
+        "OUTSIDE": f"../{outside.parent.name}/outside.txt",
+        "ABSOLUTE": str(outside),
+    }.get(name, name)
+    try:
+        content = (repo / name).read_bytes()
+    except (OSError, ValueError):
+        content = b""
+    # json.dumps escapes a name that is not valid text.
+    write_list(repo, listed(repo) | checksums({name: content}))
+    before, config = tree(repo), (repo / ".git" / "config").read_bytes()
+    capsys.readouterr()
+    assert remove(repo) == 1
+    assert tree(repo) == before
+    assert (repo / ".git" / "config").read_bytes() == config
+    assert outside.read_text() == "outside\n"
+    error = capsys.readouterr().err
+    assert f"{LIST} is damaged. Restore it from git. Nothing was changed" in error
+
+
+@pytest.mark.parametrize("options", [["--update"], ["--test", "npm test"]])
+def test_remove_cannot_be_used_with_other_actions(repo, options):
+    assert start(repo) == 0
+    before = tree(repo)
+    with pytest.raises(SystemExit) as stopped:
+        remove(repo, *options)
+    assert stopped.value.code == 2
+    assert tree(repo) == before
+
+
+def test_remove_refuses_a_name(repo, capsys):
+    assert start(repo) == 0
+    before = tree(repo)
+    capsys.readouterr()
+    assert remove(repo, "--name", "shop") == 1
+    assert tree(repo) == before
+    message = "error: --name can't be used with --remove, so nothing was changed\n"
+    assert capsys.readouterr().err == message
+
+
+def test_remove_ends_with_what_is_left_to_do(repo, capsys):
+    assert start(repo) == 0
+    capsys.readouterr()
+    assert remove(repo) == 0
+    last = capsys.readouterr().out.rstrip("\n").split("\n\n")[-1]
+    assert last == install.LEFT_TO_DO
+    assert "GitHub and claude.ai" in last.splitlines()[0]
+    steps = re.split(r"^  \d\. ", last, flags=re.MULTILINE)[1:]
+    routine, rule, commits, secret, labels = (" ".join(s.split()) for s in steps)
+    assert "claude.ai" in routine and "scheduled task" in routine
+    assert "check called factory" in rule and "rule for main" in rule
+    assert "commit" in commits
+    assert "FACTORY_TOKEN" in secret
+    assert "ready, needs-owner, pause, idea, suggestion" in labels
+
+
+def test_installing_again_after_remove_works(repo, capsys):
+    assert start(repo) == 0
+    first = files(repo)
+    assert remove(repo) == 0
+    assert again(repo) == 0
+    second = files(repo)
+    # factory.toml was kept this time, so the new list has no checksum for it.
+    del first[LIST], second[LIST]
+    assert second == first
+
+    (repo / BUILDER).write_text("mine\n")
+    assert remove(repo) == 0
+    before = tree(repo)
+    capsys.readouterr()
+    assert again(repo) == 1
+    assert tree(repo) == before
+    error = capsys.readouterr().err
+    assert f"{BUILDER} is already there with other content" in error
+    (repo / BUILDER).unlink()
+    assert again(repo) == 0
+    second = files(repo)
+    del second[LIST]
+    assert second == first
+
+
 def workflow_script():
     """The Python that the workflow runs, cut out of the YAML."""
     text = CHECKS.read_text(encoding="utf-8")
@@ -1068,6 +1480,17 @@ def test_docs_explain_every_step_of_the_list():
     section = text.split("## 2. Finish the setup\n")[1].split("\n## ")[0]
     explained = re.findall(r"^\d\. \*\*", section, re.MULTILINE)
     assert len(explained) == len(re.findall(r"^  \d\. ", install.TO_DO, re.MULTILINE))
+
+
+def test_docs_explain_the_remove():
+    text = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    section = text.split("## Take it out again\n")[1].split("\n## ")[0]
+    assert "\nfactory install path/to/project --remove\n" in section
+    for word in ("`factory.toml`", "`schedule.toml`", "`FACTORY_TOKEN`", "`factory`"):
+        assert word in section
+    explained = re.findall(r"^\d\. \*\*", section, re.MULTILINE)
+    steps = re.findall(r"^  \d\. ", install.LEFT_TO_DO, re.MULTILINE)
+    assert len(explained) == len(steps) == 5
 
 
 def test_readme_links_to_the_guide():
