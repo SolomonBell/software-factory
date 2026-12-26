@@ -42,7 +42,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
 | 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
-| 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
+| 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes | The normal night hours, a new run that takes over from one that never came back, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried once, with TestIdea: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only). `factory online`, which compares a website with the project's files after a launch. It hasn't been tried on a real website yet, only with a small server on one computer | |
@@ -60,8 +60,6 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 
 1. Phase 5: put TestIdea online, after the owner's yes.
 2. Phase 12: turn it into a full-size app.
-3. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
-   limit cuts off a run.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
@@ -114,7 +112,7 @@ which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 One of them, `factory doctor`, finds what is wrong with a project's setup, such as
 factory files that were never pushed. It hasn't found a real problem in another project yet.
-Another, `factory online`, checks after a launch that a website has the same files as the
+Another, `factory online`, is part of `/launch-app`. It checks after a launch that a website has the same files as the
 project and doesn't show private ones. It hasn't been tried on a real website yet.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
@@ -202,7 +200,8 @@ factory schedule                    # when it may work next
 ```
 
 A run can't see how much Claude usage is left, so it works until it is cut off. Finished
-steps are already on GitHub, and a later run is meant to continue from there.
+steps are already on GitHub. Claude can wake the same run after the limit's reset, which
+has worked once. If that doesn't happen, a later run is meant to continue from there.
 
 This README should always match what exists. Every change that alters what the project can
 do also updates its README, and the reviewer checks that. The agents are told to do this.

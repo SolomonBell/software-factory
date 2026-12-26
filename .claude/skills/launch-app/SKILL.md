@@ -59,9 +59,13 @@ owner to connect Vercel.
    log, fix the cause with a normal pull request and tell the owner. Get the
    website's own address from `list_project_domains`, such as `my-app.vercel.app`. The longer
    address of a single deployment asks for a Vercel login, which is right. Open the
-   website with `web_fetch_vercel_url` and compare it with the app. Then check that it
-   opens without a login, for example with `curl`. If you can't reach it that way,
-   ask the owner to open it in a private window.
+   website with `web_fetch_vercel_url` and compare it with the app. For an app that is put
+   online as it is, without a build step, run `factory online URL` in its folder too, on
+   the main branch that you launched. It checks that the page opens without a login, that
+   its files are the same and that private files can't be opened. For another app, check with
+   `curl` that it opens without a login. If you can't reach the website that way, ask the
+   owner to open it in a private window. If a private file can be opened, tell the owner
+   at once, and fix it with a normal pull request.
 7. **Tell the owner.** Give the website's address to open on their phone. Offer a pull request that adds
    the link to the README.
 

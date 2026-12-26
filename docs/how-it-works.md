@@ -79,10 +79,12 @@ second and the third task. It is meant for tasks that change different files. Ev
 their pull requests start from the same `main` and usually change the README, so the ones
 that are merged later can need a small fix.
 
-**Two hours of silence.** A run that hits the usage limit is cut off and can't say
-so. After two hours without a log entry, another run may take over. No single step
-should take that long. If another run has taken over and the old run wakes up, its
-next `factory record` fails, which tells it to stop.
+**Two hours of silence.** A run that hits the usage limit is cut off and can't say so.
+Claude can wake the same run after the limit's reset, and it then goes on with its task.
+That has worked once, on December 26, 2026. If a run doesn't come back, another one may
+take over after two hours without a log entry, which hasn't happened yet. No single step
+should take that long. If another run has taken over and the old run wakes up, its next
+`factory record` fails, which tells it to stop.
 
 **Hours and limits.** A run can't see how much Claude usage is left. So
 [`schedule.toml`](../schedule.toml) sets the working hours and a number of tasks per
