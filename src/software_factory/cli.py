@@ -256,6 +256,8 @@ def _parser() -> argparse.ArgumentParser:
         help=f"for {runlog.CHANGES}, one for each point of the reviewer. "
         f"Kinds: {', '.join(lessons.KINDS)}",
     )
+    about = f"for {runlog.BUILD}: the model that the builder runs on"
+    record.add_argument("--model", choices=runlog.MODELS, help=about)
     add_root(record)
     add_project(record)
 
@@ -670,8 +672,12 @@ def _next_project(root: Path) -> list[str]:
 def _record(args) -> list[str]:
     if bool(args.why) != (args.event == runlog.CHANGES):
         return [f"{runlog.CHANGES} needs --why, and nothing else takes it"]
+    if args.model and args.event != runlog.BUILD:
+        return [f"only {runlog.BUILD} takes --model"]
     why = tuple(args.why)
-    runs.record(args.root, args.name, args.task, args.event, args.project, why)
+    runs.record(
+        args.root, args.name, args.task, args.event, args.project, why, args.model
+    )
     print(f"task {args.task}: {args.event}")
     return []
 

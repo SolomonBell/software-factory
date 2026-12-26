@@ -21,7 +21,9 @@ OFFLINE = ("vercel.json", '{"git": {"deploymentEnabled": false}}\n')
 TRIES = 5
 
 START = "start"
-STEPS = ("plan", "build", "check", "review", "publish")
+BUILD = "build"
+STEPS = ("plan", BUILD, "check", "review", "publish")
+MODELS = ("haiku", "sonnet", "opus")  # What a builder may run on.
 CHANGES = "changes"  # The reviewer sent the work back.
 RESULTS = ("pull-request", "needs-owner")
 STOP = "stop"
@@ -39,6 +41,7 @@ class Entry:
     task: int | None = None
     project: str | None = None  # As owner/repo. None is the repo that has the log.
     why: tuple[str, ...] = ()  # For CHANGES, each as "KIND: what was wrong".
+    model: str | None = None  # For BUILD, if the run said which one builds.
 
 
 def read(root: Path) -> list[Entry]:
@@ -88,6 +91,8 @@ def _parse(line: str) -> Entry:
     why = data.pop("why", [])
     if not isinstance(why, list) or not all(isinstance(w, str) for w in why):
         raise ValueError("the reasons are not a list of texts")
+    if not isinstance(data.get("model"), str | None):
+        raise ValueError("the model is not a text")
     return Entry(at=at, why=tuple(why), **data)
 
 
@@ -103,6 +108,8 @@ def _as_dict(entry: Entry) -> dict:
         del data["project"]
     if not entry.why:
         del data["why"]
+    if entry.model is None:
+        del data["model"]
     return data
 
 

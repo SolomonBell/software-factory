@@ -24,4 +24,5 @@ def text(entries: list[Entry], number: int, timezone: tzinfo) -> str:
 def _line(entry: Entry, timezone: tzinfo) -> str:
     at = entry.at.astimezone(timezone)
     reasons = "".join(f"\n    {why}" for why in entry.why)
-    return f"{at:%Y-%m-%d %H:%M}  {entry.run}  {entry.event}{reasons}"
+    model = f" ({entry.model})" if entry.model else ""
+    return f"{at:%Y-%m-%d %H:%M}  {entry.run}  {entry.event}{model}{reasons}"
