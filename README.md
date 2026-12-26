@@ -52,7 +52,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 8. Parallel builders | Two builders at once, if their plans don't change the same code. Done in two runs so far | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
-| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
+| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it. The installed recipes say where the `factory` command comes from | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
 | 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tested only with tiny made-up trainings | Using them on a real project, which needs phase 9 |
 
