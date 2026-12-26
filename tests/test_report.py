@@ -32,6 +32,22 @@ MIXED = [
 ]
 COUNTS = "Pull request: 2, back to the owner: 1, unfinished: 2"
 AVERAGE = "Average working time with a pull request: 11 min"
+NO_PACE = "No run has finished a task yet, so what fits in an hour isn't known."
+TOO_SHORT = (
+    "What fits in an hour isn't known yet, because these runs took less than a minute."
+)
+
+
+def pace(runs, tasks, average, hourly):
+    """The two lines about what fits in a night."""
+    return [
+        f"Runs that finished a task: {runs}, tasks finished: {tasks}, "
+        f"average run from first to last entry: {average} min",
+        f"Tasks that fit in an hour of a run at that pace: about {hourly}",
+    ]
+
+
+MIXED_PACE = "\n".join(pace(2, 3, 110, "0.8"))
 # The work helper only records a start and an end, so all its time is "other".
 MIXED_STEPS = (
     "Total working time 352 min: plan 0 min (0%), build 0 min (0%), "
@@ -53,11 +69,11 @@ def test_the_table_comes_first_and_stays_as_it_is():
 
 
 def test_each_task_counts_once_by_its_last_result():
-    assert text(MIXED).splitlines()[-2] == COUNTS
+    assert text(MIXED).splitlines()[-4] == COUNTS
 
 
 def test_the_average_is_of_tasks_with_a_pull_request_only():
-    assert text(MIXED).splitlines()[-1] == AVERAGE
+    assert text(MIXED).splitlines()[-3] == AVERAGE
 
 
 def test_without_a_pull_request_there_is_no_average():
@@ -67,7 +83,7 @@ def test_without_a_pull_request_there_is_no_average():
         "Total working time 210 min: plan 0 min (0%), build 0 min (0%), "
         "check 0 min (0%), review 0 min (0%), other 210 min (100%)"
     )
-    assert text(entries) == f"{table(entries)}\n\n{steps}\n{counts}"
+    assert text(entries) == f"{table(entries)}\n\n{steps}\n{counts}\n{NO_PACE}"
 
 
 @pytest.mark.parametrize("entries", [[], [Entry(NOW, "a", "stop")]])
@@ -78,7 +94,8 @@ def test_a_log_without_tasks_only_says_that_it_is_empty(entries):
 def test_the_command_prints_the_totals(monkeypatch, capsys):
     monkeypatch.setattr(runlog, "read", lambda _: MIXED)
     assert main(["report"]) == 0
-    expected = f"{table(MIXED)}\n\n{MIXED_STEPS}\n{COUNTS}\n{AVERAGE}\n"
+    lines = f"{MIXED_STEPS}\n{COUNTS}\n{AVERAGE}\n{MIXED_PACE}"
+    expected = f"{table(MIXED)}\n\n{lines}\n"
     assert capsys.readouterr().out == expected
 
 
@@ -119,7 +136,8 @@ def test_the_time_of_each_step_is_shown_below_the_table():
     )
     counts = "Pull request: 1, back to the owner: 0, unfinished: 0"
     average = "Average working time with a pull request: 85 min"
-    expected = f"{table(REVIEWED)}\n\n{line}\n{counts}\n{average}"
+    night = "\n".join(pace(1, 1, 85, "0.7"))
+    expected = f"{table(REVIEWED)}\n\n{line}\n{counts}\n{average}\n{night}"
     assert text(REVIEWED) == expected
 
 
@@ -162,7 +180,7 @@ def test_a_step_that_was_cut_off_adds_no_time():
 def test_without_any_working_time_there_is_no_step_line():
     entries = log((0, "start"))
     counts = "Pull request: 0, back to the owner: 0, unfinished: 1"
-    assert text(entries) == f"{table(entries)}\n\n{counts}"
+    assert text(entries) == f"{table(entries)}\n\n{counts}\n{NO_PACE}"
 
 
 def test_tasks_built_at_the_same_time_each_get_their_full_step_times():
@@ -200,6 +218,9 @@ Total working time 60 min: plan 0 min (0%), build 0 min (0%), \
 check 0 min (0%), review 0 min (0%), other 60 min (100%)
 Pull request: 1, back to the owner: 0, unfinished: 0
 Average working time with a pull request: 60 min
+Runs that finished a task: 1, tasks finished: 1, average run from first to last entry: \
+40 min
+Tasks that fit in an hour of a run at that pace: about 1.5
 """
     assert report(monkeypatch, capsys, OLD + AGAIN, "--days", "7") == expected
 
@@ -254,3 +275,79 @@ def test_days_must_be_a_whole_number_of_1_or_more(monkeypatch, capsys, days):
     out, err = capsys.readouterr()
     assert out == ""
     assert f"--days: must be a whole number, 1 or more, not '{days}'" in err
+
+
+def stop(minutes, run="a"):
+    return Entry(NOW + timedelta(minutes=minutes), run, "stop")
+
+
+def test_the_last_lines_count_only_runs_that_finished_a_task():
+    finished = [
+        *log((0, "start"), (30, "pull-request")),
+        stop(40),
+        *log((100, "start"), (160, "pull-request"), task=2, run="b"),
+    ]
+    other = log((200, "start"), (500, "needs-owner"), task=3, run="c")
+    for entries in (finished, finished + other):
+        assert text(entries).splitlines()[-2:] == pace(2, 2, 50, "1.2")
+
+
+def test_tasks_built_at_the_same_time_count_by_the_time_that_passed():
+    entries = [
+        *log((0, "start"), (25, "pull-request")),
+        *log((5, "start"), (30, "pull-request"), task=2),
+    ]
+    assert text(entries).splitlines()[-2:] == pace(1, 2, 30, "4.0")
+
+
+def test_the_pace_comes_from_the_total_time_of_all_runs():
+    # The runs' own paces are 6 and 0.5, and their average would be 3.2.
+    entries = [
+        *log((0, "start"), (10, "pull-request")),
+        *log((100, "start"), (220, "pull-request"), task=2, run="b"),
+    ]
+    assert text(entries).splitlines()[-2:] == pace(2, 2, 65, "0.9")
+
+
+def test_a_run_that_was_cut_off_counts_up_to_its_last_entry():
+    entries = [
+        *log((0, "start"), (20, "pull-request")),
+        *log((21, "start"), (60, "build"), task=2),
+    ]
+    assert text(entries).splitlines()[-2:] == pace(1, 1, 60, "1.0")
+    cut_off = log((100, "start"), (400, "build"), task=3, run="b")
+    assert text(entries + cut_off).splitlines()[-2:] == pace(1, 1, 60, "1.0")
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [
+        log((0, "start")),
+        log((0, "start"), (9, "build")),
+        log((0, "start"), (9, "needs-owner")),
+    ],
+)
+def test_without_a_finished_task_there_is_no_pace(entries):
+    lines = text(entries).splitlines()
+    assert lines[-1] == NO_PACE
+    assert "Tasks that fit" not in text(entries)
+
+
+def test_a_run_of_no_time_has_no_pace_yet():
+    entries = log((0, "pull-request"))
+    first = pace(1, 1, 0, "")[0]
+    assert text(entries).splitlines()[-2:] == [first, TOO_SHORT]
+
+
+def test_days_leaves_other_tasks_out_of_the_pace(monkeypatch, capsys):
+    day = 24 * 60
+    recent = [*log((0, "start"), (30, "pull-request"), task=9), stop(40)]
+    old = [
+        *log((-30 * day, "start"), (-30 * day + 90, "pull-request"), run="old"),
+        stop(-30 * day + 100, run="old"),
+    ]
+    # An old task in the recent run: neither it nor its time counts.
+    same_run = log((-20 * day, "start"), (-20 * day + 5, "pull-request"), task=2)
+    entries = old + same_run + recent
+    out = report(monkeypatch, capsys, entries, "--days", "7", now=NOW + DAY)
+    assert out.splitlines()[-2:] == pace(1, 1, 40, "1.5")

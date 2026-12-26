@@ -118,7 +118,8 @@ password slipped in. [Commands](docs/commands.md) explains the ones you may want
 build at once. Through January 17, 2027, it works around the clock. After that, it works
 from 2 to 7 AM Pacific time. It then starts at most two tasks a night, except on the last
 two nights before Claude's weekly limit resets, early on Friday and Saturday. Those have
-no limit.
+no limit. `factory report` gives a rough guess of how many tasks fit in an hour of a
+run, which helps to choose the nightly limit.
 
 **The run log** remembers what every run did. It is a file on its own branch,
 `claude/factory-log`. It also makes sure that only one run works at a time. When a review sends work back, it

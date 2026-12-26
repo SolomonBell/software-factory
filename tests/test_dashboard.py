@@ -161,7 +161,7 @@ def test_the_numbers():
     assert list(numbers) == NAMES
     share = ["33%", "1 of 3 reviewed tasks"]
     assert list(numbers.values()) == [["2"], ["1"], ["2"], ["4 min"], share]
-    assert report.text(MIXED).splitlines()[-2:] == [
+    assert report.text(MIXED).splitlines()[-4:-2] == [
         "Pull request: 2, back to the owner: 1, unfinished: 2",
         "Average working time with a pull request: 4 min",
     ]
