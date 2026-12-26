@@ -326,3 +326,4 @@
 {"at": "2026-12-26T10:36:35.854365+00:00", "run": "20261226-1010-a92b", "event": "changes", "task": 102, "why": ["missed-case: The new page test skipped files named in styles (url(...)) and in the data of an object tag, so a missing background picture went unnoticed.", "missed-case: A relative link that leaves the project folder, such as ../style.css, passed although its file does not exist."]}
 {"at": "2026-12-26T10:36:38.790164+00:00", "run": "20261226-1010-a92b", "event": "build", "task": 102}
 {"at": "2026-12-26T10:36:41.770464+00:00", "run": "20261226-1010-a92b", "event": "publish", "task": 101}
+{"at": "2026-12-26T10:36:47.954254+00:00", "run": "20261226-1010-a92b", "event": "pull-request", "task": 101}
