@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from datetime import datetime, timedelta
+from itertools import pairwise
 
 from software_factory import runlog
 from software_factory.runlog import Entry
@@ -11,6 +12,8 @@ HEADER = [
     "| --- | --- | --- | --- | --- |",
 ]
 UNFINISHED = "unfinished"
+# The steps whose time is shown by itself. All other working time is "other".
+TIMED_STEPS = ("plan", "build", "check", "review")
 
 
 def text(entries: list[Entry]) -> str:
@@ -18,7 +21,8 @@ def text(entries: list[Entry]) -> str:
     by_task = group_by_task(entries)
     if not by_task:
         return table(entries)
-    return "\n".join([table(entries), "", *_totals(by_task)])
+    totals = [*_step_line(by_task), *_totals(by_task)]
+    return "\n".join([table(entries), "", *totals])
 
 
 def table(entries: list[Entry]) -> str:
@@ -34,6 +38,55 @@ def group_by_task(entries: list[Entry]) -> dict[int, list[Entry]]:
         if entry.task:
             by_task[entry.task].append(entry)
     return by_task
+
+
+def step_times(by_task: dict[int, list[Entry]]) -> dict[str, timedelta]:
+    """The working time of all tasks, split into the steps and "other".
+
+    A step lasts until the next entry of the same task in the same run, so the parts
+    add up to the working time.
+    """
+    times = dict.fromkeys((*TIMED_STEPS, "other"), timedelta())
+    for entries in by_task.values():
+        runs = defaultdict(list)
+        for entry in entries:
+            runs[entry.run].append(entry)
+        for run in runs.values():
+            for entry, after in pairwise(sorted(run, key=lambda e: e.at)):
+                step = entry.event if entry.event in TIMED_STEPS else "other"
+                times[step] += after.at - entry.at
+    return times
+
+
+def _step_line(by_task: dict[int, list[Entry]]) -> list[str]:
+    """The line that says which step takes the time, if any time was taken."""
+    times = step_times(by_task)
+    total = sum(times.values(), timedelta())
+    if not total:
+        return []
+    whole = minutes(total)
+    amounts = _split(whole, list(times.values()))
+    shares = _split(100, list(times.values()))
+    parts = ", ".join(
+        f"{step} {amount} min ({share}%)"
+        for step, amount, share in zip(times, amounts, shares, strict=True)
+    )
+    return [f"Total working time {whole} min: {parts}"]
+
+
+def _split(whole: int, parts: list[timedelta]) -> list[int]:
+    """Share a whole number out by the size of the parts, so it adds up exactly.
+
+    What rounding down leaves over goes to the parts that lost the most, and on a tie
+    to the earlier one.
+    """
+    total = sum(parts, timedelta())
+    exact = [divmod(part * whole, total) for part in parts]
+    shares = [share for share, _ in exact]
+    lost_most = sorted(range(len(parts)), key=lambda i: exact[i][1], reverse=True)
+    for i in lost_most[: whole - sum(shares)]:
+        shares[i] += 1
+    return shares
 
 
 def _totals(by_task: dict[int, list[Entry]]) -> list[str]:

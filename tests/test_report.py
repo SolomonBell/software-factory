@@ -4,7 +4,7 @@ import pytest
 
 from software_factory import cli, runlog
 from software_factory.cli import main
-from software_factory.report import table, text
+from software_factory.report import group_by_task, step_times, table, text, working_time
 from software_factory.runlog import Entry
 
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
@@ -32,6 +32,11 @@ MIXED = [
 ]
 COUNTS = "Pull request: 2, back to the owner: 1, unfinished: 2"
 AVERAGE = "Average working time with a pull request: 11 min"
+# The work helper only records a start and an end, so all its time is "other".
+MIXED_STEPS = (
+    "Total working time 352 min: plan 0 min (0%), build 0 min (0%), "
+    "check 0 min (0%), review 0 min (0%), other 352 min (100%)"
+)
 
 
 def test_the_table_comes_first_and_stays_as_it_is():
@@ -58,7 +63,11 @@ def test_the_average_is_of_tasks_with_a_pull_request_only():
 def test_without_a_pull_request_there_is_no_average():
     entries = [*work(3, 90, "needs-owner"), *work(4, 120, "review")]
     counts = "Pull request: 0, back to the owner: 1, unfinished: 1"
-    assert text(entries) == f"{table(entries)}\n\n{counts}"
+    steps = (
+        "Total working time 210 min: plan 0 min (0%), build 0 min (0%), "
+        "check 0 min (0%), review 0 min (0%), other 210 min (100%)"
+    )
+    assert text(entries) == f"{table(entries)}\n\n{steps}\n{counts}"
 
 
 @pytest.mark.parametrize("entries", [[], [Entry(NOW, "a", "stop")]])
@@ -69,7 +78,99 @@ def test_a_log_without_tasks_only_says_that_it_is_empty(entries):
 def test_the_command_prints_the_totals(monkeypatch, capsys):
     monkeypatch.setattr(runlog, "read", lambda _: MIXED)
     assert main(["report"]) == 0
-    assert capsys.readouterr().out == f"{table(MIXED)}\n\n{COUNTS}\n{AVERAGE}\n"
+    expected = f"{table(MIXED)}\n\n{MIXED_STEPS}\n{COUNTS}\n{AVERAGE}\n"
+    assert capsys.readouterr().out == expected
+
+
+def log(*events, task=1, run="a"):
+    """One run's entries for a task, each as (minutes after NOW, event)."""
+    return [Entry(NOW + timedelta(minutes=m), run, event, task) for m, event in events]
+
+
+def parts(*entries):
+    """The minutes of plan, build, check, review and other."""
+    times = step_times({1: list(entries)})
+    assert list(times) == ["plan", "build", "check", "review", "other"]
+    return [time / timedelta(minutes=1) for time in times.values()]
+
+
+# A task that the reviewer sent back once.
+REVIEWED = log(
+    (0, "start"),
+    (2, "plan"),
+    (12, "publish"),
+    (14, "build"),
+    (44, "check"),
+    (49, "publish"),
+    (50, "review"),
+    (60, "changes"),
+    (61, "build"),
+    (71, "check"),
+    (73, "review"),
+    (83, "publish"),
+    (85, "pull-request"),
+)
+
+
+def test_the_time_of_each_step_is_shown_below_the_table():
+    line = (
+        "Total working time 85 min: plan 10 min (12%), build 40 min (47%), "
+        "check 7 min (8%), review 20 min (24%), other 8 min (9%)"
+    )
+    counts = "Pull request: 1, back to the owner: 0, unfinished: 0"
+    average = "Average working time with a pull request: 85 min"
+    expected = f"{table(REVIEWED)}\n\n{line}\n{counts}\n{average}"
+    assert text(REVIEWED) == expected
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [MIXED, REVIEWED, log((9, "check"), (0, "start"), (4, "build"), (11, "review"))],
+)
+def test_the_parts_add_up_to_the_working_time(entries):
+    by_task = group_by_task(entries)
+    total = sum((working_time(e) for e in by_task.values()), timedelta())
+    assert sum(step_times(by_task).values(), timedelta()) == total
+
+
+def test_entries_out_of_time_order_are_sorted_first():
+    entries = log((9, "check"), (0, "start"), (4, "build"), (11, "review"))
+    assert parts(*entries) == [0, 5, 2, 0, 4]
+
+
+def test_rounded_minutes_and_shares_add_up_to_the_total():
+    entries = log((0, "plan"), (1.4, "build"), (2.8, "check"), (4.2, "pull-request"))
+    assert (
+        "Total working time 4 min: plan 2 min (34%), build 1 min (33%), "
+        "check 1 min (33%), review 0 min (0%), other 0 min (0%)"
+    ) in text(entries).splitlines()
+
+
+def test_the_wait_between_two_runs_is_in_no_part():
+    first = log((0, "start"), (1, "plan"), (3, "build"))
+    second = log((303, "start"), (304, "build"), (309, "pull-request"), run="b")
+    assert parts(*first, *second) == [2, 5, 0, 0, 2]
+
+
+def test_a_step_that_was_cut_off_adds_no_time():
+    entries = log((0, "start"), (2, "plan"), (10, "build"))
+    assert parts(*entries) == [8, 0, 0, 0, 2]
+    assert "| #1 | unfinished | 10 min |" in text(entries)
+    assert "Total working time 10 min: plan 8 min (80%), build 0 min" in text(entries)
+
+
+def test_without_any_working_time_there_is_no_step_line():
+    entries = log((0, "start"))
+    counts = "Pull request: 0, back to the owner: 0, unfinished: 1"
+    assert text(entries) == f"{table(entries)}\n\n{counts}"
+
+
+def test_tasks_built_at_the_same_time_each_get_their_full_step_times():
+    one = log((0, "plan"), (10, "build"), (30, "pull-request"))
+    two = log((5, "build"), (15, "check"), (20, "pull-request"), task=2)
+    mixed = sorted(one + two, key=lambda e: e.at)
+    times = step_times(group_by_task(mixed))
+    assert [t / timedelta(minutes=1) for t in times.values()] == [10, 30, 5, 0, 0]
 
 
 DAY = timedelta(days=1)
@@ -95,10 +196,24 @@ def test_days_shows_recent_tasks_with_their_full_numbers(monkeypatch, capsys):
 | --- | --- | --- | --- | --- |
 | #7 | pull-request | 60 min | 2 | 1 |
 
+Total working time 60 min: plan 0 min (0%), build 0 min (0%), \
+check 0 min (0%), review 0 min (0%), other 60 min (100%)
 Pull request: 1, back to the owner: 0, unfinished: 0
 Average working time with a pull request: 60 min
 """
     assert report(monkeypatch, capsys, OLD + AGAIN, "--days", "7") == expected
+
+
+def test_days_counts_the_same_tasks_in_the_step_times(monkeypatch, capsys):
+    # Task 9 is recent and has real steps. Old task 6 would make the total 90 more.
+    steps = log((0, "plan"), (15, "build"), (45, "pull-request"), task=9)
+    old = log((-40000, "build"), (-39970, "pull-request"), task=6, run="old")
+    out = report(monkeypatch, capsys, old + steps, "--days", "7", now=NOW + DAY)
+    assert "| #6 |" not in out
+    assert (
+        "Total working time 45 min: plan 15 min (33%), build 30 min (67%), "
+        "check 0 min (0%), review 0 min (0%), other 0 min (0%)\n"
+    ) in out
 
 
 @pytest.mark.parametrize(
