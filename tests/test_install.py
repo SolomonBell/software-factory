@@ -17,6 +17,9 @@ from software_factory.cli import main
 from software_factory.settings import SettingsError, load
 
 REPO = Path(__file__).parents[1]
+NOT_FOLLOWED = (
+    "**This guide hasn't been followed from start to end in another repo yet.**"
+)
 CHECKS = REPO / "src" / "software_factory" / "checks.yml"
 FORM = ".github/ISSUE_TEMPLATE/task.yml"
 IDEA_FORM = ".github/ISSUE_TEMPLATE/idea.yml"
@@ -936,7 +939,7 @@ def test_the_guide_needs_no_special_prompt():
     assert prompts(setup) == [queue]
     assert prompts(first_try) == ["/run-task 12\n"]
     assert "The factory command comes from" not in guide
-    assert "**This has worked in one other repo so far,**" in guide
+    assert NOT_FOLLOWED in guide
 
 
 def test_a_test_command_and_update_cannot_be_used_together(repo):
@@ -1442,7 +1445,7 @@ def test_installed_files_pass_the_factory_checks(repo, capsys):
 def test_docs_explain_the_command():
     text = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
     assert '\nfactory install path/to/project --test "npm test"\n' in text
-    assert "**This has worked in one other repo so far,**" in text
+    assert NOT_FOLLOWED in text
     assert "nothing is changed at all" in text
     assert "factory new my-app\ngit init -b main my-app\n" in text
     assert "\nfactory install my-app\n" in text
@@ -1461,7 +1464,7 @@ def test_docs_explain_the_update():
     assert "\nfactory install path/to/project --update\n" in section
     assert "`.claude/factory-files.json`" in section
     assert "`factory.toml` is never changed" in section
-    assert "**This has worked in one other repo so far,**" in text
+    assert NOT_FOLLOWED in text
     assert "There is no command yet" not in text
 
 
