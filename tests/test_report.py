@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -351,3 +352,213 @@ def test_days_leaves_other_tasks_out_of_the_pace(monkeypatch, capsys):
     entries = old + same_run + recent
     out = report(monkeypatch, capsys, entries, "--days", "7", now=NOW + DAY)
     assert out.splitlines()[-2:] == pace(1, 1, 40, "1.5")
+
+
+def tries(task, *steps):
+    """A task's entries, a minute apart. "build:opus" is a build by opus."""
+    entries = []
+    for minute, step in enumerate(steps):
+        event, _, model = step.partition(":")
+        entry = log((minute, event), task=task)[0]
+        entries.append(replace(entry, model=model or None))
+    return entries
+
+
+def many(model, count, first=1):
+    """Tasks of one model that were approved at the first review."""
+    return [
+        entry
+        for task in range(first, first + count)
+        for entry in tries(task, f"build:{model}", "review", "publish")
+    ]
+
+
+APPROVED = ("review", "publish", "pull-request")
+SENT_BACK = ("review", "changes")
+LIGHTER = (
+    "The lighter model gets the smaller tasks, "
+    "so a higher share doesn't show that it is better."
+)
+COUNTS_FOR_FIRST = (
+    "A task counts for the model that built it first, "
+    "also if a stronger model took over before the review."
+)
+
+
+def section(entries):
+    """The report's lines about the models, from the heading on."""
+    lines = text(entries).splitlines()
+    return lines[lines.index("First tries of each model:") :]
+
+
+def rows(entries):
+    """The table rows about the models, without the two header lines."""
+    return [line for line in section(entries) if line.startswith("| ")][2:]
+
+
+def test_each_model_shows_its_tasks_and_approvals():
+    entries = [
+        # Opus comes first in the log, but the lighter model comes first in the table.
+        *tries(1, "build:opus", *APPROVED),
+        *tries(2, "build:sonnet", *APPROVED),
+        *tries(3, "build:sonnet", *SENT_BACK),
+        *tries(4, "build:sonnet", "check"),
+        *tries(5, "build:haiku"),
+        *tries(6, "plan", "needs-owner"),
+    ]
+    assert section(entries) == [
+        "First tries of each model:",
+        "",
+        "| First built by | Tasks | Approved at the first review "
+        "| A stronger model took over |",
+        "| --- | --- | --- | --- |",
+        "| haiku | 1 | none reviewed yet | 0 |",
+        "| sonnet | 3 | 1 of 2 reviewed | 0 |",
+        "| opus | 1 | 1 of 1 reviewed | 0 |",
+        "",
+        "haiku: 1 task is too few to compare. It takes at least 10.",
+        "sonnet: 3 tasks are too few to compare. It takes at least 10.",
+        "opus: 1 task is too few to compare. It takes at least 10.",
+        COUNTS_FOR_FIRST,
+        LIGHTER,
+    ]
+
+
+def test_unknown_names_come_last_in_alphabetical_order():
+    names = ["zeta", "opus", "alpha"]
+    entries = [e for n, m in enumerate(names, 1) for e in tries(n, f"build:{m}")]
+    assert [row.split()[1] for row in rows(entries)] == ["opus", "alpha", "zeta"]
+
+
+def test_a_task_counts_for_its_first_model_after_a_takeover():
+    entries = tries(1, "build:sonnet", *SENT_BACK, "build:opus", *APPROVED)
+    assert rows(entries) == ["| sonnet | 1 | 0 of 1 reviewed | 1 |"]
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        ("build:sonnet", "build:opus", *APPROVED),
+        # A review that was cut off doesn't count as the first one.
+        ("build:sonnet", "review", "start", "build:opus", *APPROVED),
+    ],
+)
+def test_a_takeover_before_the_first_review_is_said(steps):
+    row = "| sonnet | 1 | 1 of 1 reviewed | 1 (1 before the first review) |"
+    assert rows(tries(1, *steps)) == [row]
+
+
+def test_each_task_with_a_takeover_counts_once():
+    entries = [
+        *tries(1, "build:sonnet", "build:opus", "build:opus", *APPROVED),
+        *tries(2, "build:sonnet", *SENT_BACK, "build:opus", "build:opus"),
+    ]
+    row = "| sonnet | 2 | 1 of 2 reviewed | 2 (1 before the first review) |"
+    assert rows(entries) == [row]
+
+
+@pytest.mark.parametrize(
+    "first, later",
+    [
+        ("sonnet", "build:sonnet"),
+        ("sonnet", "build:haiku"),
+        ("sonnet", "build:zeta"),
+        ("zeta", "build:opus"),
+    ],
+)
+def test_other_later_builds_are_no_takeover(first, later):
+    entries = tries(1, f"build:{first}", *SENT_BACK, later)
+    assert rows(entries) == [f"| {first} | 1 | 0 of 1 reviewed | 0 |"]
+
+
+@pytest.mark.parametrize(
+    "steps, approved",
+    [
+        (("check", "build", *APPROVED), 1),
+        ((*SENT_BACK, "build", *APPROVED), 0),
+        # Each task counts once, also if a later build has a known model.
+        ((*SENT_BACK, "build", "build", "build:sonnet"), 0),
+    ],
+)
+def test_a_later_build_without_a_model_may_be_a_takeover(steps, approved):
+    entries = tries(1, "build:sonnet", *steps)
+    row = f"| sonnet | 1 | {approved} of 1 reviewed | 0, not known for 1 task |"
+    assert rows(entries) == [row]
+
+
+def test_known_and_not_known_takeovers_are_counted_apart():
+    entries = [
+        # A known takeover is certain, whatever the other builds were.
+        *tries(1, "build:sonnet", "build:opus", "build", *APPROVED),
+        *tries(2, "build:sonnet", *SENT_BACK, "build", "build:opus"),
+        *tries(3, "build:sonnet", *SENT_BACK, "build"),
+        *tries(4, "build:sonnet", *SENT_BACK, "build"),
+        *tries(5, "build:opus", *APPROVED),
+    ]
+    assert rows(entries) == [
+        "| sonnet | 4 | 1 of 4 reviewed "
+        "| 2 (1 before the first review), not known for 2 tasks |",
+        "| opus | 1 | 1 of 1 reviewed | 0 |",
+    ]
+
+
+@pytest.mark.parametrize(
+    "count, line",
+    [
+        (1, "1 task. It is not in this table."),
+        (2, "2 tasks. They are not in this table."),
+    ],
+)
+def test_a_first_build_without_a_model_is_not_known(count, line):
+    old = [e for n in range(count) for e in tries(n + 2, "build", "build:opus")]
+    entries = tries(1, "build:sonnet") + old
+    assert rows(entries) == ["| sonnet | 1 | none reviewed yet | 0 |"]
+    assert f"Model of the first build not known: {line}" in section(entries)
+
+
+def test_without_a_first_model_there_is_no_table():
+    entries = tries(1, "build", *SENT_BACK, "build:opus")
+    assert section(entries) == [
+        "First tries of each model:",
+        "",
+        "Model of the first build not known: 1 task. It is not in this table.",
+        LIGHTER,
+    ]
+
+
+@pytest.mark.parametrize("count, too_few", [(9, True), (10, False)])
+def test_fewer_than_ten_tasks_are_too_few_to_compare(count, too_few):
+    lines = section(many("sonnet", count) + tries(50, "build"))
+    line = "sonnet: 9 tasks are too few to compare. It takes at least 10."
+    assert (line in lines) == too_few
+    assert sum("too few" in other for other in lines) == too_few
+
+
+def test_the_lighter_model_is_mentioned_also_with_enough_tasks():
+    lines = section(many("sonnet", 10) + many("opus", 10, first=11))
+    assert lines[-2:] == [COUNTS_FOR_FIRST, LIGHTER]
+    assert not any("too few" in line or "not known" in line for line in lines)
+
+
+def test_without_a_saved_model_there_is_no_section():
+    entries = tries(1, "build", *APPROVED)
+    assert "First tries" not in text(entries)
+    assert LIGHTER not in text(entries)
+
+
+def test_the_section_comes_after_the_unchanged_report():
+    with_model = tries(1, "build:sonnet", *APPROVED)
+    without = [replace(entry, model=None) for entry in with_model]
+    assert text(with_model).startswith(f"{text(without)}\n\nFirst tries")
+
+
+def test_days_compares_only_recent_tasks(monkeypatch, capsys):
+    old = log((-30 * 24 * 60, "build"), task=1, run="old")
+    old = [replace(entry, model="opus") for entry in old]
+    recent = tries(2, "build:sonnet", *APPROVED)
+    out = report(monkeypatch, capsys, old + recent, "--days", "7")
+    assert "| sonnet | 1 | 1 of 1 reviewed | 0 |" in out
+    assert "opus" not in out
+    unsaved = tries(2, "build", *APPROVED)
+    out = report(monkeypatch, capsys, old + unsaved, "--days", "7")
+    assert "First tries" not in out

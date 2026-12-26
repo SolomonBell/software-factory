@@ -1,6 +1,7 @@
 """Turns the run log into a table that people can read."""
 
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import pairwise
 
@@ -14,6 +15,24 @@ HEADER = [
 UNFINISHED = "unfinished"
 # The steps whose time is shown by itself. All other working time is "other".
 TIMED_STEPS = ("plan", "build", "check", "review")
+# With fewer tasks than this, a model's first tries say too little to compare.
+ENOUGH_TASKS = 10
+MODEL_HEADER = [
+    "| First built by | Tasks | Approved at the first review "
+    "| A stronger model took over |",
+    "| --- | --- | --- | --- |",
+]
+
+
+@dataclass(frozen=True)
+class _FirstTry:
+    """How one task went for the model that built it first."""
+
+    model: str | None  # None means that the log doesn't say.
+    approved: bool | None  # None means not reviewed yet.
+    took_over: bool  # A stronger model built it later.
+    before_review: bool  # And did so before the first review.
+    unsure: bool  # Or it isn't known if one did, as a later build has no model.
 
 
 def text(entries: list[Entry]) -> str:
@@ -22,6 +41,9 @@ def text(entries: list[Entry]) -> str:
     if not by_task:
         return table(entries)
     totals = [*_step_line(by_task), *_totals(by_task), *_pace_lines(entries)]
+    models = _model_lines(by_task)
+    if models:
+        totals += ["", *models]
     return "\n".join([table(entries), "", *totals])
 
 
@@ -140,6 +162,100 @@ def _pace_lines(entries: list[Entry]) -> list[str]:
         ]
     pace = tasks / (total / timedelta(hours=1))
     return [first, f"Tasks that fit in an hour of a run at that pace: about {pace:.1f}"]
+
+
+def _model_lines(by_task: dict[int, list[Entry]]) -> list[str]:
+    """The first tries of each model, or nothing if no model was ever saved."""
+    every = (entry for entries in by_task.values() for entry in entries)
+    if not any(e.event == "build" and e.model is not None for e in every):
+        return []
+    by_model = defaultdict(list)
+    for entries in by_task.values():
+        first = _first_try(entries)
+        if first:
+            by_model[first.model].append(first)
+    not_known = len(by_model.pop(None, []))
+    names = [name for name in runlog.MODELS if name in by_model]
+    names += sorted(set(by_model) - set(runlog.MODELS))
+    lines = ["First tries of each model:", ""]
+    if names:
+        rows = [_model_row(name, by_model[name]) for name in names]
+        lines += [*MODEL_HEADER, *rows, ""]
+    return lines + _model_notes({n: len(by_model[n]) for n in names}, not_known)
+
+
+def _first_try(entries: list[Entry]) -> _FirstTry | None:
+    """One task's first try, or None if it has no build."""
+    # Imported here, because dashboard imports this module at its top.
+    from software_factory.dashboard import approved_at_first_review
+
+    builds = [i for i, entry in enumerate(entries) if entry.event == "build"]
+    if not builds:
+        return None
+    model = entries[builds[0]].model
+    takeover = next((i for i in builds[1:] if _stronger(entries[i].model, model)), None)
+    before = takeover is not None and (
+        approved_at_first_review(entries[: takeover + 1]) is None
+    )
+    # A later build without a saved model may or may not be a takeover.
+    unsure = takeover is None and any(entries[i].model is None for i in builds[1:])
+    approved = approved_at_first_review(entries)
+    return _FirstTry(model, approved, takeover is not None, before, unsure)
+
+
+def _stronger(model: str | None, than: str | None) -> bool:
+    """Whether both are known models and the first is the stronger one."""
+    order = runlog.MODELS
+    if model not in order or than not in order:
+        return False
+    return order.index(model) > order.index(than)
+
+
+def _model_row(name: str, tries: list[_FirstTry]) -> str:
+    verdicts = [t.approved for t in tries if t.approved is not None]
+    approved = "none reviewed yet"
+    if verdicts:
+        approved = f"{sum(verdicts)} of {len(verdicts)} reviewed"
+    takeovers = str(sum(t.took_over for t in tries))
+    before = sum(t.before_review for t in tries)
+    if before:
+        takeovers += f" ({before} before the first review)"
+    unsure = sum(t.unsure for t in tries)
+    if unsure:
+        takeovers += f", not known for {_tasks(unsure)}"
+    return f"| {name} | {len(tries)} | {approved} | {takeovers} |"
+
+
+def _model_notes(counts: dict[str, int], not_known: int) -> list[str]:
+    """What to keep in mind when reading the table. counts is tasks per model."""
+    lines = []
+    if not_known:
+        they = "It is" if not_known == 1 else "They are"
+        lines.append(
+            f"Model of the first build not known: {_tasks(not_known)}. "
+            f"{they} not in this table."
+        )
+    for name, count in counts.items():
+        if count < ENOUGH_TASKS:
+            are = "is" if count == 1 else "are"
+            lines.append(
+                f"{name}: {_tasks(count)} {are} too few to compare. "
+                f"It takes at least {ENOUGH_TASKS}."
+            )
+    if counts:
+        lines.append(
+            "A task counts for the model that built it first, "
+            "also if a stronger model took over before the review."
+        )
+    lines.append(
+        "The lighter model gets the smaller tasks, "
+        "so a higher share doesn't show that it is better."
+    )
+    return lines
+
+
+def _tasks(count: int) -> str:
+    return "1 task" if count == 1 else f"{count} tasks"
 
 
 def _row(number: int, entries: list[Entry]) -> str:
