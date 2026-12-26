@@ -547,3 +547,4 @@
 {"at": "2026-12-26T21:13:41.358867+00:00", "run": "20261226-1957-99e9", "event": "check", "task": 141}
 {"at": "2026-12-26T21:15:43.320696+00:00", "run": "20261226-1957-99e9", "event": "publish", "task": 141}
 {"at": "2026-12-26T21:15:55.016650+00:00", "run": "20261226-1957-99e9", "event": "review", "task": 141}
+{"at": "2026-12-26T21:18:57.957718+00:00", "run": "20261226-1957-99e9", "event": "changes", "task": 141, "why": ["missed-case: When the hours of the plan were used up, no guess was shown, although there were trainings to base one on."]}
