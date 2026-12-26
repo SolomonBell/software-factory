@@ -3,3 +3,4 @@
 {"date": "2026-12-26", "factory": "288c91c", "model": "sonnet", "task": "coverage", "passed": 38, "total": 38, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "288c91c", "model": "sonnet", "task": "update", "passed": 18, "total": 18, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "288c91c", "model": "sonnet", "task": "held back", "solved": 1, "total": 2}
+{"date": "2026-12-26", "factory": "38f778d", "model": "haiku", "task": "docs-links", "passed": 44, "total": 44, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
