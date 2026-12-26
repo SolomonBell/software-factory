@@ -97,9 +97,10 @@ It doesn't save any usage. `tasks_at_once` in `schedule.toml` is the most there 
 4. Compare the `Files` of all plans with `factory together`. Leave out `README.md`, which
    nearly every task changes.
    - Build the tasks after `Together:` at the same time, as below.
-   - Each task under `Waiting:` comes after the ones it clashes with. In its pull request,
-     say which should be merged first, and why. Don't ask for more tasks until it is
-     finished too.
+   - Build the tasks under `Waiting:` after all of those are finished, one at a time,
+     whatever the reason says. If its plan clashes with another task on a file, say in its
+     pull request which one should be merged first, and why. Don't ask for more tasks until
+     all are finished.
 5. Give each task a copy of the project outside this folder, with its own branch and its
    own environment:
 
@@ -128,8 +129,8 @@ It doesn't save any usage. `tasks_at_once` in `schedule.toml` is the most there 
 8. When all have a result, remove the copies with `git worktree remove`, and go back to
    step 2 of "Steps".
 
-If one task stops or goes back to the owner, the others go on. Don't start another one in
-its place before all are finished. If `factory record` says that you are not working on a
+If one task stops or goes back to the owner after step 4, the others go on. Don't ask for
+another one in its place before all are finished. If `factory record` says that you are not working on a
 task any more, stop all of them.
 
 If you reach the usage limit, you are cut off without warning. That is expected.
