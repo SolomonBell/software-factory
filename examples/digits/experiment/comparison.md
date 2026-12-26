@@ -21,39 +21,35 @@ The score is percent of digits read correctly. Higher is better. **You pick the 
 
 **Too close to call:** the scores of `053d5f7e3e`, `0e0996b167`, `171a6611ac`, `70b7ae29a6`, `71dfacb55a`, `b42a9416ba`, `fe529be505`, `024b899d31`, `7e94bafcea`, `ff835f97c2` and 8 more overlap with those of the first model. The order between them can be luck.
 
+**Probably the same model:** `053d5f7e3e` and `0e0996b167` got exactly the same score and mistakes in every repeat. They differ only in C, so it seems to make no difference here.
+
 The score on kept-aside data is the one to trust. It comes from data that was used for nothing else. If it is much worse than the first score, the model partly learned its examples by heart.
 
 ## Where the best ones make mistakes
 
-- `c6a854af03`: 3 read as 8 (3 times)
-- `c6a854af03`: 4 read as 8 (3 times)
-- `c6a854af03`: 3 read as 7 (2 times)
-- `c6a854af03`: 4 read as 9 (3 times)
-- `c6a854af03`: 3 read as 5 (2 times)
-- `c6a854af03`: 3 read as 5 (3 times)
-- `c6a854af03`: 8 read as 1 (3 times)
-- `c6a854af03`: 3 read as 8 (4 times)
-- `053d5f7e3e`: 3 read as 8 (3 times)
-- `053d5f7e3e`: 4 read as 8 (3 times)
-- `053d5f7e3e`: 3 read as 7 (2 times)
-- `053d5f7e3e`: 3 read as 8 (4 times)
-- `053d5f7e3e`: 4 read as 9 (3 times)
-- `053d5f7e3e`: 3 read as 5 (2 times)
-- `053d5f7e3e`: 3 read as 5 (3 times)
-- `053d5f7e3e`: 3 read as 8 (2 times)
-- `0e0996b167`: 3 read as 8 (3 times)
-- `0e0996b167`: 4 read as 8 (3 times)
-- `0e0996b167`: 3 read as 7 (2 times)
-- `0e0996b167`: 3 read as 8 (4 times)
-- `0e0996b167`: 4 read as 9 (3 times)
-- `0e0996b167`: 3 read as 5 (2 times)
-- `0e0996b167`: 3 read as 5 (3 times)
-- `0e0996b167`: 3 read as 8 (2 times)
+Each mistake is shown once for each model, with the number of repeats that named it. A count at the end, such as "(3 times)", doesn't make it another mistake. A repeat names at most ten mistakes, so the other repeats may have made it too.
+
+- `c6a854af03`: 3 read as 8, in 4 of 5 repeats (3 to 4 times each)
+- `c6a854af03`: 4 read as 9, in 4 of 5 repeats (3 times each)
+- `c6a854af03`: 3 read as 5, in 4 of 5 repeats (2 to 3 times each)
+- `c6a854af03`: 4 read as 8, in 1 of 5 repeats (3 times each)
+- `c6a854af03`: 3 read as 7, in 1 of 5 repeats (2 times each)
+- `c6a854af03`: 8 read as 1, in 1 of 5 repeats (3 times each)
+- `053d5f7e3e`: 3 read as 8, in 5 of 5 repeats (2 to 4 times each)
+- `053d5f7e3e`: 4 read as 9, in 4 of 5 repeats (3 times each)
+- `053d5f7e3e`: 3 read as 5, in 4 of 5 repeats (2 to 3 times each)
+- `053d5f7e3e`: 4 read as 8, in 1 of 5 repeats (3 times each)
+- `053d5f7e3e`: 3 read as 7, in 1 of 5 repeats (2 times each)
+- `0e0996b167`: 3 read as 8, in 5 of 5 repeats (2 to 4 times each)
+- `0e0996b167`: 4 read as 9, in 4 of 5 repeats (3 times each)
+- `0e0996b167`: 3 read as 5, in 4 of 5 repeats (2 to 3 times each)
+- `0e0996b167`: 4 read as 8, in 1 of 5 repeats (3 times each)
+- `0e0996b167`: 3 read as 7, in 1 of 5 repeats (2 times each)
 
 ## What was done
 
 - 23 of 23 choices of settings on the list have a score, with 5 trainings each.
-- All trainings together took 0.0 of at most 0.5 hours.
+- All trainings together took 2.4 minutes of at most 30 minutes.
 
 ## What was never tried
 
