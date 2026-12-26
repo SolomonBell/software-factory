@@ -146,22 +146,18 @@ The command ends with this list. Do the steps in order.
    [Set up the schedule](schedule.md), and push it to `main` too.
 6. **Create the scheduled task** at
    [claude.ai/code/routines](https://claude.ai/code/routines), as described in the
-   same guide, but use the prompt below. Give the task access to your project, and to
+   same guide, with the prompt below. Give the task access to your project, and to
    the factory's repo while that is private. Keep
    [usage credits](https://claude.ai/settings/usage) off, because with them on, runs
    continue past your limit and cost money.
 
-The prompt in the schedule guide is for the factory's own repo. The skills say to
-install the `factory` command from "this repo", which is wrong in your project. Use
-this prompt instead:
+   ```text
+   Run /run-queue. If the run was started with the text "now", run
+   /run-queue now instead.
+   ```
 
-```text
-The factory command comes from https://github.com/SolomonBell/software-factory, not
-from this repo. Where a skill says to install it from this repo, clone the main branch
-of that repo into a new folder outside this one, and run "pip install ." there.
-Then run /run-queue. If the run was started with the text "now", run /run-queue now
-instead.
-```
+   The installed recipes already say where the `factory` command comes from, so the
+   prompt doesn't have to.
 
 ## 3. Try one task
 
@@ -170,9 +166,7 @@ task** form and add the `ready` label. Open your project in Claude Code and type
 with your issue number:
 
 ```text
-The factory command comes from https://github.com/SolomonBell/software-factory, not
-from this repo. Clone its main branch into a new folder outside this one, and run
-"pip install ." there. Then run /run-task 12.
+/run-task 12
 ```
 
 ## Update the files
@@ -210,13 +204,23 @@ prints what it did in groups:
 - **Left as they are:** you changed these files, or they were never from the factory. An
   update never overwrites them. To get the improvements too, compare your file with the
   one in the factory's folder and copy what you want by hand. The factory's version
-  of `factory.yml` is `src/software_factory/checks.yml`.
+  of `factory.yml` is `src/software_factory/checks.yml`. In the recipes `run-task`,
+  `run-queue`, `find-work` and `run-benchmark`, the sentence about where the `factory`
+  command comes from is different there on purpose. Don't copy that sentence.
 - **Not brought back:** you deleted these files, so they stay away.
 - **No longer in the factory:** the factory doesn't have these files anymore. The command
   never deletes them. Do that yourself if you don't use them.
 
 `factory.toml` is never changed by an update. The command doesn't use git or contact
 GitHub, so look through the changes, commit them and push them to `main` yourself.
+
+**If your recipes are from an older version,** they say to install the `factory` command
+from "this repo", which is wrong in your project. Update once before you use the short
+prompts in this guide. If `run-task`, `run-queue`, `find-work` or `run-benchmark` is
+listed under "Left as they are", open its `SKILL.md` and look for the sentence about
+where the `factory` command comes from. If it doesn't name
+`https://github.com/SolomonBell/software-factory`, change it by hand, so that it says to
+use the main branch of that repo, cloned into a new folder outside the project.
 
 **If your `factory.toml` is from an older version,** agents may be able to change their
 own instructions or the hours when they work. Add `".claude/**"`, `"**/CLAUDE.md"`,

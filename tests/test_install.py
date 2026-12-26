@@ -14,7 +14,7 @@ from test_new import make_venv, run
 
 from software_factory import install
 from software_factory.cli import main
-from software_factory.settings import load
+from software_factory.settings import SettingsError, load
 
 REPO = Path(__file__).parents[1]
 CHECKS = REPO / "src" / "software_factory" / "checks.yml"
@@ -27,9 +27,67 @@ BUILDER = ".claude/agents/builder.md"
 REVIEWER = ".claude/agents/reviewer.md"
 EXTRA = ".claude/skills/extra/SKILL.md"
 
+FIND, BENCHMARK, QUEUE, TASK = (
+    f".claude/skills/{name}/SKILL.md"
+    for name in ("find-work", "run-benchmark", "run-queue", "run-task")
+)
+# What the originals say, and what the copies must say instead.
+REWORDED = {
+    FIND: (
+        b"""\
+2. **Get ready.** Install the `factory` command from the main branch, as `/run-task`
+   describes. Make""",
+        b"""\
+2. **Get ready.** Install the `factory` command from the main branch of
+   https://github.com/SolomonBell/software-factory, cloned into a new
+   folder outside the project, as `/run-task`
+   describes. Make""",
+    ),
+    BENCHMARK: (
+        b"""\
+1. **Start or continue.** Work from this repo's main branch and use the `factory`
+   command installed from it. Look""",
+        b"""\
+1. **Start or continue.** Work from the main branch of
+   https://github.com/SolomonBell/software-factory, cloned into a new
+   folder outside the project, and use the `factory`
+   command installed from it. Look""",
+    ),
+    QUEUE: (
+        b"""\
+and use the `factory` command
+     from this repo's main branch for every check.
+""",
+        b"""\
+and use the `factory` command
+     from the main branch of https://github.com/SolomonBell/software-factory,
+     cloned into a new folder outside the project, for every check.
+""",
+    ),
+    TASK: (
+        b"""\
+this one. Install the `factory` command from this repo's main branch before any
+work starts, with `pip install .` and not `-e`, so that a task can't""",
+        b"""\
+this one. Install the `factory` command before any work starts, from the
+main branch of https://github.com/SolomonBell/software-factory and not from
+this repo. Clone that branch into a new folder outside the project and run
+`pip install .` there, not `pip install -e .`, so that a task can't""",
+    ),
+}
+
 
 def originals():
-    """What must be copied, read from this repo without the code under test."""
+    """What must be copied, worked out from this repo without the code under test."""
+    copies = raw()
+    for name, (old, new) in REWORDED.items():
+        assert copies[name].count(old) == 1, name
+        copies[name] = copies[name].replace(old, new)
+    return copies
+
+
+def raw():
+    """The files of this repo as they are, which an older install copied."""
     paths = [
         path
         for folder in ("agents", "skills")
@@ -744,6 +802,132 @@ def test_a_file_that_cannot_be_put_back_is_saved(repo, capsys, monkeypatch):
     assert "nothing was changed" not in error
     # The second swap never happened, so that file is not lost.
     assert error.count("can't put back") == 1
+
+
+def spaced(content):
+    """The text without its line breaks."""
+    return " ".join(content.decode("utf-8", errors="ignore").split())
+
+
+def test_the_copies_say_where_the_factory_comes_from(repo):
+    assert start(repo) == 0
+    installed = files(repo)
+    different = {name for name, text in raw().items() if installed[name] != text}
+    assert different == set(REWORDED)
+    source = "https://github.com/SolomonBell/software-factory"
+    for name, (_, new) in REWORDED.items():
+        assert new in installed[name]
+        assert f"main branch of {source}" in spaced(new)
+        assert "into a new folder outside the project" in spaced(new)
+    for name, content in installed.items():
+        # Also catches a new recipe that install.py doesn't know about yet.
+        if name.startswith((".claude/agents/", ".claude/skills/")):
+            text = spaced(content)
+            assert "this repo's main branch" not in text, name
+            wrong = rf"`factory` command from the main branch(?! of {source})"
+            assert not re.search(wrong, text), name
+
+
+def test_the_originals_stay_as_they_are(repo, monkeypatch):
+    before = files(REPO / ".claude")
+    newer(monkeypatch, raw())
+    assert start(repo) == 0
+    monkeypatch.undo()
+    assert update(repo) == 0
+    assert (repo / TASK).read_bytes() != before["skills/run-task/SKILL.md"]
+    assert files(REPO / ".claude") == before
+
+
+@pytest.mark.parametrize("name", REWORDED)
+@pytest.mark.parametrize("change", ["reworded", "twice", "missing"])
+def test_an_original_that_no_longer_fits_is_an_error(name, change):
+    contents = raw()
+    old, _ = REWORDED[name]
+    if change == "missing":
+        del contents[name]
+    else:
+        new = old + old if change == "twice" else old.replace(b"main", b"newest")
+        contents[name] = contents[name].replace(old, new)
+    with pytest.raises(SettingsError) as raised:
+        install._name_source(contents)
+    first, last = raised.value.problems
+    assert name in first
+    assert last == "nothing was changed"
+
+
+def test_an_original_that_no_longer_fits_stops_the_command(repo, capsys, monkeypatch):
+    assert start(repo) == 0
+    (repo / FORM).unlink()
+    before = tree(repo)
+    monkeypatch.setitem(install.REWORDED, TASK, ("not in the file", "new"))
+    capsys.readouterr()
+    for command in (again, update):
+        assert command(repo) == 1
+        assert tree(repo) == before
+        assert TASK in capsys.readouterr().err
+
+
+def test_originals_with_windows_line_endings_are_replaced_too():
+    windows = {name: raw()[name].replace(b"\n", b"\r\n") for name in REWORDED}
+    expected = {name: originals()[name] for name in REWORDED}
+    assert install._name_source(windows) == expected
+
+
+def test_update_brings_an_older_install_to_the_new_text(repo, capsys, monkeypatch):
+    newer(monkeypatch, raw())
+    assert start(repo) == 0
+    assert (repo / TASK).read_bytes() == raw()[TASK]
+    monkeypatch.undo()
+    capsys.readouterr()
+    assert update(repo) == 0
+    out = capsys.readouterr().out
+    assert sorted(block(out, "Replaced")) == sorted([*REWORDED, LIST])
+    assert block(out, "Added") is None
+    assert block(out, "Left as they are") is None
+    assert originals().items() <= files(repo).items()
+
+    before, unchanged = tree(repo), times(repo)
+    for command, message in (
+        (update, "is already up to date, so nothing was changed"),
+        (again, "already has everything, so nothing was changed"),
+    ):
+        assert command(repo) == 0
+        assert message in capsys.readouterr().out
+        assert tree(repo) == before
+        assert times(repo) == unchanged
+
+
+def test_update_leaves_a_changed_older_recipe_alone(repo, capsys, monkeypatch):
+    newer(monkeypatch, raw())
+    assert start(repo) == 0
+    mine = raw()[TASK] + b"mine\n"
+    (repo / TASK).write_bytes(mine)
+    monkeypatch.undo()
+    capsys.readouterr()
+    assert update(repo) == 0
+    out = capsys.readouterr().out
+    assert (repo / TASK).read_bytes() == mine
+    assert block(out, "Left as they are") == [TASK]
+    assert sorted(block(out, "Replaced")) == sorted([FIND, BENCHMARK, QUEUE, LIST])
+    for name in (FIND, BENCHMARK, QUEUE):
+        assert (repo / name).read_bytes() == originals()[name]
+
+
+def prompts(text):
+    """The blocks that the owner copies into Claude, without their indentation."""
+    blocks = re.findall(r"^( *)```text\n(.*?)^\1```$", text, re.MULTILINE | re.DOTALL)
+    return [textwrap.dedent(content) for _, content in blocks]
+
+
+def test_the_guide_needs_no_special_prompt():
+    guide = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    schedule = (REPO / "docs" / "schedule.md").read_text(encoding="utf-8")
+    [queue] = [text for text in prompts(schedule) if text.startswith("Run /run-queue.")]
+    setup, first_try = guide.split("\n## ")[2:4]
+    assert prompts(setup) == [queue]
+    assert prompts(first_try) == ["/run-task 12\n"]
+    assert "The factory command comes from" not in guide
+    assert "**No run has been tested in another repo yet.**" in guide
 
 
 def test_a_test_command_and_update_cannot_be_used_together(repo):
