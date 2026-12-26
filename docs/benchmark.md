@@ -75,8 +75,8 @@ save usage. A task is solved by the same rules as above.
    one, the test stops, because a change could then hardly turn out clearly better.
 2. The factory looks for a mistake that happened in at least two tasks, and adds
    something to the builder's instructions.
-3. The builder does the tasks again with the new instructions. If that solved more, both
-   versions do a second round.
+3. The builder does the tasks again with the new instructions. The round ends early when
+   it can't beat the old ones any more. If it solved more, both versions do a second round.
 4. If the gain is big enough, Sonnet does the tasks once with the new instructions,
    because it builds the factory's small tasks. If it solves fewer than 4 of the 6, the
    change isn't suggested. One round can only show big harm, not small harm.
@@ -103,7 +103,16 @@ changed nothing. It was one round, so one task more or less could be luck. After
 the test was changed to use Haiku, which was expected to make more mistakes. This leaves
 more room for a gain, but a gain on Haiku doesn't prove one on the bigger models.
 
-No change to the instructions has been written or tested yet.
+**Second test, December 25, 2026.** Haiku solved 4 of the 6 tasks with the old instructions.
+The factory then wrote itself one new rule: check every case that the words of a task
+cover, also rare ones. With it, Haiku solved 3 of 6. So the rule wasn't added. It did
+solve the task that it came from, but missed two that had worked before. This was one round
+for each version, so a difference of one task can be luck, and it doesn't prove that the
+rule does harm.
+
+So the test has run as far as writing a rule, testing it and rejecting it. A second round,
+the check with Sonnet and suggesting a change have never been needed. No change has raised
+the score yet, and that is why phase 7 isn't done.
 
 ## Adding a task
 

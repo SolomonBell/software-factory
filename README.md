@@ -47,26 +47,28 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The first [self-improvement test](docs/benchmark.md#improving-itself) stopped early: the lighter model already got 5 of 6 tasks right at its first try, so nothing was changed | The rest of that test: writing a change to the builder's instructions and proving that it helps. Lessons for the builder from what reviews find. The list is still empty | |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
-| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. It only needs phase 9, so it can start before 10 to 12 are done |
+| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. The general tools can be built now. Trying them on a real project needs phase 9 |
 
 **What comes next,** in this order:
 
-1. Phase 7: let it try to improve itself again. The first test used Sonnet, the lighter
-   model, and it was too good to show a gain. So the next one uses Haiku, the smallest
-   model. It tests what the builder gets right at its first try, before the reviewer finds
-   the mistakes. It can also end without a change.
+1. Phase 13: the general tools for machine learning experiments. They write the plan,
+   record every result and compare the best models. Trying them on a real project comes
+   later.
 2. Phase 8: build three tasks at once for real, as soon as three fitting ones wait.
 
-Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
-and its launch (phases 4 and 5), work in another project (phase 9) and the full-size app
-(phase 12) come later. Phase 11 waits for a license, and phase 13 can start after phase 9.
+Phase 3 gets its last test when Claude's usage limit cuts off a run. Phase 7 is done when a
+change that the factory suggested raises its score. Another test makes sense once reviews
+have shown more mistakes to learn from.
+
+The first real app and its launch (phases 4 and 5), work in another project (phase 9) and the full-size app
+(phase 12) come later. Phase 11 waits for a license.
 
 ## The parts and how they fit together
 
