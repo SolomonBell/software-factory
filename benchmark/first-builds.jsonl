@@ -8,3 +8,4 @@
 {"date": "2026-12-26", "factory": "38f778d", "model": "haiku", "task": "coverage", "passed": 37, "total": 38, "tests_pass": true, "rules_kept": true, "failed": ["test_a_report_that_cannot_be_read[SF:a\\nend_of_record\\n-None]"], "solved": false}
 {"date": "2026-12-26", "factory": "38f778d", "model": "haiku", "task": "update", "passed": 18, "total": 18, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "38f778d", "model": "haiku", "task": "held back", "solved": 1, "total": 2}
+{"date": "2026-12-26", "factory": "11698f8", "model": "haiku", "task": "docs-links", "passed": 44, "total": 44, "tests_pass": false, "rules_kept": true, "failed": [], "solved": false}
