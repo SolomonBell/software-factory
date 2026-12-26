@@ -12,12 +12,12 @@ from pathlib import Path
 
 from software_factory import (
     benchmark,
-    changes,
     comparison,
     dashboard,
     doctor,
     experiment,
     git,
+    guard,
     history,
     improve,
     init,
@@ -37,7 +37,6 @@ from software_factory import (
     runs,
     schedule,
     scores,
-    secrets,
     settings,
     summary,
     task,
@@ -519,17 +518,19 @@ def _protects(args) -> list[str]:
 
 
 def _secrets(args) -> list[str]:
-    findings = secrets.scan(args.root, args.base)
-    if not findings:
-        print("no passwords or keys found")
-    return [f"{f.kind} at {f.path}:{f.line} in commit {f.commit}" for f in findings]
+    return _guard("secrets", args)
 
 
 def _changes(args) -> list[str]:
-    paths = changes.protected_changes(args.root, args.base)
-    if not paths:
-        print("no protected files changed")
-    return [f"protected file changed: {path}" for path in paths]
+    return _guard("changes", args)
+
+
+def _guard(name: str, args) -> list[str]:
+    check, all_well = guard.CHECKS[name]
+    problems = check(args.root, args.base)
+    if not problems:
+        print(all_well)
+    return problems
 
 
 def _docs(args) -> list[str]:

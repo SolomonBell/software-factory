@@ -46,6 +46,11 @@ def test_moving_a_protected_file_out_is_caught(project):
     assert protected_changes(project, "main") == ["safe/rules.md"]
 
 
+def test_a_protected_name_with_other_letters_is_caught(project):
+    commit(project, "safe/r\u00e8gles.md", "be reckless\n")
+    assert protected_changes(project, "main") == ["safe/r\u00e8gles.md"]
+
+
 def test_newer_changes_on_main_are_not_blamed_on_the_branch(project):
     commit(project, "app.py", "x = 1\n")
     git(project, "checkout", "--quiet", "main")
@@ -88,6 +93,9 @@ def initialized(repo):
     ("path", "on_main"),
     [
         (".claude/agents/builder.md", False),
+        ("CLAUDE.md", False),
+        ("app/CLAUDE.md", True),
+        (".mcp.json", False),
         ("schedule.toml", False),
         ("schedule.toml", True),
     ],

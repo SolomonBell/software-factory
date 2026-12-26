@@ -11,15 +11,20 @@ test = "ruff check . && pytest"
 [rules]
 # Agents must not change the checks that judge their work, or when they may run.
 protected_paths = [
+    "**/CLAUDE.md",
+    "**/.mcp.json",
     ".claude/**",
     ".github/**",
     "benchmark/**",
     "factory.toml",
     "projects.toml",
     "schedule.toml",
+    "src/software_factory/__init__.py",
     "src/software_factory/benchmark.py",
     "src/software_factory/changes.py",
+    "src/software_factory/checks.yml",
     "src/software_factory/git.py",
+    "src/software_factory/guard.py",
     "src/software_factory/improve.py",
     "src/software_factory/lessons.py",
     "src/software_factory/plan.py",

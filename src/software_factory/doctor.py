@@ -141,6 +141,8 @@ def _test_command(root: Path) -> tuple[bool, str]:
 # A file at the top of .claude/ is not enough, because agents/ is a folder in it.
 _RULES = {
     ".claude/**": (".claude/made-up", ".claude/made-up/deeper/made-up"),
+    "**/CLAUDE.md": ("CLAUDE.md", "made-up/CLAUDE.md"),
+    "**/.mcp.json": (".mcp.json", "made-up/.mcp.json"),
     schedule.FILENAME: (schedule.FILENAME,),
 }
 

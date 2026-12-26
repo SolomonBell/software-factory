@@ -21,6 +21,10 @@ def test_this_repo_has_valid_settings():
     project = load(Path(__file__).parent.parent)
     assert project.protects(".github/workflows/tests.yml")
     assert project.protects("factory.toml")
+    assert project.protects("CLAUDE.md")
+    assert project.protects("docs/CLAUDE.md")
+    assert project.protects(".mcp.json")
+    # Tasks may add commands. The checks themselves are in guard.py.
     assert not project.protects("src/software_factory/cli.py")
 
 
