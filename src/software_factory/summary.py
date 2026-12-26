@@ -4,21 +4,33 @@ import re
 from datetime import datetime, timedelta
 
 from software_factory import queue, runlog, task
+from software_factory.projects import FILENAME, Project
 from software_factory.runlog import Entry
+from software_factory.settings import SettingsError
 
 DAY = timedelta(hours=24)
 BROKEN = "Main is broken, and new tasks wait for your answer to this"
 READY = "Ready for your yes"
 WAITING = "Waiting for an answer"
-GIVEN_UP = (
+_GIVEN_UP = (
     f"Given up after {queue.MAX_ATTEMPTS} attempts that were cut off. "
     "No scheduled run tries these again.\n"
-    "Type /run-task with the number in Claude Code, "
+    "Type /run-task with {} in Claude Code, "
     "or split the task into smaller ones and close it"
 )
+GIVEN_UP = _GIVEN_UP.format("the number")
+# With several projects, a number alone would mean the home repo.
+GIVEN_UP_IN_PROJECTS = _GIVEN_UP.format("the project and the number")
 UNFINISHED = "Unfinished"
 OLD = "Open for more than 24 hours"
+CLOSED = "Closed or no longer labeled ready"
 NOTHING = "Nothing was worked on in the last 24 hours."
+NO_NEWS = "No news"
+NOT_READ = "Not read, so something may wait there"
+ALL_PAUSED = "Every project is paused, and nothing waits for you."
+# The groups that wait for the owner, and all groups in the order for all projects.
+NEEDS_YOU = (BROKEN, READY, WAITING, OLD)
+ORDER = (*NEEDS_YOU, CLOSED, UNFINISHED, GIVEN_UP)
 
 
 def text(
@@ -32,6 +44,89 @@ def text(
 
     log is the whole run log, because the end of a run belongs to no project.
     project is its name for the project that the items are from.
+    """
+    groups, worked = _find(items, log, now, project)
+    closed = groups.pop(CLOSED)
+    parts = [] if worked else [NOTHING]
+    parts += [_group(name, lines) for name, lines in groups.items() if lines]
+    if closed:
+        parts.append(f"{CLOSED}: {', '.join(closed)}")
+    return "\n\n".join(parts)
+
+
+def text_of_all(
+    lists: dict[str, list[dict]],
+    listed: list[Project],
+    log: list[Entry],
+    now: datetime,
+) -> str:
+    """Sum up every project in one message, with what needs the owner first.
+
+    lists has GitHub's open items for each project's name, and listed is the
+    list from projects.toml.
+    """
+    lists = _by_name(lists, listed)
+    groups = {heading: [] for heading in (*ORDER, NO_NEWS, NOT_READ)}
+    for project in listed:
+        items = lists.get(project.name.lower())
+        if items is None:
+            groups[NOT_READ].append(project.name)
+            continue
+        # In this order, the pull requests that undo a change are by number too.
+        items = sorted(items, key=lambda item: item["number"])
+        name = None if project.home else project.name
+        found, _ = _find(items, log, now, name, old_questions=True)
+        if project.paused and not any(found[heading] for heading in NEEDS_YOU):
+            continue
+        if not any(found.values()):
+            groups[NO_NEWS].append(project.name)
+        for heading, lines in found.items():
+            groups[heading] += [f"{project.name} {line}" for line in lines]
+
+    parts = [
+        _group(GIVEN_UP_IN_PROJECTS if heading == GIVEN_UP else heading, lines)
+        for heading, lines in groups.items()
+        if lines
+    ]
+    return "\n\n".join(parts) or ALL_PAUSED
+
+
+def _by_name(
+    lists: dict[str, list[dict]], listed: list[Project]
+) -> dict[str, list[dict]]:
+    """The lists by name in lower case, as GitHub ignores case in names."""
+    if len({name.lower() for name in lists}) < len(lists):
+        raise SettingsError(["a project is given twice"])
+    known = {project.name.lower() for project in listed}
+    problems = [
+        f"not in {FILENAME}: {name.lower()}"
+        for name in lists
+        if name.lower() not in known
+    ]
+    problems += [
+        f"the input for {name} must be a list"
+        for name, items in lists.items()
+        if not isinstance(items, list)
+    ]
+    if problems:
+        raise SettingsError(problems)
+    return {name.lower(): items for name, items in lists.items()}
+
+
+def _group(heading: str, lines: list[str]) -> str:
+    return "\n".join([f"{heading}:", *(f"- {line}" for line in lines)])
+
+
+def _find(
+    items: list[dict],
+    log: list[Entry],
+    now: datetime,
+    project: str | None,
+    old_questions: bool = False,
+) -> tuple[dict[str, list[str]], bool]:
+    """One project's tasks by group, and whether anything was worked on.
+
+    old_questions lists every open question, however old its last work is.
     """
     entries = runlog.of(log, project)
     issues = _issues(items)
@@ -47,9 +142,12 @@ def text(
         GIVEN_UP: [_line(number, issues[number]) for number in given_up],
         UNFINISHED: [],
         OLD: [],
+        CLOSED: [],
     }
-    gone = []
-    for number in worked_on:
+    numbers = set(worked_on)
+    if old_questions:
+        numbers |= {n for n, issue in issues.items() if _needs_owner(issue)}
+    for number in sorted(numbers):
         if number in given_up:
             continue
         issue, pull = issues.get(number), pulls.get(number)
@@ -61,19 +159,13 @@ def text(
         elif issue:
             groups[UNFINISHED].append(_line(number, issue))
         else:
-            gone.append(f"#{number}")
+            groups[CLOSED].append(f"#{number}")
 
     for number, pull in sorted(pulls.items()):
         if datetime.fromisoformat(pull["created_at"]) < now - DAY:
             groups[OLD].append(_line(number, pull, pull))
 
-    parts = [] if worked_on else [NOTHING]
-    parts += [
-        "\n".join([f"{name}:", *lines]) for name, lines in groups.items() if lines
-    ]
-    if gone:
-        parts.append(f"Closed or no longer labeled ready: {', '.join(gone)}")
-    return "\n\n".join(parts)
+    return groups, bool(worked_on)
 
 
 def _issues(items: list[dict]) -> dict[int, dict]:
@@ -139,4 +231,4 @@ def _needs_owner(issue: dict) -> bool:
 
 def _line(number: int, titled: dict, pull: dict | None = None) -> str:
     link = f" {pull['html_url']}" if pull else ""
-    return f"- #{number}: {titled['title']}{link}"
+    return f"#{number}: {titled['title']}{link}"

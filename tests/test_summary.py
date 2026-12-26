@@ -1,15 +1,20 @@
 import io
 import json
+import re
+import tomllib
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from test_runlog import listed
 from test_task import issue
 
-from software_factory import cli, queue, runlog
+from software_factory import cli, projects, queue, runlog
 from software_factory.cli import main
+from software_factory.projects import Project
 from software_factory.runlog import Entry
-from software_factory.summary import text
+from software_factory.settings import SettingsError
+from software_factory.summary import text, text_of_all
 
 NOW = datetime(2027, 1, 5, 7, 0, tzinfo=UTC)
 NOTHING = "Nothing was worked on in the last 24 hours."
@@ -300,3 +305,282 @@ def test_the_command_sees_that_a_run_in_another_project_is_over(
     monkeypatch.setattr(cli, "_now", lambda: NOW)
     assert main(["summary", str(tmp_path), "--project", "me/game"]) == 0
     assert capsys.readouterr().out == GIVEN_UP + "\n"
+
+
+ROOT = Path(__file__).parents[1]
+HOME = Project("me/factory", 1, home=True)
+GAME = Project("me/game", 1)
+SITE = Project("me/site", 2)
+OLD_APP = Project("me/old-app", 1, paused=True)
+NOT_READ = "Not read, so something may wait there:"
+ALL_PAUSED = "Every project is paused, and nothing waits for you."
+
+
+def undo(number=1):
+    head = {"ref": f"claude/factory-undo-{number}", "repo": {"id": 1}}
+    return pull(number, title=f"Undo {number}", head=head)
+
+
+def summed(monkeypatch, capsys, root, given, entries=(), *options):
+    """Run `summary --projects` and return the exit code and what it printed."""
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(given)))
+    monkeypatch.setattr(runlog, "read", lambda _: list(entries))
+    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    code = main(["summary", str(root), "--projects", *options])
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def test_the_command_sums_up_every_project(monkeypatch, capsys, tmp_path):
+    listed(tmp_path)
+    pause = issue(number=30, title="Pause", labels=[{"name": "pause"}])
+    given = {
+        "me/factory": [pause, issue(number=3, title="Mine")],
+        "Me/Game": [issue(number=3, title="Theirs"), pull(3)],
+    }
+    entries = [log(3), log(3, project="me/game")]
+    code, out, err = summed(monkeypatch, capsys, tmp_path, given, entries)
+    assert (code, err) == (0, "")
+    assert out == (
+        f"Ready for your yes:\n- me/game #3: Theirs {link(3)}\n\n"
+        "Unfinished:\n- me/factory #3: Mine\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("given", "error"),
+    [
+        ([], "must be an object with a list for each project"),
+        (None, "must be an object with a list for each project"),
+        ({"me/other": []}, "not in projects.toml: me/other"),
+        ({"me/game": [], "Me/Game": []}, "a project is given twice"),
+        ({"me/game": {}}, "the input for me/game must be a list"),
+        ({"me/game": None}, "the input for me/game must be a list"),
+    ],
+)
+def test_wrong_input_for_every_project_is_refused(
+    monkeypatch, capsys, tmp_path, given, error
+):
+    listed(tmp_path)
+    code, out, err = summed(monkeypatch, capsys, tmp_path, given)
+    assert (code, out) == (1, "")
+    assert error in err
+
+
+def test_summing_up_every_project_needs_the_list(monkeypatch, capsys, tmp_path):
+    code, out, err = summed(monkeypatch, capsys, tmp_path, {})
+    assert (code, out) == (1, "")
+    assert "no projects.toml in" in err
+
+
+def test_one_project_and_every_project_cannot_be_asked_together(
+    monkeypatch, capsys, tmp_path
+):
+    listed(tmp_path)
+    options = ("--project", "me/game")
+    code, out, err = summed(monkeypatch, capsys, tmp_path, {}, (), *options)
+    assert (code, out) == (1, "")
+    assert "--projects" in err and "--project\n" in err
+
+
+def test_one_message_has_the_owners_part_first_and_names_each_project():
+    lists = {
+        "me/factory": [
+            issue(number=2, title="Cut off"),
+            issue(number=5, title="Half done"),
+            asking(4, title="Which font?"),
+            issue(number=12, title="Add a clock"),
+            pull(12),
+            pull(20, age=2 * DAY),
+            undo(2),
+            undo(1),
+        ],
+        "me/game": [
+            issue(number=1, title="Stuck"),
+            issue(number=8, title="Half built"),
+            asking(6, title="Which color?"),
+            issue(number=9, title="Add a map"),
+            pull(9),
+            pull(11, age=2 * DAY),
+            undo(3),
+        ],
+    }
+    entries = [
+        *starts(2),
+        log(5),
+        log(12),
+        log(3),
+        *starts(1, project="me/game"),
+        log(8, project="me/game"),
+        log(9, project="me/game"),
+        log(7, project="me/game"),
+    ]
+    assert (
+        text_of_all(lists, [HOME, GAME], entries, NOW)
+        == f"""\
+Main is broken, and new tasks wait for your answer to this:
+- me/factory #101: Undo 1 {link(1)}
+- me/factory #102: Undo 2 {link(2)}
+- me/game #103: Undo 3 {link(3)}
+
+Ready for your yes:
+- me/factory #12: Add a clock {link(12)}
+- me/game #9: Add a map {link(9)}
+
+Waiting for an answer:
+- me/factory #4: Which font?
+- me/game #6: Which color?
+
+Open for more than 24 hours:
+- me/factory #20: Pull for 20 {link(20)}
+- me/game #11: Pull for 11 {link(11)}
+
+Closed or no longer labeled ready:
+- me/factory #3
+- me/game #7
+
+Unfinished:
+- me/factory #5: Half done
+- me/game #8: Half built
+
+Given up after 5 attempts that were cut off. No scheduled run tries these again.
+Type /run-task with the project and the number in Claude Code, or split the task \
+into smaller ones and close it:
+- me/factory #2: Cut off
+- me/game #1: Stuck"""
+    )
+
+
+def test_the_same_number_in_two_projects_is_two_tasks():
+    lists = {
+        "me/factory": [issue(title="Mine"), pull(7)],
+        "me/game": [issue(title="Theirs")],
+    }
+    entries = [log(7), log(7, project="Me/Game")]
+    assert text_of_all(lists, [HOME, GAME], entries, NOW) == (
+        f"Ready for your yes:\n- me/factory #7: Mine {link(7)}\n\n"
+        "Unfinished:\n- me/game #7: Theirs"
+    )
+
+
+def test_attempts_at_a_task_do_not_give_up_the_same_number_elsewhere():
+    lists = {"me/factory": [issue(title="Mine")], "me/game": [issue(title="Theirs")]}
+    entries = [*starts(7, project="me/game"), log(7, run="other")]
+    found = text_of_all(lists, [HOME, GAME], entries, NOW)
+    assert found.startswith("Unfinished:\n- me/factory #7: Mine\n\nGiven up")
+    assert found.endswith(":\n- me/game #7: Theirs")
+
+
+def test_a_task_closed_in_one_project_can_be_open_in_another():
+    lists = {"me/factory": [], "me/game": [issue(title="Theirs")]}
+    entries = [log(7), log(7, project="me/game")]
+    assert text_of_all(lists, [HOME, GAME], entries, NOW) == (
+        "Closed or no longer labeled ready:\n- me/factory #7\n\n"
+        "Unfinished:\n- me/game #7: Theirs"
+    )
+
+
+def test_a_project_without_news_takes_one_line():
+    lists = {"me/factory": [issue(title="T")], "me/game": [issue()]}
+    found = text_of_all(lists, [HOME, GAME], [log(7)], NOW)
+    assert found == "Unfinished:\n- me/factory #7: T\n\nNo news:\n- me/game"
+    lists = {"me/factory": [], "me/game": []}
+    found = text_of_all(lists, [HOME, GAME], [], NOW)
+    assert found == "No news:\n- me/factory\n- me/game"
+
+
+@pytest.mark.parametrize("missing", [HOME, GAME, OLD_APP])
+def test_a_project_that_is_missing_in_the_input_is_not_read(missing):
+    every = [HOME, GAME, OLD_APP]
+    lists = {p.name: [] for p in every if p != missing}
+    found = text_of_all(lists, every, [], NOW)
+    assert found.endswith(f"{NOT_READ}\n- {missing.name}")
+    assert found.count(missing.name) == 1
+
+
+@pytest.mark.parametrize(
+    ("items", "entries"),
+    [
+        ([issue()], []),
+        ([issue()], [log(7, project="me/old-app")]),
+        ([issue()], starts(7, age=5 * DAY, project="me/old-app")),
+    ],
+)
+def test_a_paused_project_is_left_out_unless_something_waits(items, entries):
+    lists = {"me/factory": [], "me/old-app": items}
+    found = text_of_all(lists, [HOME, OLD_APP], entries, NOW)
+    assert found == "No news:\n- me/factory"
+
+
+@pytest.mark.parametrize(
+    ("item", "heading"),
+    [
+        (undo(), "Main is broken"),
+        (pull(7), "Ready for your yes"),
+        (asking(7), "Waiting for an answer"),
+        (pull(8, age=2 * DAY), "Open for more than 24 hours"),
+    ],
+)
+def test_a_paused_project_is_shown_when_something_waits(item, heading):
+    entries = [log(7, age=5 * DAY if "labels" in item else HOUR, project="me/old-app")]
+    lists = {"me/old-app": [item, issue(number=9, title="Half done")]}
+    entries.append(log(9, project="me/old-app"))
+    found = text_of_all(lists, [OLD_APP], entries, NOW)
+    assert found.startswith(heading)
+    assert "Unfinished:\n- me/old-app #9: Half done" in found
+
+
+def test_paused_projects_with_nothing_waiting_take_one_line():
+    assert text_of_all({"me/old-app": []}, [OLD_APP], [], NOW) == ALL_PAUSED
+
+
+def test_old_questions_are_listed_for_every_project_but_not_for_one():
+    items = [asking(7, title="Q")]
+    entries = [log(7, "needs-owner", 5 * DAY)]
+    assert text_of_all({"me/factory": items}, [HOME], entries, NOW) == (
+        "Waiting for an answer:\n- me/factory #7: Q"
+    )
+    assert text(items, entries, NOW) == NOTHING
+
+
+def test_a_question_from_last_night_is_listed_once_for_every_project():
+    lists = {"me/factory": [asking(7, title="Q")]}
+    found = text_of_all(lists, [HOME], [log(7, "needs-owner")], NOW)
+    assert found == "Waiting for an answer:\n- me/factory #7: Q"
+
+
+def test_a_list_without_a_home_works():
+    found = text_of_all({"me/game": []}, [GAME, SITE], [], NOW)
+    assert found == f"No news:\n- me/game\n\n{NOT_READ}\n- me/site"
+
+
+def test_an_unknown_project_is_refused():
+    with pytest.raises(SettingsError, match="not in projects.toml: me/other"):
+        text_of_all({"Me/Other": []}, [HOME], [], NOW)
+
+
+def test_the_docs_show_the_summary_of_every_project():
+    page = (ROOT / "docs" / "projects.md").read_text(encoding="utf-8")
+    listing = re.search(r"```toml\n(.*?)```", page, re.DOTALL)[1]
+    section = page.split("## Sum up every project")[1].split("\n## ")[0]
+    output = re.search(r"```text\n(.*?)```", section, re.DOTALL)[1]
+    url = "https://github.com/owner/software-factory/pull/31"
+    lists = {
+        "owner/software-factory": [
+            issue(number=12, title="Add a clock"),
+            pull(12) | {"number": 31, "html_url": url},
+        ],
+        "owner/website": [
+            asking(12, title="Pick a color"),
+            issue(number=9, title="Fix the menu"),
+        ],
+        "owner/game": [],
+        "owner/old-app": [],
+    }
+    entries = [
+        log(12, "pull-request"),
+        log(12, "needs-owner", 5 * DAY, project="owner/website"),
+        log(9, project="owner/website"),
+    ]
+    found = projects.parse(tomllib.loads(listing))
+    assert text_of_all(lists, found, entries, NOW) + "\n" == output

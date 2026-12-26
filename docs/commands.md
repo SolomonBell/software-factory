@@ -133,6 +133,25 @@ agents use.
   { gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
     gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
   ```
+
+  `factory summary --projects` [sums up every project](projects.md#sum-up-every-project)
+  on the list in one message. It can't be used with `--project`. Run this in the folder
+  with `projects.toml`. A project that can't be read stays out of the input, so the
+  summary names it as not read.
+
+  ```sh
+  open="state=open&per_page=100&sort=created&direction=asc"
+  rm -rf /tmp/summary && mkdir -p /tmp/summary/lists
+  factory projects | cut -d, -f1 | while read -r repo; do
+    name=$(echo "$repo" | tr / +)
+    gh api "repos/$repo/issues?$open&labels=ready" > /tmp/summary/ready.json < /dev/null &&
+      gh api "repos/$repo/pulls?$open" > /tmp/summary/pulls.json < /dev/null &&
+      jq -s --arg repo "$repo" '{($repo): add}' \
+        /tmp/summary/ready.json /tmp/summary/pulls.json > "/tmp/summary/lists/$name.json" ||
+      rm -f "/tmp/summary/lists/$name.json"
+  done
+  jq -s add /tmp/summary/lists/*.json | factory summary --projects
+  ```
 - **See what happened to one task:** `factory history 12` lists each step of issue
   12 with the date, time and run. A blank line means that a different run picked
   it up. Times are in the time zone from `schedule.toml`, or in UTC without that

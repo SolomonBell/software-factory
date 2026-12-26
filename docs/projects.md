@@ -88,7 +88,44 @@ the others.
 
 To see what happened in one project, name it: `factory report --project owner/game`. The
 same option works with `factory history`, `factory dashboard` and `factory summary`.
-Without it, they show this repo only.
+Without it, they show this repo only. To sum up all projects at once, use
+`factory summary --projects`, described next.
+
+## Sum up every project
+
+`factory summary --projects` puts the morning summary of all projects into one message.
+It reads the same input as `factory next --projects`: the open issues and pull requests
+of each project, by its name. [The commands page](commands.md) shows how to collect them.
+It only prints, and sends nothing.
+
+What needs you comes first, for all projects together: a pull request that undoes a
+broken change, pull requests ready for your yes, questions, and factory pull requests
+open for more than 24 hours. Then come the finished tasks (closed, or no longer labeled
+ready), the unfinished ones and those that were given up. Each line names its project.
+Unlike the summary of one project, it lists a question until you answer it, also one
+that is older than 24 hours.
+
+For the example list above, it could print:
+
+```text
+Ready for your yes:
+- owner/software-factory #12: Add a clock https://github.com/owner/software-factory/pull/31
+
+Waiting for an answer:
+- owner/website #12: Pick a color
+
+Unfinished:
+- owner/website #9: Fix the menu
+
+No news:
+- owner/game
+```
+
+- A project without news gets one line under "No news".
+- A project from the list that is missing in the input is named under "Not read, so
+  something may wait there".
+- A paused project is left out unless something there needs you. The old app is paused
+  and nothing waits there, so it isn't named.
 
 ## Try the choice by hand
 
