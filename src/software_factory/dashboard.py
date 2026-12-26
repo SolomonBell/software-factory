@@ -388,9 +388,9 @@ def _score(run: Run) -> str:
     # A full bar always means that every task was solved.
     width = round(100 * run.solved / run.total)
     solved = f"{run.solved} of {run.total}"
-    if run.old_tasks:
-        solved += " (older tasks)"
-    return _row(run.date, solved, width, "count wide")
+    # Next to the count, the note would push this row's bar out of line.
+    label = f"{run.date}<br>(older tasks)" if run.old_tasks else run.date
+    return _row(label, solved, width, "count wide")
 
 
 def _first_tries(versions: Sequence[Version]) -> str:
