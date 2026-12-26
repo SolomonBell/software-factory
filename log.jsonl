@@ -463,3 +463,4 @@
 {"at": "2026-12-26T18:54:19.609480+00:00", "run": "20261226-1750-4916", "event": "check", "task": 1, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T18:54:24.264259+00:00", "run": "20261226-1750-4916", "event": "publish", "task": 1, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T18:54:29.256824+00:00", "run": "20261226-1750-4916", "event": "review", "task": 1, "project": "SolomonBell/testidea"}
+{"at": "2026-12-26T18:55:46.265204+00:00", "run": "20261226-1750-4916", "event": "changes", "task": 1, "project": "SolomonBell/testidea", "why": ["missed-case: a double tap on Delete deleted the next task too, and Undo could bring back only one of the two"]}
