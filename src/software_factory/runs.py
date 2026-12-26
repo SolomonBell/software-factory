@@ -91,12 +91,13 @@ def record(
     event: str,
     project: str | None = None,
     why: tuple[str, ...] = (),
+    model: str | None = None,
 ) -> None:
     name = projects.log_name(root, project)
 
     def entry(entries):
         queue.check_owner(entries, run, number, name)
-        return Entry(datetime.now(UTC), run, event, number, name, why)
+        return Entry(datetime.now(UTC), run, event, number, name, why, model)
 
     runlog.append(root, entry)
 

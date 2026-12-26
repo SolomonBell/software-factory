@@ -72,6 +72,15 @@ def test_the_reasons_of_a_review_are_below_its_step(history):
     ]
 
 
+def test_a_build_shows_its_model(history):
+    built = Entry(NOW, "a", "build", 12, model="sonnet")
+    _, out, _ = history(built, entry(1, "a", "build", 12))
+    assert out.splitlines()[2:] == [
+        "2027-01-05 02:00  a  build (sonnet)",
+        "2027-01-05 02:01  a  build",
+    ]
+
+
 def test_a_blank_line_separates_different_runs(history):
     _, out, _ = history(
         entry(0, "a", "start", 12),

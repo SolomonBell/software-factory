@@ -157,7 +157,9 @@ agents use.
   it up. Times are in the time zone from `schedule.toml`, or in UTC without that
   file.
 
-  If the reviewer sent the work back, its reasons are below that step.
+  If the reviewer sent the work back, its reasons are below that step. A build shows the
+  Claude model behind it, such as `build (sonnet)`, if the run saved it. Older builds
+  don't have it.
 - **See why reviews sent work back:** `factory lessons` lists the reasons by kind, with
   the kinds that the most tasks had first. The log has them only for reviews since
   December 26, 2026. `/learn-lessons` uses this to suggest lessons for the builder.

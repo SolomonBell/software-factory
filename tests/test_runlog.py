@@ -307,3 +307,38 @@ def test_wrong_project_options(online, monkeypatch, capsys, options, issues, pro
     assert claim(monkeypatch, online, "--now", *options, issues=issues) == 1
     assert problem in capsys.readouterr().err
     assert runlog.read(online) == []
+
+
+@pytest.fixture
+def working(online):
+    runlog.append(online, lambda _: Entry(NOW, "a", "start", 7))
+    return online
+
+
+def test_a_build_can_save_its_model(working):
+    command = ["record", "a", "7", "build", str(working)]
+    assert main([*command, "--model", "sonnet"]) == 0
+    assert main(command) == 0
+    assert [entry.model for entry in runlog.read(working)] == [None, "sonnet", None]
+
+
+def test_only_a_build_takes_a_model(working, capsys):
+    assert main(["record", "a", "7", "review", str(working), "--model", "opus"]) == 1
+    assert "only build takes --model" in capsys.readouterr().err
+    assert len(runlog.read(working)) == 1
+
+
+def test_an_unknown_model_is_refused(working):
+    with pytest.raises(SystemExit):
+        main(["record", "a", "7", "build", str(working), "--model", "fable"])
+    assert len(runlog.read(working)) == 1
+
+
+def test_entries_without_a_model_are_written_as_before():
+    assert "model" not in runlog._as_dict(Entry(NOW, "a", "build", 7))
+
+
+def test_a_damaged_model_is_refused():
+    line = json.dumps(runlog._as_dict(Entry(NOW, "a", "build", 7)) | {"model": 5})
+    with pytest.raises(ValueError, match="the model is not a text"):
+        runlog._parse(line)

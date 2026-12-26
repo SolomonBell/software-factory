@@ -24,7 +24,9 @@ above a limit. If the work can't be done for free, stop and ask the owner.
 
 If you are also given a run name, record your progress. Run `factory record RUN N
 STEP` just before steps 3, 4, 5 and 7, with the step names `plan`, `build`,
-`check` and `review`. Record them again when you repeat a step. Also record
+`check` and `review`. Record them again when you repeat a step. Add `--model MODEL` to
+`build`, with the model that this builder runs on: `haiku`, `sonnet` or `opus`. Leave it
+out if it is another one or you don't know. Also record
 `publish` right before every push, comment, label or pull request, even if you
 just recorded another step. If you are also given a project name, add
 `--project OWNER/REPO` to every `factory record`, and run it in the folder of the
@@ -87,7 +89,8 @@ fails for another reason, try once more, then stop.
 
 ## Which model does the work
 
-This is meant to make the owner's plan last longer, which has not been measured yet.
+This is meant to make the owner's plan last longer, which has not been measured yet. The
+run log keeps the model of each build, so that it can be.
 Only the builder may run on a lighter model, because the planner's and the reviewer's
 mistakes are harder to notice.
 
