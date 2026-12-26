@@ -555,7 +555,7 @@ def test_the_page_with_scores_works_offline_on_a_phone_and_in_dark_mode(
     benchmark_page, tmp_path
 ):
     path = tmp_path / "project" / "benchmark" / "first-builds.jsonl"
-    path.write_text(result("alpha", True, commit="abc1234"))
+    path.write_text(result("alpha", True, commit="abc1234", model="haiku"))
     shown = benchmark_page(*full_run())
     assert "First tries of the builder" in shown.text
     for text in ("http:", "https:", "url(", "@import"):
@@ -734,7 +734,7 @@ HEADING = "First tries of the builder"
 
 
 def a_try(task, solved, commit, date="2027-01-05", **more):
-    return result(task, solved, date=date, commit=commit, **more)
+    return result(task, solved, date=date, commit=commit, **{"model": "haiku"} | more)
 
 
 @pytest.fixture
@@ -761,7 +761,7 @@ def try_rows(shown):
 def test_first_tries_come_below_the_benchmark_score(tries_page):
     shown = tries_page(a_try("alpha", True, "abc1234"))
     assert shown.html.index("Benchmark score") < shown.html.index(HEADING)
-    assert try_rows(shown) == [["abc1234", "2027-01-05", "1 of 1"]]
+    assert try_rows(shown) == [["abc1234(haiku)", "2027-01-05", "1 of 1"]]
 
 
 def test_each_version_has_a_row_and_a_bar_in_the_files_order(tries_page):
@@ -773,8 +773,8 @@ def test_each_version_has_a_row_and_a_bar_in_the_files_order(tries_page):
         a_try("bravo", False, "aaaaaaa", date="2027-01-08"),
     )
     assert try_rows(shown) == [
-        ["bbbbbbb", "2027-01-06", "4 of 6"],
-        ["aaaaaaa", "2027-01-08", "0 of 2"],
+        ["bbbbbbb(haiku)", "2027-01-06", "4 of 6"],
+        ["aaaaaaa(haiku)", "2027-01-08", "0 of 2"],
     ]
     headers = [rows[0] for _, _, rows in shown.tables]
     assert ["Version", "Last result (UTC)", "Tasks solved"] in headers
@@ -787,6 +787,7 @@ def test_the_first_tries_are_explained(tries_page):
         "lighter model",
         "before anyone reviewed",
         "can't be compared with the benchmark score",
+        "only rows of the same model",
         "can be luck",
     ):
         assert part in text
@@ -803,7 +804,7 @@ def test_first_tries_never_show_how_a_task_went(tries_page):
     first = tries_page(*lines(True, 1, failed=["secret-check"]))
     second = tries_page(*lines(False, 1))
     assert first.html == second.html
-    assert try_rows(first) == [["abc1234", "2027-01-05", "2 of 4"]]
+    assert try_rows(first) == [["abc1234(haiku)", "2027-01-05", "2 of 4"]]
     for text in ("alpha", "bravo", "held", "secret-check"):
         assert text not in first.html.lower()
 
@@ -841,6 +842,8 @@ def test_the_section_changes_nothing_else_on_the_page(benchmark_page, tmp_path):
         b'{"date": "2027-01-05", "task": "alpha", "solved": true}',
         a_try("alpha", True, 1234567).encode(),
         a_try("alpha", True, "private").encode(),
+        a_try("alpha", True, "abc1234", model="private").encode(),
+        a_try("alpha", True, "abc1234", model=None).encode(),
     ],
 )
 @pytest.mark.parametrize("old", [None, "old"])

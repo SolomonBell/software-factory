@@ -61,7 +61,8 @@ be worth nothing.
    Add the line it prints to `benchmark/results.jsonl` as it is, then commit and
    push the branch, so a usage limit can't lose it. Then delete the task's folder,
    its `-origin.git` folder and its environments, because later agents could find
-   answers there. Don't try a task again because its score is low. If the command gives
+   answers there. Delete what its agents left in other places too, such as scratch files
+   in `/tmp`. Don't try a task again because its score is low. If the command gives
    an error instead of a score, fix the cause, such as Node missing.
 4. **Open one pull request** when every task has a result. Say how many tasks were
    solved, how many of those were held back, which models did the work, and how this

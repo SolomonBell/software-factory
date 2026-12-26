@@ -152,6 +152,8 @@ def test_held_back_tasks_only_give_a_count(factory, tmp_path_factory, capsys):
     assert set(result) == {"date", "factory", "task", "solved", "total"}
     assert (result["task"], result["solved"], result["total"]) == ("held back", 1, 2)
     assert err == ""
+    assert main([*start, "score-held-back", str(folder), "--model", "sonnet"]) == 0
+    assert json.loads(capsys.readouterr().out) == result | {"model": "sonnet"}
     # One alone would show how that task went.
     assert main([*start, "score", "one", str(folder / "one")]) == 1
     assert "held back" in capsys.readouterr().err

@@ -35,15 +35,15 @@ agents use.
 
   Below the benchmark score, a section called "First tries of the builder" shows how
   [`/improve-factory`](benchmark.md#improving-itself) is doing. A first try is what
-  the lighter model got right before anyone reviewed its work, so it can't be compared
+  a lighter model got right before anyone reviewed its work, so it can't be compared
   with the benchmark score, and a small difference between versions can be luck. There
-  is one row for each version of the builder's instructions, in the order in which the
-  versions first appear in the file: the short commit of the version, the date of its
-  last result (in UTC), and how many tasks were solved of how many were tried. A
-  version that did two rounds counts each task twice. Held-back tasks count only in the
+  is one row for each version of the builder's instructions and each model, in the order
+  in which they first appear in the file: the short commit of the version, the model,
+  the date of the last result (in UTC), and how many tasks were solved of how many were
+  tried. Compare only rows of the same model. Two rounds count each task twice. Held-back tasks count only in the
   total. The results come from `benchmark/first-builds.jsonl`, and a line that can't be
   read stops the command in the same way. Without any results there, the page has no
-  such section. No self-improvement test has finished yet.
+  such section.
 
   Add `--pulls FILE` to also see how much of the factory's work gets merged. The page
   then shows how many pull requests were merged, closed without merging and still

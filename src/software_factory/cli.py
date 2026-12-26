@@ -295,8 +295,11 @@ def _parser() -> argparse.ArgumentParser:
         command = parts.add_parser(part, help=help)
         command.add_argument("task")
         command.add_argument("folder", type=Path)
+        if part == "score":
+            _add_model(command)
     held = parts.add_parser("score-held-back", help="score the held-back tasks as one")
     held.add_argument("folder", type=Path, help="has a folder for each of them")
+    _add_model(held)
     versus = parts.add_parser("compare", help="say if new instructions are better")
     versus.add_argument("old", help="branch or commit with the old instructions")
     versus.add_argument("new", help="branch or commit with the new ones")
@@ -306,6 +309,11 @@ def _parser() -> argparse.ArgumentParser:
     proof = parts.add_parser("verify", help="check that the tasks themselves work")
     proof.add_argument("tasks", nargs="*", metavar="task", help="default: all of them")
     return parser
+
+
+def _add_model(command: argparse.ArgumentParser) -> None:
+    about = "for a builder's first try: the model that did it, to save in the result"
+    command.add_argument("--model", choices=improve.MODELS, help=about)
 
 
 def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str]:
@@ -682,7 +690,10 @@ def _benchmark(args) -> list[str]:
     else:
         result = benchmark.score_held_back(args.root, args.folder)
     used = git.run(args.root, "rev-parse", "--short", "HEAD").strip()
-    print(json.dumps({"date": f"{_now():%Y-%m-%d}", "factory": used} | result))
+    start = {"date": f"{_now():%Y-%m-%d}", "factory": used}
+    if args.model:
+        start["model"] = args.model
+    print(json.dumps(start | result))
     return []
 
 

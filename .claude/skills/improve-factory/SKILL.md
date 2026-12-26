@@ -9,12 +9,12 @@ You look for one addition to the builder's instructions that makes its first try
 and prove it with the benchmark tasks. The owner decides if it goes in. Often the right
 result is that nothing gets suggested.
 
-This is not a full run of `/run-benchmark`. Only the builder works, on the lighter model
-`sonnet` and with a plan that is always the same. Nobody reviews or fixes its work before
+This is not a full run of `/run-benchmark`. Only the builder works, on the smallest model
+`haiku` and with a plan that is always the same. Nobody reviews or fixes its work before
 it is scored. That costs much less, and it shows mistakes that the reviewer would hide.
 
-A round is six builds, and there are at most four rounds, so it still uses a lot of the
-weekly allowance.
+A round is six builds. There are at most four rounds with `haiku` and one with `sonnet`,
+so it still uses a lot of the weekly allowance.
 
 **In the `benchmark` folder, read only `first-builds.jsonl` and `tasks.toml`. Hand
 `task.md` and `plan.txt` to the builder. Never read a `check.py`**, not even to
@@ -58,27 +58,30 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
 5. **Do one round with NEW.** If NEW solved no more than OLD, go to step 6. If it solved
    more, do a second round of both.
 6. **Compare and finish.** If there is a NEW, run `factory benchmark compare OLD NEW` on
-   your branch. Follow its answer, and don't add rounds to change it. If you continue
-   here, look first if the pull request is already open.
-   - Clearly better: open a pull request for the branch. Show the table it printed, the
+   your branch. It counts only what `haiku` did. Follow its answer, and don't add rounds
+   to change it. If you continue here, look first if the pull request is already open.
+   - If it says clearly better, do one round of NEW with the model `sonnet`, because the
+     factory's small tasks are built with it. If that solved fewer than 4 of the 6, the
+     change could harm the real work, so don't suggest it.
+   - Clearly better, and `sonnet` solved at least 4: open a pull request for the branch. Show the table it printed, the
      pattern with links, the change, and what could get worse. Say that the test only
-     covers the builder's first try on the lighter model.
-   - Anything else: open a pull request from a new branch of the newest main with only
-     the new lines in `first-builds.jsonl`. In a few lines, say what you tried and how
-     many tasks each version solved.
+     covers the builder's first try, that the gain is on `haiku`, and what `sonnet` did.
+   - Anything else: open a pull request from a new branch `claude/improve-results-DATE`
+     of the newest main with only the new lines in `first-builds.jsonl`. In a few lines,
+     say what you tried and how many tasks each version solved.
    - Then push an empty commit to your `claude/improve-DATE` branch, with the message
      `Finished: ` and the verdict.
 
 Never merge the change yourself. If OLD solved nearly everything, say what that means:
-these tasks can't show a gain, and the lighter model may be good enough for more of the
-factory's work.
+these tasks can't show a gain, and `haiku` may be good enough for some of the factory's
+work.
 
 ## One round
 
 Do each task as in steps 2 and 3 of `/run-benchmark`, in the same order and with the same
 rules about folders, environments and deleting SOLUTIONS, with these differences:
 
-- Start only a builder: a general agent with the model `sonnet` and the text of
+- Start only a builder: a general agent with the model `haiku` and the text of
   `builder.md` of the version you test. Give it the task's `task.md` and `plan.txt`, the
   path and the branch. Don't start a planner or a reviewer.
 - Don't answer, correct or remind it. If it stops early or gets stuck, commit what there
@@ -90,7 +93,8 @@ rules about folders, environments and deleting SOLUTIONS, with these differences
   you continue; then do those again too. These are the only reasons to do a task again,
   and they are the same for OLD and NEW.
 - You don't need the second environment, because nothing is checked before the score.
-- Use `factory benchmark --root WORKTREE` with the worktree of the version you test, so
-  that the result says which version it is for.
+- Use `factory benchmark --root WORKTREE` with the worktree of the version you test, and
+  score with `--model haiku`, or `--model sonnet` in the round with that model. So the
+  result says which version and model it is for.
 - Add each line to `benchmark/first-builds.jsonl` on your branch, never to
   `results.jsonl`, then commit and push.
