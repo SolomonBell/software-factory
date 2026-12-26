@@ -31,15 +31,16 @@ day the normal hours and limits count again by themselves. The scheduled task be
 also has to start runs at those hours. Extra starts after that day do no work. A
 `pause` issue still stops everything.
 
-To let a run build two tasks at the same time, add this:
+To let a run build two or three tasks at the same time, add this:
 
 ```toml
-tasks_at_once = 2
+tasks_at_once = 3
 ```
 
-It does so only if the plans of the two share no file apart from the README. Otherwise it
-builds one after the other. Two at once finish sooner but use as much of your allowance.
-Both count towards `tasks_per_night`. An idea for a whole app is always built alone.
+It does so only if their plans share no file apart from the README. A task that does share
+one waits for the others. Several at once finish sooner but use as much of your allowance.
+Each counts towards `tasks_per_night`. The number can be 1, 2 or 3, and without the line
+it is 1. An idea for a whole app is always built alone.
 
 After changing the hours, check the next seven nights:
 

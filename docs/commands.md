@@ -100,7 +100,7 @@ Waiting:
 ```
 
 It takes up to 30 tasks. It only prints and starts nothing. `/run-queue` uses it to
-decide if two tasks can be built at once.
+decide which tasks can be built at once.
 
 ## Starting a new project
 

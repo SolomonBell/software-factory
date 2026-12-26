@@ -50,7 +50,7 @@ def pick(
     """Choose a task from GitHub's lists of open issues and pull requests.
 
     ignore_schedule skips the hours and the nightly limit, but not a pause.
-    beside is the task this run is working on, to choose a second one next to it.
+    beside is a task this run is working on, to choose another one next to it.
     project is the run log's name for the project that the lists are from.
     """
     if not schedule and not ignore_schedule:
@@ -65,7 +65,8 @@ def pick(
     if beside is not None:
         _check_beside(issues, entries, run, beside, schedule, project)
         # An app has steps that build on each other, so it is built alone.
-        issues = [i for i in issues if i["number"] != beside and not _is_idea(i)]
+        ours = {number for _, number in _unfinished(entries, run)}
+        issues = [i for i in issues if i["number"] not in ours and not _is_idea(i)]
 
     waiting, too_many = [], []
     entries_here = runlog.of(entries, project)
@@ -104,8 +105,8 @@ def pick_project(
     """Choose a task from several projects, given GitHub's lists for each name.
 
     One run, one schedule and one nightly limit count for all of them together.
-    beside is a project and the task in it that this run is working on, to choose a
-    second one of the same project.
+    beside is a project and a task in it that this run is working on, to choose
+    another one of the same project.
     """
     if len({name.lower() for name in lists}) < len(lists):
         raise SettingsError(["a project is given twice"])
@@ -196,6 +197,15 @@ def _started_by(entries: list[Entry], run: str) -> set[tuple[str | None, int]]:
     return {found for found, starter in last.items() if starter == run}
 
 
+def _unfinished(entries: list[Entry], run: str) -> set[tuple[str | None, int]]:
+    """The tasks that this run is working on now."""
+    return {
+        (name, task)
+        for name, task in _started_by(entries, run)
+        if _since_last_result(runlog.of(entries, name), task)
+    }
+
+
 def _check_beside(
     issues: list[dict],
     entries: list[Entry],
@@ -204,22 +214,23 @@ def _check_beside(
     schedule: Schedule | None,
     project: str | None,
 ) -> None:
-    """Stop unless this run may start a second task next to this one."""
+    """Stop unless this run may start another task next to this one."""
     if schedule is None or schedule.tasks_at_once < 2:
         raise Stop("schedule.toml allows one task at a time")
     check_owner(entries, run, number, project)
-    unfinished = {
-        (name, task)
-        for name, task in _started_by(entries, run)
-        if _since_last_result(runlog.of(entries, name), task)
-    }
+    unfinished = _unfinished(entries, run)
     this = (runlog.key(project), number)
     if this not in unfinished:
         raise Stop(f"run {run} has finished task {number}, so nothing is beside it")
-    if unfinished != {this}:
-        raise Stop(f"run {run} is already working on two tasks")
-    if any(issue["number"] == number and _is_idea(issue) for issue in issues):
-        raise Stop(f"task {number} is an idea for an app, which is built alone")
+    if any(name != this[0] for name, _ in unfinished):
+        raise Stop(f"run {run} is also working in another project")
+    if len(unfinished) >= schedule.tasks_at_once:
+        words = {2: "two", 3: "three"}
+        raise Stop(f"run {run} is already working on {words[len(unfinished)]} tasks")
+    for issue in issues:
+        if (this[0], issue["number"]) in unfinished and _is_idea(issue):
+            idea = issue["number"]
+            raise Stop(f"task {idea} is an idea for an app, which is built alone")
 
 
 def _is_idea(issue: dict) -> bool:

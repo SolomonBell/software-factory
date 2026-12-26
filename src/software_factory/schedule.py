@@ -125,8 +125,8 @@ def parse(data: dict) -> Schedule:
         problems.append("nonstop_until must be a date without quotes: 2026-12-31")
 
     at_once = data.get("tasks_at_once", 1)
-    if type(at_once) is not int or at_once not in (1, 2):
-        problems.append("tasks_at_once must be 1 or 2")
+    if type(at_once) is not int or at_once not in (1, 2, 3):
+        problems.append("tasks_at_once must be 1, 2 or 3")
 
     if problems:
         raise SettingsError(problems)

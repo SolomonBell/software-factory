@@ -1,6 +1,6 @@
 ---
 name: run-queue
-description: Works through the factory's ready issues, one or two at a time, until the queue is empty, the schedule ends or the usage limit stops it. Use for scheduled runs, or when asked to run the queue now.
+description: Works through the factory's ready issues, up to three at a time, until the queue is empty, the schedule ends or the usage limit stops it. Use for scheduled runs, or when asked to run the queue now.
 ---
 
 # Work through the queue
@@ -34,7 +34,8 @@ but not a pause or another run.
    - An error: report it and end. Never start a task without a claim.
    - A task: go to step 3.
 3. **Run it** with `/run-task`, giving it the issue number and the run name. If
-   `schedule.toml` has `tasks_at_once = 2`, follow "Two at once" below after its step 3.
+   `tasks_at_once` in `schedule.toml` is more than 1, follow "Several at once" below after
+   its step 3.
    Then go back to step 2, however the task ended.
 4. **Finish.** Reply with the reason it stopped, the output of `factory report`,
    and a link to each pull request that waits for the owner.
@@ -75,28 +76,31 @@ in it stops everything. A pause in another project stops only that project.
    - Run the project's `setup` in an environment of its own, and use the `factory` command
      from this repo's main branch for every check.
    - Change nothing in one project for a task of another.
-3. For two at once, both tasks come from the same project. Collect the lists of all
+3. For several at once, all tasks come from the same project. Collect the lists of all
    projects again as in step 1, because a pause may be new, and end with
    `factory next --projects --run RUN --beside A --project OWNER/REPO`.
 4. When you finish, show `factory report --project OWNER/REPO` for each project you worked
    on.
 
-## Two at once
+## Several at once
 
-Two builders finish sooner, so less work is half done when the usage limit comes. It
-doesn't save any usage.
+Two or three builders finish sooner, so less work is half done when the usage limit comes.
+It doesn't save any usage. `tasks_at_once` in `schedule.toml` is the most there may be.
 
 1. When the first task, A, has its plan, repeat the commands of step 2 with
-   `--run RUN --beside A` added to `factory next`. On `Stop` or an error,
-   go on with A alone. Neither ends the run here.
+   `--run RUN --beside A` added to `factory next`. On `Stop` or an error, go on with what
+   you have. Neither ends the run here.
 2. Take the second task, B, through steps 1 to 3 of `/run-task`. If it goes back to the
-   owner there, go on with A alone.
-3. Compare the `Files` of both plans with `factory together`. Leave out `README.md`, which
+   owner there, go on without it.
+3. If `tasks_at_once` is 3, do 1 and 2 once more for a third task, C. `--beside A` stays
+   right, because it can name any task you are working on.
+4. Compare the `Files` of all plans with `factory together`. Leave out `README.md`, which
    nearly every task changes.
-   - `Together: A, B`: build them at the same time, as below.
-   - One has to wait: finish A first, and then B. In B's pull request, say that A should
-     be merged first, and why.
-4. Give each task a copy of the project outside this folder, with its own branch and its
+   - Build the tasks after `Together:` at the same time, as below.
+   - Each task under `Waiting:` comes after the ones it clashes with. In its pull request,
+     say which should be merged first, and why. Don't ask for more tasks until it is
+     finished too.
+5. Give each task a copy of the project outside this folder, with its own branch and its
    own environment:
 
    ```sh
@@ -110,22 +114,23 @@ doesn't save any usage.
    git worktree add --no-track -B claude/factory-A ../factory-A refs/remotes/origin/claude/factory-A
    ```
 
-   Run the project's `setup` command in each. Never work on a task in the other one's
+   Run the project's `setup` command in each. Never work on a task in another one's
    copy, and push with the full name: `git push origin claude/factory-A`.
-5. Do steps 4 to 8 of `/run-task` for each. Start both builders in one message, so that
+6. Do steps 4 to 8 of `/run-task` for each. Start the builders in one message, so that
    they work at the same time, and tell each the path of its copy. Do the same for the
-   reviewers when both are ready. Run the tests of one copy at a time. Record each step
+   reviewers of all that are ready. Run the tests of one copy at a time. Record each step
    with the number of its own task.
-6. Before step 9, look at the files that the branch really changes, with
+7. Before step 9, look at the files that the branch really changes, with
    `git diff --name-only refs/remotes/origin/main...HEAD`, and compare them with the other
-   branch as it is now. If both change the same file apart from `README.md`, say so in the
-   text of the pull request. Then do step 9 for each task as soon as it is ready. Don't
+   branches as they are now. If two change the same file apart from `README.md`, say so in
+   the text of the pull request. Then do step 9 for each task as soon as it is ready. Don't
    change a pull request after its `pull-request` is recorded.
-7. When both have a result, remove the two copies with `git worktree remove`.
+8. When all have a result, remove the copies with `git worktree remove`, and go back to
+   step 2 of "Steps".
 
-If one task stops or goes back to the owner, the other goes on. Don't start a third one
-beside it. If `factory record` says that you are not working on a task any more, stop
-both.
+If one task stops or goes back to the owner, the others go on. Don't start another one in
+its place before all are finished. If `factory record` says that you are not working on a
+task any more, stop all of them.
 
 If you reach the usage limit, you are cut off without warning. That is expected.
 The next run continues from what was pushed.

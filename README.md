@@ -49,7 +49,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones | A chart of the scores on the dashboard page | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests a change to the builder's instructions | |
 | **Bigger and wider** | | | |
-| 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
+| 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
@@ -62,7 +62,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
    which leaves hardly any room to do better. So this tests something smaller and cheaper:
    what the builder gets right at its first try, on the lighter model, before the reviewer
    finds the mistakes. If that is nearly perfect too, the test stops and says so.
-2. Phase 8: three builders at once.
+2. Phase 8: build three tasks at once for real, as soon as three fitting ones wait.
 
 Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
 and its launch (phases 4 and 5), work in another project (phase 9) and the full-size app
@@ -94,7 +94,7 @@ Claude Code:
 | Skill | What it does |
 | --- | --- |
 | [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
-| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, one or two at a time |
+| [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, up to three at a time |
 | [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
 | [`/find-work`](.claude/skills/find-work/SKILL.md) | Lets the specialists and the idea finder look, and suggests up to five tasks |
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |

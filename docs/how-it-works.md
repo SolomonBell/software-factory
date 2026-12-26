@@ -57,12 +57,12 @@ branch. GitHub refuses a push that isn't based on the newest version. If two run
 claim at once, one is refused. It reads the log again, sees the other run and stops.
 This needs no extra service. The lock covers the whole queue, not one task.
 
-**Two tasks at once, in one run.** Two separate runs could take the same task or work on a
-broken main without knowing of each other. So one run builds both, each in its own copy of
-the project, and the lock stays simple. `factory next --beside` hands out the second task.
-It is meant for tasks that change different files. Even then, both pull requests start from
-the same `main` and usually change the README, so the second one to be merged can need a
-small fix.
+**Several tasks at once, in one run.** Separate runs could take the same task or work on a
+broken main without knowing of each other. So one run builds up to three, each in its own
+copy of the project, and the lock stays simple. `factory next --beside` hands out the
+second and the third task. It is meant for tasks that change different files. Even then,
+their pull requests start from the same `main` and usually change the README, so the ones
+that are merged later can need a small fix.
 
 **Two hours of silence.** A run that hits the usage limit is cut off and can't say
 so. After two hours without a log entry, another run may take over. No single step

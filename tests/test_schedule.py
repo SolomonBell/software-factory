@@ -84,7 +84,7 @@ def test_the_limit_can_always_or_never_apply():
         ("tasks_per_night", -1),
         ("unlimited_nights", 8),
         ("tasks_at_once", 0),
-        ("tasks_at_once", 3),
+        ("tasks_at_once", 4),
         ("tasks_at_once", True),
         ("typo", 1),
     ],
