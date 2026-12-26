@@ -5,9 +5,10 @@ of work, and Claude agents plan it, build it, test it and review it. You read th
 result and decide whether to merge it. [How it works](how-it-works.md) follows one
 task from start to finish.
 
-**No run has been tested in another repo yet.** The command below is tested, but
-the factory itself has only worked on its own repo so far. Try it on a project where
-a mistake doesn't matter.
+**This guide hasn't been followed from start to end in another repo yet.** Claude
+installed the files in one, a small test app, and the factory then built that app from
+its own repo. The installed agents and the installed check on GitHub haven't done any
+work there by themselves. Try it on a project where a mistake doesn't matter.
 
 You need:
 
