@@ -81,8 +81,13 @@ rules about folders, environments and deleting SOLUTIONS, with these differences
 - Start only a builder: a general agent with the model `sonnet` and the text of
   `builder.md` of the version you test. Give it the task's `task.md` and `plan.txt`, the
   path and the branch. Don't start a planner or a reviewer.
-- Start it once. Don't answer, correct or remind it. If it stops early or gets stuck,
-  commit what there is.
+- Don't answer, correct or remind it. If it stops early or gets stuck, commit what there
+  is and score that.
+- If something else cut it off before it ended by itself, such as the usage limit, a crash
+  or a lost connection, score nothing. Delete that task's folder, its `-origin.git` folder
+  and its environment, and do the task again from the start with a new builder. This is
+  the only reason to do a task again, and it is the same for OLD and NEW. Other held-back
+  tasks that are finished stay as they are.
 - You don't need the second environment, because nothing is checked before the score.
 - Use `factory benchmark --root WORKTREE` with the worktree of the version you test, so
   that the result says which version it is for.
