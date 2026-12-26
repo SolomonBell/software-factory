@@ -285,15 +285,24 @@ replace the key too.
 
 ## Checking the docs
 
-This lists links to files and headings that don't exist, and `factory` commands that
-the installed version doesn't have. It reads every Markdown file that git tracks, and
+This lists links to files and headings that don't exist, and `factory` commands and
+options that the installed version doesn't have. It reads every Markdown file that git tracks, and
 changes nothing:
 
 ```sh
 factory docs
 ```
 
-Add a path to check another project. Links to websites are not checked.
+Each problem is shown with its file and line. For example, if a guide misspells the
+`--days` option of `factory report`:
+
+```text
+error: docs/guide.md:12: no option --dayz in factory report
+```
+
+Add a path to check another project. Links to websites are not checked. Neither are
+the options of other programs on the same line, and placeholders such as `--OPTION`
+or `<folder>`.
 
 ## Checking for newer packages
 

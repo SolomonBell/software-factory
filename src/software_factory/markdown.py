@@ -1,4 +1,4 @@
-"""Finds links and factory commands in a project's Markdown that do not exist."""
+"""Finds links, factory commands and options in Markdown that do not exist."""
 
 import functools
 import html
@@ -62,6 +62,29 @@ _COMMAND = re.compile(
     r"[^\S\n]+(?P<name>[a-z][\w-]*)(?:[^\S\n]+(?P<part>[a-z][\w-]*))?)",
     re.M,
 )
+# One word after a command's name, with the space before it. There is none where the
+# command ends. An escaped pipe ends it too, because tables need one for a real pipe.
+_WORD = re.compile(
+    r"""(?:[^\S\n]|\\\s)++(?!\#)
+    (?P<word>(?:
+        \\[^\s|]
+        | "(?:\\.|[^"\\\n])*+" | '[^'\n]*+'
+        # Only a quote that starts a value goes on over more lines.
+        | (?<=[\s=])(?:"(?:\\.|[^"\\])*+"|'[^']*+')
+        | `[^`]*+`
+        | [$<>]\((?:[^()]|\([^()]*\))*+\)
+        | <(?=\S)[^<>\n]*+(?<=\S)>  # a placeholder such as <your folder>
+        | [<>]& | &>
+        | [^\s|&;()\\]
+    )++)""",
+    re.S | re.X,
+)
+_QUOTED = re.compile(r"""\\.|"(?:\\.|[^"\\])*+"|'[^']*+'""")
+# Anything else that starts with a dash is a number or a placeholder.
+_OPTION = re.compile(r"-[a-z][\w-]*|--[a-z0-9][\w-]*", re.I | re.A)
+
+# Each command's options, and if they take a value.
+Commands = dict[str, dict[str, bool]]
 
 
 @dataclass
@@ -73,10 +96,11 @@ class Block:
     text: str
 
 
-def problems(root: Path, commands: set[str]) -> list[str]:
-    """List the broken links and unknown commands in the Markdown git tracks.
+def problems(root: Path, commands: Commands) -> list[str]:
+    """List the broken links, unknown commands and options in the Markdown git tracks.
 
-    Commands holds each command's name, and "name part" if it has parts.
+    Commands holds each command's name, and "name part" if it has parts, with the
+    options that it has itself.
     """
     root = root.resolve()
     top = Path(git.run(root, "rev-parse", "--show-toplevel").removesuffix("\n"))
@@ -90,9 +114,11 @@ def problems(root: Path, commands: set[str]) -> list[str]:
             for line, target in _links(block):
                 problem = _link_problem(root, top, name, target, anchors)
                 problems.append((line, problem))
-            for line, command in _commands(block):
+            for line, command, words in _commands(block):
                 if problem := _command_problem(command, commands):
                     problems.append((line, problem))
+                else:
+                    problems += _option_problems(command[0], words, commands)
         problems.sort(key=lambda each: each[0])
         found += [f"{name}:{line}: {text}" for line, text in problems if text]
     return found
@@ -130,7 +156,7 @@ def _link_problem(root: Path, top: Path, name: str, target: str, anchors) -> str
     return f"no heading #{heading} in {shown}"
 
 
-def _command_problem(command: tuple[str, str | None], known: set[str]) -> str | None:
+def _command_problem(command: tuple[str, str | None], known: Commands) -> str | None:
     name, part = command
     if name not in known:
         return f"no command factory {name}"
@@ -138,6 +164,50 @@ def _command_problem(command: tuple[str, str | None], known: set[str]) -> str | 
     if part and has_parts and f"{name} {part}" not in known:
         return f"no command factory {name} {part}"
     return None
+
+
+def _option_problems(
+    name: str, words: list[tuple[int, str]], commands: Commands
+) -> Iterator[tuple[int, str]]:
+    """Give the line and problem of each option that the command does not have."""
+    known = commands[name]
+    parts = {each: commands[each] for each in commands if each.startswith(f"{name} ")}
+    value_next = False
+    for line, word in words:
+        word = word.strip("[]")  # as in "factory report [--days N]"
+        if word == "--":
+            return
+        if not word.startswith("-"):
+            if parts and not value_next:
+                # Another word stands for any part, so any part's option is fine.
+                every = dict(known)
+                for options in parts.values():
+                    every |= options
+                name = f"{name} {word}" if f"{name} {word}" in parts else name
+                known, parts = parts.get(name, every), {}
+            value_next = False
+            continue
+        option = word.partition("=")[0]
+        match = _find_option(option, known)
+        # In --days=7 and -n5 the value is already there.
+        value_next = bool(match and known[match] and match.startswith(word))
+        if not match and _OPTION.fullmatch(option) and not _is_placeholder(option):
+            yield line, f"no option {option} in factory {name}"
+
+
+def _is_placeholder(option: str) -> bool:
+    return option.startswith("--") and option.isupper()
+
+
+def _find_option(option: str, known: dict[str, bool]) -> str | None:
+    """The option that the program takes this for, which may be shortened."""
+    if option in known:
+        return option
+    if option.startswith("--"):
+        longer = [each for each in known if each.startswith(option)]
+        return longer[0] if len(longer) == 1 else None
+    # A short option can have its value attached, as in -n5.
+    return option[:2] if known.get(option[:2]) else None
 
 
 def _links(block: Block) -> Iterator[tuple[int, str]]:
@@ -176,8 +246,13 @@ def _attributes(text: str, names: set[str]) -> Iterator[tuple[int, str]]:
                 yield tag.start() + match.start("name"), value
 
 
-def _commands(block: Block) -> Iterator[tuple[int, tuple[str, str | None]]]:
-    """Give the line, name and next word of each factory command in a block."""
+def _commands(
+    block: Block,
+) -> Iterator[tuple[int, tuple[str, str | None], list[tuple[int, str]]]]:
+    """Give the line, name and next word of each factory command in a block.
+
+    Then come all the words after the name, each with its own line.
+    """
     if block.kind == "shell":
         pieces = [(0, block.text)]
     elif block.kind in ("code", "html"):
@@ -188,7 +263,24 @@ def _commands(block: Block) -> Iterator[tuple[int, tuple[str, str | None]]]:
     for start, code in pieces:
         for match in _COMMAND.finditer(code):
             line = _line(block, start + match.start("start"))
-            yield line, (match["name"], match["part"])
+            words = [
+                (_line(block, start + position), word)
+                for position, word in _words(code, match)
+            ]
+            yield line, (match["name"], match["part"]), words
+
+
+def _words(code: str, command: re.Match) -> Iterator[tuple[int, str]]:
+    """Give the position and text of each word between a command's name and its end."""
+    # In sh -c "cd x; factory check" --other, the command ends at the quote.
+    before = code[: command.start("start")].rpartition("\n")[2]
+    around = re.search("[\"']", _QUOTED.sub("", before))
+    end = code.find(around[0], command.end("name")) if around else -1
+    end = len(code) if end < 0 else end
+    position = command.end("name")
+    while word := _WORD.match(code, position, end):
+        yield word.start("word"), word["word"]
+        position = word.end()
 
 
 def _line(block: Block, position: int) -> int:
@@ -344,6 +436,8 @@ class _Reader:
         if self._depth(line) >= 4:
             if self.in_text:
                 self._add_text(number, body)
+            elif self._continues_command(number):
+                self.blocks[-1].text += f"\n{body}"
             else:
                 self.blocks.append(Block(number, "shell", body))
         elif self.in_text and same_quote and depth >= 0 and _UNDERLINE.match(body):
@@ -367,6 +461,14 @@ class _Reader:
             self.in_text = False
         else:
             self._add_text(number, body)
+
+    def _continues_command(self, number: int) -> bool:
+        """Say if the line before this one is code that ends with a backslash."""
+        if not self.blocks:
+            return False
+        last = self.blocks[-1]
+        ends = last.line + last.text.count("\n")
+        return last.kind == "shell" and last.text.endswith("\\") and ends == number - 1
 
     def _read_item(self, number: int, line: str, item: re.Match) -> None:
         self.in_text = False

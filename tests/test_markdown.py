@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 from conftest import commit
 
-from software_factory.cli import main
+from software_factory import markdown
+from software_factory.cli import _command_options, _parser, main
 
 ROOT = Path(__file__).parent.parent
 
@@ -272,6 +273,155 @@ def test_real_commands_and_prose_are_fine(check, text):
 
 
 @pytest.mark.parametrize(
+    "text, line, option, command",
+    [
+        ("`factory report --dayz 7`", 1, "--dayz", "report"),
+        ("`factory report --dayz=7`", 1, "--dayz", "report"),
+        ("`factory report [--dayz N]`", 1, "--dayz", "report"),
+        ("`factory report -x`", 1, "-x", "report"),
+        ("`factory report --days --bogus`", 1, "--bogus", "report"),
+        ("`factory next --proj x`", 1, "--proj", "next"),  # --project or --projects
+        ("`factory benchmark score --bogus`", 1, "--bogus", "benchmark score"),
+        ("`factory benchmark --root W score --bogus`", 1, "--bogus", "benchmark score"),
+        ("`factory benchmark --roo W score --bogus`", 1, "--bogus", "benchmark score"),
+        ("`factory benchmark --root=W score --bogus`", 1, "--bogus", "benchmark score"),
+        # --root only works before the part.
+        ("`factory benchmark score a b --root x`", 1, "--root", "benchmark score"),
+        ("`factory benchmark --model x score`", 1, "--model", "benchmark"),
+        ("`factory benchmark PART --bogus`", 1, "--bogus", "benchmark"),
+        ("```sh\nfactory report \\\n  --dayz 7\n```", 3, "--dayz", "report"),
+        ("Do:\n\n    factory report \\\n      . \\\n      -x", 5, "-x", "report"),
+        ("Run `factory report\n--dayz 7`", 2, "--dayz", "report"),
+        ("Run `factory report \\\n--dayz 7`", 2, "--dayz", "report"),
+        ("`factory init --test 'a | b' --bogus`", 1, "--bogus", "init"),
+        ('`factory init --test="a \\" | b" --bogus`', 1, "--bogus", "init"),
+        ('```sh\nfactory init --test "a\nb" --bogus\n```', 3, "--bogus", "init"),
+        ("`factory report 5' --dayz 7`", 1, "--dayz", "report"),
+        ("`cat x | factory vulnerable --bogus`", 1, "--bogus", "vulnerable"),
+        ("`cd x && factory report --dayz 7`", 1, "--dayz", "report"),
+        ("`factory check 2>&1 --bogus`", 1, "--bogus", "check"),
+        ("`factory check &>file --bogus`", 1, "--bogus", "check"),
+        ("`factory vulnerable < x --bogus > y`", 1, "--bogus", "vulnerable"),
+        ("`factory report $(a $(b)) --dayz 7`", 1, "--dayz", "report"),
+        ('```sh\nX="$(factory report --dayz 7)"\n```', 2, "--dayz", "report"),
+    ],
+)
+def test_unknown_options_are_listed(check, text, line, option, command):
+    expected = f"doc.md:{line}: no option {option} in factory {command}"
+    assert check(f"{text}\n") == [expected]
+
+
+def test_every_unknown_option_is_listed(check):
+    text = "```sh\nfactory report --dayz 7 \\\n  -x\nfactory check --bogus\n```\n"
+    assert check(text) == [
+        "doc.md:2: no option --dayz in factory report",
+        "doc.md:3: no option -x in factory report",
+        "doc.md:4: no option --bogus in factory check",
+    ]
+
+
+@pytest.mark.parametrize("name", ["nope", "benchmark nope"])
+def test_options_of_an_unknown_command_are_not_listed(check, name):
+    expected = [f"doc.md:1: no command factory {name}"]
+    assert check(f"`factory {name} --bogus`\n") == expected
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "factory report --days 7",
+        "factory report --days=7",
+        "factory report --day 7",
+        "factory report -h",
+        "factory report --help",
+        "factory report -- --bogus",
+        "factory report - -5",
+        "factory benchmark score -h",
+        "factory benchmark --root W compare OLD NEW --rules",
+        "factory --version",
+        'factory init --test "npm test -- --bogus"',
+        "factory init --test='npm test -- --bogus'",
+        'factory init --test "npm test\nnpm x --bogus"',
+        "factory init --test `x --bogus`",
+    ],
+)
+def test_real_options_are_fine(check, code):
+    assert check(f"```sh\n{code}\n```\n") == []
+
+
+def test_every_option_of_the_program_is_fine(check):
+    commands = _command_options(_parser())
+    assert "--model" in commands["benchmark score"]
+    lines = [
+        f"factory {name} {option}{' x' if value else ''}"
+        for name, options in commands.items()
+        for option, value in options.items()
+    ]
+    text = "\n".join(lines)
+    assert check(f"```sh\n{text}\n```\n") == []
+
+
+def test_a_short_option_can_have_its_value_attached(repo):
+    commit(repo, "doc.md", "`factory x -n5` `factory x -q5`\n")
+    commands = {"x": {"-n": True, "-q": False}}
+    expected = ["doc.md:1: no option -q5 in factory x"]
+    assert markdown.problems(repo, commands) == expected
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "factory projects | cut -d, -f1",
+        "factory check && git log --oneline",
+        "factory check; ls -l",
+        "factory check || x --bogus",
+        "factory check & x --bogus",
+        "factory check\nx --bogus",
+        "factory report --days $(date --bogus)",
+        "factory report --days $(date $(x) --bogus)",
+        "factory docs <(x --bogus)",
+        "(factory check) --bogus",
+        "cat --bogus | factory vulnerable",
+        "factory check  # --bogus",
+        'sh -c "cd x; factory check ." --bogus',
+        "sh -c 'cd x; factory check .' --bogus 'y'",
+        'sh -c "cd x\nfactory check ."\ngit commit -m "x" --amend',
+    ],
+)
+def test_options_of_other_programs_are_ignored(check, code):
+    assert check(f"```sh\n{code}\n```\n") == []
+
+
+def test_an_escaped_pipe_in_a_table_ends_the_command(check):
+    row = r"| `factory projects \| cut -d, -f1` |"
+    assert check(f"| x |\n| --- |\n{row}\n") == []
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "factory report [--days N]",
+        "factory report --days <number of days>",
+        "factory report <a folder --bogus>",
+        "factory report --OPTION",
+        "factory report --SOME-OPTION=x",
+        "factory report --<option>",
+        "factory report --...",
+        "factory report --[no-]x",
+        "factory report [OPTIONS] ...",
+        "factory benchmark PART --rules",
+        "factory benchmark <part> --model x",
+        "factory benchmark verify [TASK ...]",
+        "factory COMMAND --bogus",
+        "factory report 'x",
+        'factory report "x --days 7',
+    ],
+)
+def test_placeholders_are_fine(check, code):
+    assert check(f"`{code}`\n") == []
+
+
+@pytest.mark.parametrize(
     "link",
     [
         "[a](https://example.com/gone.md#x)",
@@ -356,3 +506,6 @@ def test_this_repo_passes(capsys):
 def test_the_readme_shows_the_command():
     text = (ROOT / "docs" / "commands.md").read_text("utf-8")
     assert "```sh\nfactory docs\n```" in text
+    section = text.split("## Checking the docs\n")[1].split("\n## ")[0]
+    assert "options" in section
+    assert "no option --dayz in factory report" in section

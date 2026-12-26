@@ -164,7 +164,9 @@ def _parser() -> argparse.ArgumentParser:
     add_root(changed)
     add_base(changed)
 
-    add_root(add("docs", _docs, "find broken links and commands in Markdown files"))
+    add_root(
+        add("docs", _docs, "find broken links, commands and options in Markdown files")
+    )
 
     add("task", _task, "read an issue as JSON on stdin and say if it may start")
 
@@ -360,15 +362,21 @@ def _add_model(command: argparse.ArgumentParser) -> None:
     command.add_argument("--model", choices=improve.MODELS, help=about)
 
 
-def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str]:
-    """Every command, and those with parts also as "benchmark score"."""
-    names = set()
+def _command_options(
+    parser: argparse.ArgumentParser, before: str = ""
+) -> markdown.Commands:
+    """Every command's options, for those with parts also as "benchmark score"."""
+    found = {}
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
             for name, command in action.choices.items():
-                names.add(before + name)
-                names |= _command_names(command, f"{before}{name} ")
-    return names
+                found[before + name] = {
+                    option: each.nargs != 0
+                    for each in command._actions
+                    for option in each.option_strings
+                }
+                found |= _command_options(command, f"{before}{name} ")
+    return found
 
 
 def _reason(text: str) -> str:
@@ -536,7 +544,7 @@ def _guard(name: str, args) -> list[str]:
 def _docs(args) -> list[str]:
     if not args.root.is_dir():
         return [f"no folder at {args.root}"]
-    problems = markdown.problems(args.root, _command_names(_parser()))
+    problems = markdown.problems(args.root, _command_options(_parser()))
     if not problems:
         print("no broken links or commands found")
     return problems
