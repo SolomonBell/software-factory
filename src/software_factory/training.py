@@ -50,6 +50,7 @@ try:
 except ImportError:  # Windows.
     fcntl = None
 
+MAKER = "-made-by.txt"
 DATA, TEST_DATA = "data", "test_data"
 NOT_DATA = (".DS_Store", "Thumbs.db", "desktop.ini")  # Written by the computer itself.
 
@@ -112,6 +113,8 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
             source = _source(root, folder, plan, data, kept)
             result = _train(root, folder, plan, one, seed, source, left)
             experiment.save(folder, result)
+            if result.status == DONE:
+                _maker(folder, result).write_text(_identity(result))
             results.append(result)
             trained.add((one.id, seed))
             _delete_worse_models(folder, plan, tries, results, data)
@@ -145,7 +148,7 @@ def final(folder: Path) -> Iterator[str]:
         done = {(one.id, one.seed) for one in tests if one.status == DONE}
         waiting = {(one.id, one.seed): one for one in chosen}
         waiting = [one for key, one in waiting.items() if key not in done]
-        _refuse_missing(folder, waiting, started=bool(tests))
+        _refuse_missing(folder, waiting, experiment.trained(results, data), bool(tests))
         source = _source(root, folder, plan, data, kept)
         if not tests:
             # Saved first. If the work is cut off, the data still counts as used.
@@ -155,13 +158,18 @@ def final(folder: Path) -> Iterator[str]:
                 )
                 experiment.save(folder, started)
         limit = (plan.minutes or plan.hours * 60) * 60
+        failed = 0
         for one in waiting:
             model = _model(folder, one)
             outcome = _do(root, plan.test, one.settings, one.seed, model, limit)
             result = _record(TEST, folder, one, one.seed, source, outcome)
             experiment.save(folder, result)
+            failed += result.status != DONE
             yield _line(plan, result)
-        yield "The final test is over. No more training is allowed with this data"
+        if failed:
+            yield f"{failed} tests failed. Fix the test command, then use final again"
+        else:
+            yield "The final test is over. No more training is allowed with this data"
 
 
 def _choose(
@@ -175,12 +183,23 @@ def _choose(
         )
     chosen = _finalists(plan, tries, results, data)
     if not chosen:
-        raise ExperimentError("no model was trained on this data yet")
+        raise ExperimentError(
+            f"no choice of settings has {plan.repeats} finished trainings on this "
+            "data. Use factory experiment run. If the hours are used, the plan needs more "
+            "hours or fewer repeats, and that is the owner's choice"
+        )
     return chosen
 
 
-def _refuse_missing(folder: Path, waiting: list[Result], started: bool) -> None:
-    gone = sorted({one.id for one in waiting if not _model(folder, one).is_dir()})
+def _refuse_missing(
+    folder: Path,
+    waiting: list[Result],
+    trained: dict[tuple[str, int], Result],
+    started: bool,
+) -> None:
+    gone = sorted(
+        {one.id for one in waiting if not _has(folder, trained.get((one.id, one.seed)))}
+    )
     if not gone:
         return
     if started:
@@ -300,9 +319,7 @@ def _without_model(
     """Trainings of the best models that have a score, but no model on this computer."""
     listed = {one.id: one for one in tries}
     best = _finalists(plan, tries, results, data)
-    return [
-        (listed[one.id], one.seed) for one in best if not _model(folder, one).is_dir()
-    ]
+    return [(listed[one.id], one.seed) for one in best if not _has(folder, one)]
 
 
 def _train(
@@ -315,6 +332,8 @@ def _train(
     left: float,
 ) -> Result:
     model = folder / MODELS / f"{one.id}-{seed}"
+    # First this, so that a training that is cut off leaves no model that counts.
+    model.with_name(f"{model.name}{MAKER}").unlink(missing_ok=True)
     shutil.rmtree(model, ignore_errors=True)
     model.mkdir(parents=True)
     longest = plan.minutes * 60 if plan.minutes else math.inf
@@ -470,6 +489,24 @@ def _delete_worse_models(
 
 def _model(folder: Path, result: Result) -> Path:
     return folder / MODELS / f"{result.id}-{result.seed}"
+
+
+def _has(folder: Path, result: Result | None) -> bool:
+    """If the finished model of exactly this training is here."""
+    if not result or not _model(folder, result).is_dir():
+        return False
+    maker = _maker(folder, result)
+    return maker.is_file() and maker.read_text() == _identity(result)
+
+
+def _maker(folder: Path, result: Result) -> Path:
+    """The file that says which training made the model next to it."""
+    model = _model(folder, result)
+    return model.with_name(f"{model.name}{MAKER}")
+
+
+def _identity(result: Result) -> str:
+    return _hash([asdict(result)])
 
 
 def _line(plan: Plan, result: Result) -> str:

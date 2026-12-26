@@ -459,6 +459,7 @@ def test_a_broken_line_in_the_results_is_named(project, capsys):
         '{"kind": "train"}',
         text.splitlines()[0].replace('"answers per second": 100', '"a": "b"'),
         text.splitlines()[0].replace('"short | people"', "5"),
+        text.splitlines()[0].replace('"line"', "[1]"),
     ]
     for line in broken:
         path.write_text(f"{text}{line}\n")
@@ -610,3 +611,81 @@ def test_names_from_the_project_cannot_break_the_table(project, capsys):
     change(project, "train.py", "answers per second", "a|b")
     assert factory(project, "run") == 0
     assert "| a\\|b |" in compare(project, capsys)
+
+
+def test_a_model_that_was_cut_off_is_never_tested(project, monkeypatch):
+    assert factory(project, "run") == 0
+    for path in project.glob("height/models/*/model.txt"):
+        path.unlink()
+        path.parent.rmdir()
+    real = training._shell
+
+    def half(command, root, variables, *rest):
+        real(command, root, variables, *rest)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(training, "_shell", half)
+    assert factory(project, "run") == 1
+    monkeypatch.setattr(training, "_shell", real)
+    assert factory(project, "final") == 1
+    assert factory(project, "run") == 0
+    # The one that was cut off is done again too, not only the other two.
+    assert len(results(project)) == 8
+    assert factory(project, "final") == 0
+
+
+def test_a_model_from_other_data_is_never_tested(project, capsys):
+    assert factory(project, "run") == 0
+    commit(project, "data/one.csv", "7,8\n")
+    assert factory(project, "run") == 0
+    commit(project, "data/one.csv", "1,2\n")
+    capsys.readouterr()
+    assert factory(project, "final") == 1
+    assert "not on this computer" in capsys.readouterr().err
+    assert factory(project, "run") == 0
+    assert len(results(project)) == 13
+    assert factory(project, "final") == 0
+
+
+def test_values_of_an_older_plan_do_not_break_the_page(project, capsys):
+    old, new = "{ from = 1, to = 9 }", '["deep", 1]'
+    change(project, "height/plan.toml", old, new)
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", '["deep", 1]')
+    commit(project, "train.py", TRAIN.replace('"depth", 0)', '"depth", 0) and 1'))
+    assert factory(project, "run") == 0
+    change(project, "height/plan.toml", new, old)
+    change(project, "height/tries.toml", '["deep", 1]', "[1]")
+    assert "depth: anything from 1 to 9 except 1" in compare(project, capsys)
+
+
+def test_more_repeats_without_hours_say_what_to_do(project, capsys):
+    assert factory(project, "run") == 0
+    change(project, "height/plan.toml", "hours = 1", "hours = 0.00001\nrepeats = 2")
+    assert factory(project, "final") == 1
+    assert "more hours or fewer repeats" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("name", "old", "new", "problem"),
+    [
+        ("plan", "hours = 1", "hours = 1\nrepeats = 2", "done with repeats = 1"),
+        ("tries", "[1, 2, 3, 4]", "[1, 2]", "no longer on the list. Put it back"),
+    ],
+)
+def test_a_final_test_cannot_disappear_from_the_page(
+    project, capsys, name, old, new, problem
+):
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    change(project, f"height/{name}.toml", old, new)
+    assert factory(project, "compare") == 1
+    assert problem in capsys.readouterr().err
+
+
+def test_an_unfinished_final_test_is_shown_as_such(project, capsys):
+    assert factory(project, "run") == 0
+    commit(project, "test.py", "raise SystemExit(1)")
+    capsys.readouterr()
+    assert factory(project, "final") == 0
+    assert "3 tests failed. Fix the test command" in capsys.readouterr().out
+    assert "0 of 3 models have all their results" in compare(project, capsys)

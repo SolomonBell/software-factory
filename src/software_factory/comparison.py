@@ -23,12 +23,18 @@ SHOWN = 10
 def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
     """The comparison as Markdown, for results on this data."""
     groups = experiment.complete(tries, results, data, plan.repeats)
+    chosen = {
+        (one.id, one.seed) for one in results if one.kind == TEST and one.data == data
+    }
+    _refuse_changed(plan, groups, chosen)
     if not groups:
-        raise ExperimentError("no choice of settings has all its results on this data")
+        raise ExperimentError(
+            f"no choice of settings has {plan.repeats} finished trainings on this data"
+        )
     order = experiment.ranked(plan, groups)
     tested = {
         id: tests
-        for id in order[:FINALISTS]
+        for id in order
         if len(tests := _tests(results, id, data)) == plan.repeats
     }
     better = "Higher" if plan.higher_is_better else "Lower"
@@ -38,12 +44,30 @@ def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
         "**You pick the winner.** This page only compares.",
         _table(groups, order[:SHOWN], tested),
         _luck(plan, groups, order),
-        _kept_aside(tested),
+        _kept_aside(tested, len({id for id, _ in chosen})),
         _mistakes(groups, order[:FINALISTS], tested),
         _what_was_done(plan, tries, results, groups, data),
         _what_was_not(plan, results, data),
     ]
     return "\n\n".join(part for part in parts if part)
+
+
+def _refuse_changed(
+    plan: Plan, groups: dict[str, list[Result]], chosen: set[tuple[str, int]]
+) -> None:
+    """The page would hide a final test if the plan or the list changed after it."""
+    if not chosen:
+        return
+    repeats = max(seed for _, seed in chosen) + 1
+    if repeats != plan.repeats:
+        raise ExperimentError(
+            f"the final test was done with repeats = {repeats}. Set it back in the plan"
+        )
+    if gone := sorted({id for id, _ in chosen} - groups.keys()):
+        raise ExperimentError(
+            f"{', '.join(gone)} had the final test and is no longer on the list. "
+            "Put it back"
+        )
 
 
 def _tests(results: list[Result], id: str, data: str) -> list[Result]:
@@ -109,7 +133,12 @@ def _luck(plan: Plan, groups: dict[str, list[Result]], order: list[str]) -> str:
     )
 
 
-def _kept_aside(tested: dict[str, list[Result]]) -> str:
+def _kept_aside(tested: dict[str, list[Result]], chosen: int) -> str:
+    if len(tested) < chosen:
+        return (
+            f"**The final test isn't finished:** {len(tested)} of {chosen} models have "
+            "all their results. `factory experiment final` goes on with it."
+        )
     if not tested:
         return (
             "**Not final yet.** The scores come from data that was also used to "

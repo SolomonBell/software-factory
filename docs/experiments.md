@@ -115,11 +115,13 @@ Checked by the program:
 - Each result names the commit, the settings and the data that made it. Code that isn't
   committed is refused.
 - Kept-aside data can't also be on the list of training data.
-- The final test is done once for the same kept-aside data, also if the training data changes.
+- Within one experiment folder, the final test is done once for the same kept-aside data,
+  also if the training data changes.
 
 Not checked by a program:
 
-- If a copy or a slightly changed version of a kept-aside file is used again.
+- If kept-aside data is used again in another experiment folder, or as a copy or a slightly
+  changed version.
 - If the training code reads the kept-aside data anyway. The reviewer is told to look for that.
 - If the plan is the one that you approved. `/run-experiments` tells Claude to check.
 - If the score itself is worked out correctly.

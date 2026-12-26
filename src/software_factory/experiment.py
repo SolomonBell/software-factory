@@ -235,6 +235,7 @@ def _result(found: object) -> Result:
         and result.status in (DONE, FAILED, STOPPED, STARTED)
         and all(isinstance(text, str) for text in texts)
         and isinstance(result.settings, dict)
+        and all(map(_is_value, result.settings.values()))
         and isinstance(result.details, dict)
         and all(map(is_number, result.details.values()))
         and all(isinstance(text, str) for text in result.mistakes)
@@ -302,7 +303,9 @@ def never_tried(plan: Plan, settings: list[dict[str, Value]]) -> list[str]:
     """What the plan allows and these settings leave out, one line for each setting."""
     lines = []
     for name, allowed in plan.space.items():
+        # An older plan may have allowed other values.
         used = [one[name] for one in settings if name in one]
+        used = [value for value in used if allowed.allows(value)]
         if isinstance(allowed, Choice):
             left = [
                 value
