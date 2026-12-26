@@ -64,3 +64,14 @@ def test_everything_that_the_checks_use_is_protected():
     assert {"guard.py", "changes.py", "secrets.py", "settings.py"} <= names
     rules = settings.load(REPO)
     assert all(rules.protects(f"src/software_factory/{name}") for name in names)
+
+
+@pytest.mark.parametrize(
+    "path", [".github/workflows/tests.yml", "src/software_factory/checks.yml"]
+)
+def test_github_uses_only_the_protected_checks(path):
+    assert settings.load(REPO).protects(path)
+    text = (REPO / path).read_text()
+    for check in guard.CHECKS:
+        assert f'/python" -I -m software_factory.guard {check} --base' in text
+        assert f'/factory" {check}' not in text

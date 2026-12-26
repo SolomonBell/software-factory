@@ -799,10 +799,11 @@ def test_workflow_runs_every_factory_check():
     assert "token: ${{ secrets.FACTORY_TOKEN || github.token }}\n" in text
     factory = '"$RUNNER_TEMP/factory/bin/factory"'
     assert f"- run: '{factory} check'\n" in text
-    assert f"- run: '{factory} secrets --base refs/remotes/origin/main'\n" in text
+    guard = '"$RUNNER_TEMP/factory/bin/python" -I -m software_factory.guard'
+    assert f"- run: '{guard} secrets --base refs/remotes/origin/main'\n" in text
     only_for_agents = (
         "        if: startsWith(github.head_ref, 'claude/factory-')\n"
-        f"        run: '{factory} changes --base refs/remotes/origin/main'\n"
+        f"        run: '{guard} changes --base refs/remotes/origin/main'\n"
     )
     assert only_for_agents in text
 
@@ -819,7 +820,7 @@ def test_no_code_of_a_branch_runs_before_the_checks(workflow, first_code):
     text = workflow.read_text(encoding="utf-8")
     before, after = text.split(first_code)
     for check in ("secrets", "changes"):
-        command = f'factory/bin/factory" {check} --base refs/remotes/origin/main'
+        command = f"software_factory.guard {check} --base refs/remotes/origin/main"
         assert command in before
         assert command not in after
 

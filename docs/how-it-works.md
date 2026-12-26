@@ -138,6 +138,10 @@ The code checks have limits too:
 
 - The secrets check knows common formats, not every secret. GitHub's copy runs
   after the push, when a secret may already be public.
+- GitHub starts the checks for secrets and protected files from a
+  [file of their own](../src/software_factory/guard.py), which is protected. The agents
+  start them through `factory`, and a task may change that program. So GitHub's result is
+  the one that counts.
 - The tests run a branch's own code, which could tamper with the checks around it. So
   GitHub checks for secrets and protected files before it runs anything from the branch.
 - GitHub checks protected files only on branches that start with `claude/factory-`.
