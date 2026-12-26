@@ -37,8 +37,9 @@ To let a run build two or three tasks at the same time, add this:
 tasks_at_once = 3
 ```
 
-It does so only if their plans share no file apart from the README. A task that does share
-one waits for the others. Several at once finish sooner but use as much of your allowance.
+It does so only if their plans share no file. The README and `docs/commands.md` are left
+out of that, unless two plans change the same section. A task that has to wait is built
+after the others. Several at once finish sooner but use as much of your allowance.
 Each counts towards `tasks_per_night`. The number can be 1, 2 or 3, and without the line
 it is 1. An idea for a whole app is always built alone.
 
