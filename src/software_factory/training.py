@@ -12,15 +12,17 @@ the work. They learn what to do from these variables:
 import contextlib
 import datetime
 import hashlib
+import itertools
 import json
 import math
 import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from software_factory import experiment, git
@@ -32,6 +34,7 @@ from software_factory.experiment import (
     PAGE,
     PLAN,
     RESULTS,
+    STARTED,
     STOPPED,
     TEST,
     TRAIN,
@@ -47,15 +50,28 @@ try:
 except ImportError:  # Windows.
     fcntl = None
 
+DATA, TEST_DATA = "data", "test_data"
+NOT_DATA = (".DS_Store", "Thumbs.db", "desktop.ini")  # Written by the computer itself.
+
 
 @dataclass(frozen=True)
 class _Outcome:
     status: str
-    seconds: float
+    seconds: float = 0
     why: str = ""
     score: float | None = None
     details: dict[str, float] | None = None
     mistakes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class _Source:
+    """What a result was made from. Read before the work starts, as it can change."""
+
+    data: str
+    kept: str
+    code: str
+    commit: str
 
 
 def run(folder: Path, again: bool = False) -> Iterator[str]:
@@ -68,29 +84,44 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
     root = _root(folder)
     with _only_one(folder):
         _refuse_unsaved(root, folder, plan)
-        data, stamp = fingerprint(root, plan), _stamp(root, plan)
+        data, kept = fingerprints(root, plan)
+        stamp = _stamp(root, plan)
         results = experiment.load_results(folder)
-        if any(one.kind == TEST and one.data == data for one in results):
+        if _tests(results, kept):
             raise ExperimentError(
                 "the kept-aside data was used already. More training now could be "
-                "steered by it, so the scores would no longer be fair"
+                "steered by it, so the scores would no longer be fair. To search on, "
+                "keep new data aside"
             )
         waiting = _waiting(plan, tries, results, data, again)
-        for number, (one, seed) in enumerate(waiting, start=1):
+        waiting = waiting or _without_model(folder, plan, tries, results, data)
+        number, trained = 0, set()
+        while waiting:
+            number += 1
             left = plan.hours * 3600 - experiment.used_hours(results) * 3600
             if left <= 0:
-                yield f"The {plan.hours:g} hours of the plan are used. Not done: " + (
-                    f"{len(waiting) - number + 1} trainings"
+                yield (
+                    f"The {plan.hours:g} hours of the plan are used. Not done: "
+                    f"{len(waiting)} trainings"
                 )
                 return
             if _stamp(root, plan) != stamp:
                 raise ExperimentError("the data changed during the run")
             _refuse_unsaved(root, folder, plan, new_files=False)
-            result = _train(root, folder, plan, one, seed, data, left)
+            one, seed = waiting.pop(0)
+            source = _source(root, folder, plan, data, kept)
+            result = _train(root, folder, plan, one, seed, source, left)
             experiment.save(folder, result)
             results.append(result)
+            trained.add((one.id, seed))
             _delete_worse_models(folder, plan, tries, results, data)
-            yield f"{number} of {len(waiting)}: {_line(plan, result)}"
+            yield f"{number} of {number + len(waiting)}: {_line(plan, result)}"
+            if not waiting:
+                # A new score or more repeats can lift a model that was deleted.
+                gone = _without_model(folder, plan, tries, results, data)
+                waiting = [
+                    each for each in gone if (each[0].id, each[1]) not in trained
+                ]
         yield "Everything on the list is done"
 
 
@@ -101,51 +132,103 @@ def final(folder: Path) -> Iterator[str]:
     root = _root(folder)
     with _only_one(folder):
         _refuse_unsaved(root, folder, plan)
-        data = fingerprint(root, plan)
+        data, kept = fingerprints(root, plan)
         results = experiment.load_results(folder)
-        waiting = _waiting(plan, tries, results, data, again=False)
-        if waiting and experiment.used_hours(results) < plan.hours:
+        tests = _tests(results, kept)
+        if any(one.data != data for one in tests):
             raise ExperimentError(
-                f"{len(waiting)} trainings are not done yet, and after this test no "
-                "more are allowed. Finish them or take them off the list first"
+                "the kept-aside data was used already, for models that learned from "
+                "other data. Keep new data aside first"
             )
-        chosen = _finalists(plan, tries, results, data)
-        if not chosen:
-            raise ExperimentError("no model was trained on this data yet")
-        tested = {
-            (one.id, one.seed)
-            for one in results
-            if one.kind == TEST and one.data == data and one.status == DONE
-        }
-        missing = [one for one in chosen if (one.id, one.seed) not in tested]
-        gone = [one.id for one in missing if not _model(folder, one).is_dir()]
-        if gone:
-            raise ExperimentError(
-                f"the models of {', '.join(sorted(set(gone)))} are not here. They stay "
-                "on the computer that trained them"
-            )
+        # The models are chosen once. Another choice would be a second look at the data.
+        chosen = tests or _choose(folder, plan, tries, results, data)
+        done = {(one.id, one.seed) for one in tests if one.status == DONE}
+        waiting = {(one.id, one.seed): one for one in chosen}
+        waiting = [one for key, one in waiting.items() if key not in done]
+        _refuse_missing(folder, waiting, started=bool(tests))
+        source = _source(root, folder, plan, data, kept)
+        if not tests:
+            # Saved first. If the work is cut off, the data still counts as used.
+            for one in waiting:
+                started = _record(
+                    TEST, folder, one, one.seed, source, _Outcome(STARTED)
+                )
+                experiment.save(folder, started)
         limit = (plan.minutes or plan.hours * 60) * 60
-        for one in missing:
+        for one in waiting:
             model = _model(folder, one)
             outcome = _do(root, plan.test, one.settings, one.seed, model, limit)
-            result = _record(TEST, root, folder, plan, one, one.seed, data, outcome)
+            result = _record(TEST, folder, one, one.seed, source, outcome)
             experiment.save(folder, result)
             yield _line(plan, result)
-        yield "The best models are tested. No more training is allowed on this data"
+        yield "The final test is over. No more training is allowed with this data"
+
+
+def _choose(
+    folder: Path, plan: Plan, tries: list[Try], results: list[Result], data: str
+) -> list[Result]:
+    waiting = _waiting(plan, tries, results, data, again=False)
+    if waiting and experiment.used_hours(results) < plan.hours:
+        raise ExperimentError(
+            f"{len(waiting)} trainings are not done yet, and after this test no "
+            "more are allowed. Finish them or take them off the list first"
+        )
+    chosen = _finalists(plan, tries, results, data)
+    if not chosen:
+        raise ExperimentError("no model was trained on this data yet")
+    return chosen
+
+
+def _refuse_missing(folder: Path, waiting: list[Result], started: bool) -> None:
+    gone = sorted({one.id for one in waiting if not _model(folder, one).is_dir()})
+    if not gone:
+        return
+    if started:
+        what = "The test has begun, so go on with it on the computer that trained them"
+    else:
+        what = (
+            "They were trained on another one, or deleted when others were better. "
+            "factory experiment run trains them again if the plan has hours left"
+        )
+    names = ", ".join(gone)
+    raise ExperimentError(f"the models of {names} are not on this computer. {what}")
+
+
+def _tests(results: list[Result], kept: str) -> list[Result]:
+    return [one for one in results if one.kind == TEST and one.kept == kept]
 
 
 def current_data(folder: Path, plan: Plan) -> str:
-    return fingerprint(_root(folder), plan)
+    return fingerprints(_root(folder), plan)[0]
 
 
-def fingerprint(root: Path, plan: Plan) -> str:
-    """Changes when any file of the data does."""
-    whole = hashlib.sha256()
-    for name, path in _data_files(root, plan):
+def refuse_shared(folder: Path, plan: Plan) -> None:
+    """Fail if data is also kept aside. Works before the data is there."""
+    root = _root(folder)
+    for one, other in itertools.product(plan.data, plan.test_data):
+        first, second = (root / one).resolve(), (root / other).resolve()
+        if first.is_relative_to(second) or second.is_relative_to(first):
+            raise ExperimentError(_shared(other))
+
+
+def _shared(name: str) -> str:
+    return f"{name} is in data and in test_data, so it isn't kept aside"
+
+
+def fingerprints(root: Path, plan: Plan) -> tuple[str, str]:
+    """One for all data and one for the kept-aside part. They change with any file."""
+    files = _data_files(root, plan)
+    lines = []
+    for name, path in files:
         with path.open("rb") as file:
             content = hashlib.file_digest(file, "sha256").hexdigest()
-        whole.update(json.dumps([name, content]).encode())
-    return whole.hexdigest()[:12]
+        lines.append((name, content))
+    kept = [line for line in lines if line[0].startswith(TEST_DATA)]
+    return _hash(lines), _hash(kept)
+
+
+def _hash(lines: list) -> str:
+    return hashlib.sha256(json.dumps(lines).encode()).hexdigest()[:12]
 
 
 def _stamp(root: Path, plan: Plan) -> list:
@@ -155,24 +238,48 @@ def _stamp(root: Path, plan: Plan) -> list:
 
 
 def _data_files(root: Path, plan: Plan) -> list[tuple[str, Path]]:
-    files = {}
-    for kind, names in (("data", plan.data), ("test_data", plan.test_data)):
+    files: dict[str, Path] = {}
+    places: dict[str, set[Path]] = {DATA: set(), TEST_DATA: set()}
+    for kind, names in ((DATA, plan.data), (TEST_DATA, plan.test_data)):
         for name in names:
             place = root / name
             if not place.exists():
                 raise ExperimentError(f"the data {name} is not here")
-            found = [place] if place.is_file() else sorted(place.rglob("*"))
+            found = [place] if place.is_file() else list(_inside(place))
+            if not found:
+                raise ExperimentError(f"the data {name} has no files")
             for path in found:
-                if path.is_file():
-                    inside = path.relative_to(place).as_posix()
-                    files[f"{kind} {name} {inside}"] = path
-    if not files:
-        raise ExperimentError("the data has no files")
+                files[f"{kind} {name} {path.relative_to(place).as_posix()}"] = path
+                places[kind].add(path.resolve())
+    if both := places[DATA] & places[TEST_DATA]:
+        raise ExperimentError(_shared(min(both).name))
     return sorted(files.items())
 
 
+def _inside(place: Path) -> Iterator[Path]:
+    """All files of a folder, also behind links."""
+    seen = set()
+    for folder, folders, names in os.walk(place, followlinks=True):
+        # A link can lead back to a folder above it.
+        if (real := Path(folder).resolve()) in seen:
+            folders.clear()
+            continue
+        seen.add(real)
+        folders.sort()
+        for name in names:
+            path = Path(folder, name)
+            if name not in NOT_DATA and not path.exists():
+                raise ExperimentError(f"the data {path} is a link to nothing")
+            if name not in NOT_DATA and path.is_file():
+                yield path
+
+
 def _waiting(
-    plan: Plan, tries: list[Try], results: list[Result], data: str, again: bool
+    plan: Plan,
+    tries: list[Try],
+    results: list[Result],
+    data: str,
+    again: bool,
 ) -> list[tuple[Try, int]]:
     done = experiment.trained(results, data)
     waiting = []
@@ -187,8 +294,25 @@ def _waiting(
     return waiting
 
 
+def _without_model(
+    folder: Path, plan: Plan, tries: list[Try], results: list[Result], data: str
+) -> list[tuple[Try, int]]:
+    """Trainings of the best models that have a score, but no model on this computer."""
+    listed = {one.id: one for one in tries}
+    best = _finalists(plan, tries, results, data)
+    return [
+        (listed[one.id], one.seed) for one in best if not _model(folder, one).is_dir()
+    ]
+
+
 def _train(
-    root: Path, folder: Path, plan: Plan, one: Try, seed: int, data: str, left: float
+    root: Path,
+    folder: Path,
+    plan: Plan,
+    one: Try,
+    seed: int,
+    source: _Source,
+    left: float,
 ) -> Result:
     model = folder / MODELS / f"{one.id}-{seed}"
     shutil.rmtree(model, ignore_errors=True)
@@ -199,17 +323,20 @@ def _train(
     if outcome.status == STOPPED and longest <= left:
         why = f"took longer than {plan.minutes:g} minutes"
         outcome = _Outcome(FAILED, outcome.seconds, why)
-    return _record(TRAIN, root, folder, plan, one, seed, data, outcome)
+    return _record(TRAIN, folder, one, seed, source, outcome)
+
+
+def _source(root: Path, folder: Path, plan: Plan, data: str, kept: str) -> _Source:
+    commit = git.run(root, "rev-parse", "HEAD").strip()
+    return _Source(data, kept, _code(root, folder, plan), commit)
 
 
 def _record(
     kind: str,
-    root: Path,
     folder: Path,
-    plan: Plan,
     one: Try | Result,
     seed: int,
-    data: str,
+    source: _Source,
     outcome: _Outcome,
 ) -> Result:
     model = folder / MODELS / f"{one.id}-{seed}"
@@ -224,14 +351,12 @@ def _record(
         date=now.isoformat(timespec="seconds"),
         # Rounded up, so that hours which are used up also look like it.
         seconds=math.ceil(outcome.seconds * 100) / 100,
-        data=data,
-        code=_code(root, folder, plan),
-        commit=git.run(root, "rev-parse", "HEAD").strip(),
         why=outcome.why,
         score=outcome.score,
         size=sum(path.stat().st_size for path in model.rglob("*") if path.is_file()),
         details=outcome.details or {},
         mistakes=outcome.mistakes,
+        **asdict(source),
     )
 
 
@@ -404,10 +529,32 @@ def _only_one(folder: Path):
     place = folder / MODELS
     place.mkdir(exist_ok=True)
     (place / ".gitignore").write_text("*\n")
-    with (place / ".lock").open("w") as lock:
+    with (place / ".lock").open("w") as lock, _end_like_ctrl_c():
         if fcntl:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise ExperimentError("this experiment is running already") from None
         yield
+
+
+@contextlib.contextmanager
+def _end_like_ctrl_c():
+    """Also stop the training when the window is closed or the program is ended."""
+
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    names = ("SIGTERM", "SIGHUP")  # Windows lacks the second.
+    signals = [getattr(signal, name) for name in names if hasattr(signal, name)]
+    before = {}
+    if threading.current_thread() is threading.main_thread():
+        for one in signals:
+            # nohup ignores a closed window on purpose.
+            if signal.getsignal(one) is not signal.SIG_IGN:
+                before[one] = signal.signal(one, stop)
+    try:
+        yield
+    finally:
+        for one, handler in before.items():
+            signal.signal(one, handler)

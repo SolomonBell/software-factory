@@ -1,5 +1,6 @@
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -104,6 +105,7 @@ def test_the_plan_says_what_will_be_tried_and_what_is_left_out(project, capsys):
     [
         ("hours = 1", "hours = 0", "hours must be a number above 0"),
         ("hours = 1", "", "hours must be a number above 0"),
+        ("hours = 1", f"hours = 1{'0' * 400}", "hours must be a number above 0"),
         ("hours = 1", "hours = true", "hours must be a number above 0"),
         ("hours = 1", "hours = 1\nrepeats = 0", "repeats must be"),
         ("hours = 1", "hours = 1\nminutes_per_training = -1", "minutes_per_training"),
@@ -113,12 +115,15 @@ def test_the_plan_says_what_will_be_tried_and_what_is_left_out(project, capsys):
         ('data = ["data"]', "data = []", "data must be a list"),
         ('["kept/test.csv"]', '["data/one.csv"]', "isn't kept aside"),
         ('["kept/test.csv"]', '["."]', "isn't kept aside"),
+        ('["kept/test.csv"]', '["kept/../data"]', "isn't kept aside"),
+        ('["kept/test.csv"]', '["link/one.csv"]', "isn't kept aside"),
         ("from = 1, to = 9", "from = 9, to = 1", "space.depth must be"),
         ('["line", "tree", "forest"]', "[]", "space.model must be"),
         ("goal =", "goal", "can't read"),
     ],
 )
 def test_a_wrong_plan_is_refused(project, capsys, old, new, problem):
+    (project / "link").symlink_to(project / "data")
     change(project, "height/plan.toml", old, new)
     assert factory(project, "plan") == 1
     assert problem in capsys.readouterr().err
@@ -209,6 +214,7 @@ def test_failed_trainings_are_done_again_only_when_asked(project):
     [
         ("float('nan')", "the score is not a number"),
         ("True", "the score is not a number"),
+        ("10 ** 400", "the score is not a number"),
         ("'high'", "the score is not a number"),
         ("1, 'details': {'a': 'b'}", "the details are not numbers"),
         ("1, 'mistakes': 'many'", "the mistakes are not a list"),
@@ -344,10 +350,10 @@ def test_the_best_models_are_tested_once_on_the_kept_aside_data(project, capsys)
     assert factory(project, "run") == 0
     assert factory(project, "final") == 0
     tests = [one for one in results(project) if one["kind"] == "test"]
-    assert [one["settings"]["depth"] for one in tests] == [3, 2, 1]
-    assert [one["score"] for one in tests] == [0.4, 0.3, 0.2]
+    assert [one["settings"]["depth"] for one in tests] == [3, 2, 1] * 2
+    assert [one["score"] for one in tests] == [None] * 3 + [0.4, 0.3, 0.2]
     assert factory(project, "final") == 0
-    assert len(results(project)) == 8
+    assert len(results(project)) == 11
     capsys.readouterr()
     assert factory(project, "run") == 1
     assert "no longer be fair" in capsys.readouterr().err
@@ -360,7 +366,7 @@ def test_a_broken_test_can_be_fixed_and_done_again(project):
     commit(project, "test.py", TEST)
     assert factory(project, "final") == 0
     statuses = [one["status"] for one in results(project) if one["kind"] == "test"]
-    assert statuses == ["failed"] * 3 + ["done"] * 3
+    assert statuses == ["started"] * 3 + ["failed"] * 3 + ["done"] * 3
 
 
 def test_the_final_test_waits_until_the_list_is_done(project, capsys):
@@ -375,7 +381,7 @@ def test_the_final_test_needs_the_models(project, capsys):
             file.unlink()
         path.rmdir()
     assert factory(project, "final") == 1
-    assert "stay on the computer that trained them" in capsys.readouterr().err
+    assert "not on this computer" in capsys.readouterr().err
 
 
 def compare(project, capsys):
@@ -397,7 +403,7 @@ def test_the_comparison_shows_the_best_first_and_picks_no_winner(project, capsys
     assert "4 of 5 choices of settings" in page
     assert "ended with 3" in page
     assert "model: forest" in page
-    assert "depth: anything from 1 to 9 except 1, 2, 3" in page
+    assert "depth: anything from 1 to 9 except 1, 2, 3, 4" in page
     assert factory(project, "final") == 0
     page = compare(project, capsys)
     assert "depth 3, model tree | 0.8 | 0.4 |" in page
@@ -448,9 +454,16 @@ def test_changed_code_is_mentioned_but_a_longer_list_is_not(project, capsys):
 def test_a_broken_line_in_the_results_is_named(project, capsys):
     assert factory(project, "run") == 0
     path = project / "height/results.jsonl"
-    path.write_text(path.read_text() + '{"kind": "train"}\n')
-    assert factory(project, "compare") == 1
-    assert "line 6 is not a result" in capsys.readouterr().err
+    text = path.read_text()
+    broken = [
+        '{"kind": "train"}',
+        text.splitlines()[0].replace('"answers per second": 100', '"a": "b"'),
+        text.splitlines()[0].replace('"short | people"', "5"),
+    ]
+    for line in broken:
+        path.write_text(f"{text}{line}\n")
+        assert factory(project, "compare") == 1
+        assert "line 6 is not a result" in capsys.readouterr().err
 
 
 def test_a_missing_folder_is_named(project, capsys):
@@ -464,7 +477,7 @@ def test_ctrl_c_keeps_what_is_done_and_the_next_run_goes_on(
     real = training._shell
     monkeypatch.setattr(training, "_shell", _interrupted_at(3, real))
     assert factory(project, "run") == 1
-    assert "Run it again to go on" in capsys.readouterr().err
+    assert "Use the same command to go on" in capsys.readouterr().err
     assert len(results(project)) == 2
     monkeypatch.setattr(training, "_shell", real)
     assert factory(project, "run") == 0
@@ -481,3 +494,119 @@ def _interrupted_at(number, real):
         return real(*args)
 
     return shell
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such signals")
+@pytest.mark.parametrize("sign", ["SIGTERM", "SIGHUP", "SIGINT"])
+def test_ending_the_program_also_ends_the_training(project, sign):
+    late = "\nimport time; Path('begun').touch(); time.sleep(3); Path('late').touch()\n"
+    commit(project, "train.py", TRAIN + late)
+    run = "import sys; from software_factory.cli import main; sys.exit(main())"
+    process = subprocess.Popen(
+        [sys.executable, "-c", run, "experiment", "run", str(project / "height")],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    limit = time.monotonic() + 30
+    while not (project / "begun").exists() and time.monotonic() < limit:
+        time.sleep(0.05)
+    process.send_signal(getattr(signal, sign))
+    _, err = process.communicate(timeout=30)
+    assert process.returncode == 1
+    assert err.decode().strip() == "error: stopped. Use the same command to go on"
+    time.sleep(3.5)
+    assert not (project / "late").exists()
+
+
+def test_new_training_data_does_not_free_the_kept_aside_data(project, capsys):
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    count = len(results(project))
+    commit(project, "data/one.csv", "7,8\n")
+    assert factory(project, "run") == 1
+    assert "used already" in capsys.readouterr().err
+    assert factory(project, "final") == 1
+    assert "used already" in capsys.readouterr().err
+    assert len(results(project)) == count
+    commit(project, "kept/test.csv", "9,9\n")
+    assert factory(project, "run") == 0
+
+
+def test_files_that_the_computer_adds_are_not_data(project):
+    assert factory(project, "run") == 0
+    (project / "data/.DS_Store").write_text("x")
+    assert factory(project, "run") == 0
+    assert len(results(project)) == 5
+
+
+def test_a_final_test_that_was_cut_off_still_counts_and_goes_on(
+    project, capsys, monkeypatch
+):
+    assert factory(project, "run") == 0
+    real = training._shell
+    monkeypatch.setattr(training, "_shell", _interrupted_at(2, real))
+    assert factory(project, "final") == 1
+    assert "stopped. Use the same command" in capsys.readouterr().err
+    monkeypatch.setattr(training, "_shell", real)
+    assert factory(project, "run") == 1
+    assert "used already" in capsys.readouterr().err
+    # Another list must not bring other models to the test.
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1]")
+    assert factory(project, "final") == 0
+    tests = [one for one in results(project) if one["kind"] == "test"]
+    assert [one["score"] for one in tests] == [None] * 3 + [0.4, 0.3, 0.2]
+
+
+def test_data_behind_a_link_counts_too(project, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "big.csv").write_text("1\n")
+    (project / "data/big").symlink_to(outside)
+    (outside / "back").symlink_to(project / "data")
+    assert factory(project, "run") == 0
+    (outside / "big.csv").write_text("2\n")
+    assert factory(project, "run") == 0
+    assert len(results(project)) == 10
+
+
+def test_a_link_to_nothing_is_refused(project, capsys):
+    (project / "data/gone").symlink_to(project / "nowhere")
+    assert factory(project, "run") == 1
+    assert "link to nothing" in capsys.readouterr().err
+
+
+def test_a_result_names_the_commit_that_its_training_started_with(project):
+    save = "git commit --allow-empty -m x"
+    commit(project, "train.py", f"{TRAIN}\nos.system('{save}')\n")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=project)
+    assert factory(project, "run") == 0
+    assert results(project)[0]["commit"] == head.decode().strip()
+    assert results(project)[1]["commit"] != head.decode().strip()
+
+
+def test_deleted_models_that_become_the_best_are_trained_again(project, capsys):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[3, 2, 1, 5]")
+    assert factory(project, "run") == 0
+    # Without the best, one takes its place whose model was deleted.
+    change(project, "height/tries.toml", "[3, 2, 1, 5]", "[3, 2, 1]")
+    assert factory(project, "final") == 1
+    assert "not on this computer" in capsys.readouterr().err
+    assert factory(project, "run") == 0
+    assert len(results(project)) == 6
+    assert factory(project, "final") == 0
+
+
+def test_strange_files_give_one_line(project, capsys):
+    (project / "height/models").write_text("")
+    git(project, "add", ".")
+    git(project, "commit", "-m", "Odd")
+    assert factory(project, "run") == 1
+    assert "File exists" in capsys.readouterr().err
+    commit(project, "height/tries.toml", "try = " + "[" * 5000 + "]" * 5000)
+    assert factory(project, "plan") == 1
+    assert "can't read" in capsys.readouterr().err
+
+
+def test_names_from_the_project_cannot_break_the_table(project, capsys):
+    change(project, "train.py", "answers per second", "a|b")
+    assert factory(project, "run") == 0
+    assert "| a\\|b |" in compare(project, capsys)

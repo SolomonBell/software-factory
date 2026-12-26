@@ -11,7 +11,7 @@ import json
 import math
 import tomllib
 from dataclasses import asdict, dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 PLAN = "plan.toml"
 TRIES = "tries.toml"
@@ -19,11 +19,13 @@ RESULTS = "results.jsonl"
 PAGE = "comparison.md"  # What the owner reads to pick a model.
 MODELS = "models"  # Only on the computer that trained them.
 FINALISTS = 3
+LARGEST = 1e100  # A bigger number is a mistake, and adding some up could fail.
 MOST = 10_000  # Settings to try. More is most likely a mistake.
 
 DONE = "done"
 FAILED = "failed"
 STOPPED = "stopped"  # The hours of the plan ran out.
+STARTED = "started"  # A test that may have seen the kept-aside data.
 TRAIN = "train"
 TEST = "test"
 
@@ -100,7 +102,8 @@ class Result:
     status: str
     date: str
     seconds: float
-    data: str  # Fingerprint of the data.
+    data: str  # Fingerprint of all data, also the kept-aside part.
+    kept: str  # Fingerprint of the kept-aside part.
     code: str  # Fingerprint of the project without this experiment.
     commit: str
     why: str = ""  # It failed.
@@ -137,8 +140,6 @@ def load_plan(folder: Path) -> Plan:
         paths = data.get(name)
         if not (isinstance(paths, list) and paths and all(map(_is_text, paths))):
             problems.append(f"{name} must be a list of files or folders")
-    if not problems and (both := _shared(data["data"], data["test_data"])):
-        problems.append(f"{both} is in data and in test_data, so it isn't kept aside")
     space = {}
     found = data.get("space")
     if not (isinstance(found, dict) and found):
@@ -225,13 +226,18 @@ def _result(found: object) -> Result:
     if not isinstance(found, dict):
         raise ValueError
     result = Result(**found | {"mistakes": tuple(found.get("mistakes", ()))})
-    texts = (result.id, result.name, result.data, result.code, result.why)
+    texts = (
+        *(result.id, result.name, result.why),
+        *(result.data, result.kept, result.code, result.commit),
+    )
     if not (
         result.kind in (TRAIN, TEST)
-        and result.status in (DONE, FAILED, STOPPED)
+        and result.status in (DONE, FAILED, STOPPED, STARTED)
         and all(isinstance(text, str) for text in texts)
         and isinstance(result.settings, dict)
         and isinstance(result.details, dict)
+        and all(map(is_number, result.details.values()))
+        and all(isinstance(text, str) for text in result.mistakes)
         and type(result.seed) is int
         and is_number(result.seconds)
         and type(result.size) is int
@@ -242,12 +248,18 @@ def _result(found: object) -> Result:
 
 
 def trained(results: list[Result], data: str) -> dict[tuple[str, int], Result]:
-    """The newest training for each choice of settings and seed, on this data."""
-    return {
-        (result.id, result.seed): result
-        for result in results
-        if result.kind == TRAIN and result.data == data
-    }
+    """The newest training for each choice of settings and seed, on this data.
+
+    One that worked stays, even if a later one failed.
+    """
+    newest: dict[tuple[str, int], Result] = {}
+    for result in results:
+        if result.kind != TRAIN or result.data != data:
+            continue
+        before = newest.get((result.id, result.seed))
+        if not before or before.status != DONE or result.status == DONE:
+            newest[result.id, result.seed] = result
+    return newest
 
 
 def complete(
@@ -300,8 +312,9 @@ def never_tried(plan: Plan, settings: list[dict[str, Value]]) -> list[str]:
             if left:
                 lines.append(f"{name}: {', '.join(map(show, left))}")
         else:
-            values = ", ".join(map(show, sorted(set(used)))) or "nothing"
-            lines.append(f"{name}: anything from {allowed} except {values}")
+            values = ", ".join(map(show, sorted(set(used))))
+            but = f" except {values}" if values else ""
+            lines.append(f"{name}: anything from {allowed}{but}")
     return lines
 
 
@@ -365,19 +378,10 @@ def _allowed(value: object) -> Range | Choice | None:
     return None
 
 
-def _shared(data: list[str], test_data: list[str]) -> str:
-    """A path that both lists contain, also as a part of a folder."""
-    for one, other in itertools.product(data, test_data):
-        first, second = PurePosixPath(one), PurePosixPath(other)
-        if first.is_relative_to(second) or second.is_relative_to(first):
-            return other
-    return ""
-
-
 def _toml(path: Path) -> dict:
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         raise ExperimentError(f"can't read {path}: {error}") from None
 
 
@@ -395,7 +399,7 @@ def _is_value(value: object) -> bool:
 
 def is_number(value: object) -> bool:
     # Python counts true and false as numbers.
-    return type(value) in (int, float) and math.isfinite(value)
+    return type(value) in (int, float) and abs(value) < LARGEST
 
 
 def _is_above_zero(value: object) -> bool:

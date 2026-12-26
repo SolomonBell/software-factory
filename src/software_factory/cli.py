@@ -5,6 +5,7 @@ import json
 import sys
 import textwrap
 import tomllib
+from collections.abc import Iterator
 from datetime import UTC, datetime, tzinfo
 from importlib import metadata
 from pathlib import Path
@@ -673,24 +674,18 @@ def _lessons(args) -> list[str]:
 
 def _experiment_plan(args) -> list[str]:
     found = experiment.load_plan(args.folder)
+    training.refuse_shared(args.folder, found)
     tries = experiment.load_tries(args.folder, found)
     _print_safely(experiment.overview(found, tries))
     return []
 
 
 def _experiment_run(args) -> list[str]:
-    try:
-        for line in training.run(args.folder, args.again):
-            _print_now(line)
-    except KeyboardInterrupt:
-        return ["stopped. Run it again to go on"]
-    return []
+    return _print_until_stopped(training.run(args.folder, args.again))
 
 
 def _experiment_final(args) -> list[str]:
-    for line in training.final(args.folder):
-        _print_now(line)
-    return []
+    return _print_until_stopped(training.final(args.folder))
 
 
 def _experiment_compare(args) -> list[str]:
@@ -699,6 +694,17 @@ def _experiment_compare(args) -> list[str]:
     data = training.current_data(args.folder, found)
     results = experiment.load_results(args.folder)
     _print_safely(comparison.page(found, tries, results, data))
+    return []
+
+
+def _print_until_stopped(lines: Iterator[str]) -> list[str]:
+    try:
+        for line in lines:
+            _print_now(line)
+    except KeyboardInterrupt:
+        return ["stopped. Use the same command to go on"]
+    except OSError as error:
+        return [f"{error.filename}: {error.strerror}"]
     return []
 
 

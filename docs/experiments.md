@@ -78,8 +78,13 @@ factory experiment final experiments/height     # test the best three on the kep
 - **A Mac must stay awake.** `caffeinate -i factory experiment run experiments/height` does that
   while its lid is open.
 - **A failed training isn't repeated,** unless you add `--again`.
-- **After `final`, `run` refuses more training on the same data.** Otherwise the search
-  could slowly fit the kept-aside data, and its score would no longer be fair.
+- **Closing the window** also stops the training. If the program crashes or is forced to quit,
+  a training can go on working. Look for it in Activity Monitor before you start again.
+- **After `final` has started, `run` refuses more training.** Otherwise the search could
+  slowly fit the kept-aside data, and its score would no longer be fair. To search on, you
+  need new data that is kept aside.
+- **If a deleted model becomes one of the best three,** for example because you ask for more
+  repeats, `run` trains it again.
 - **When the data changes, everything is trained again,** because old scores can't be
   compared with new ones. The old results stay in the file, and their hours still count.
 
@@ -110,9 +115,11 @@ Checked by the program:
 - Each result names the commit, the settings and the data that made it. Code that isn't
   committed is refused.
 - Kept-aside data can't also be on the list of training data.
+- The final test is done once for the same kept-aside data, also if the training data changes.
 
 Not checked by a program:
 
+- If a copy or a slightly changed version of a kept-aside file is used again.
 - If the training code reads the kept-aside data anyway. The reviewer is told to look for that.
 - If the plan is the one that you approved. `/run-experiments` tells Claude to check.
 - If the score itself is worked out correctly.

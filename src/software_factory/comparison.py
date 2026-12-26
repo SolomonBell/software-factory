@@ -9,6 +9,7 @@ from software_factory.experiment import (
     DONE,
     FAILED,
     FINALISTS,
+    STOPPED,
     TEST,
     ExperimentError,
     Plan,
@@ -40,7 +41,7 @@ def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
         _kept_aside(tested),
         _mistakes(groups, order[:FINALISTS], tested),
         _what_was_done(plan, tries, results, groups, data),
-        _what_was_not(plan, groups),
+        _what_was_not(plan, results, data),
     ]
     return "\n\n".join(part for part in parts if part)
 
@@ -59,7 +60,7 @@ def _table(
 ) -> str:
     names = sorted({name for id in shown for one in groups[id] for name in one.details})
     head = ["", "Model", "Settings", "Score", "On kept-aside data", "Training", "Size"]
-    rows = [head + names, ["---"] * (len(head) + len(names))]
+    rows = [head + [_text(name) for name in names], ["---"] * (len(head) + len(names))]
     for place, id in enumerate(shown, start=1):
         group = groups[id]
         rows.append(
@@ -173,10 +174,11 @@ def _what_was_done(
     return "## What was done\n\n" + "\n".join(lines)
 
 
-def _what_was_not(plan: Plan, groups: dict[str, list[Result]]) -> str:
-    left = experiment.never_tried(
-        plan, [group[0].settings for group in groups.values()]
-    )
+def _what_was_not(plan: Plan, results: list[Result], data: str) -> str:
+    done = experiment.trained(results, data).values()
+    # A failed training was tried too. The page lists those above.
+    tried = [one.settings for one in done if one.status != STOPPED]
+    left = experiment.never_tried(plan, tried)
     lines = [f"- {_text(line)}" for line in left]
     lines.append("- Not every mix of the settings above, and nothing outside the plan.")
     return "## What was never tried\n\n" + "\n".join(lines)
