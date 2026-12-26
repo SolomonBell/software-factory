@@ -481,3 +481,4 @@
 {"at": "2026-12-26T19:12:53.290213+00:00", "run": "20261226-1750-4916", "event": "changes", "task": 1, "project": "SolomonBell/testidea", "why": ["missed-case: when saving failed after a delete or a change with the keyboard, the message bar covered the button or field that had the focus"]}
 {"at": "2026-12-26T19:12:56.128046+00:00", "run": "20261226-1750-4916", "event": "build", "task": 1, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T19:16:07.119087+00:00", "run": "20261226-1750-4916", "event": "check", "task": 1, "project": "SolomonBell/testidea"}
+{"at": "2026-12-26T19:16:11.207726+00:00", "run": "20261226-1750-4916", "event": "publish", "task": 1, "project": "SolomonBell/testidea"}
