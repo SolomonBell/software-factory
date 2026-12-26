@@ -613,3 +613,4 @@
 {"at": "2026-12-26T23:40:58.636429+00:00", "run": "20261226-1957-99e9", "event": "publish", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T23:41:04.170135+00:00", "run": "20261226-1957-99e9", "event": "review", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T23:43:58.760327+00:00", "run": "20261226-1957-99e9", "event": "publish", "task": 4, "project": "SolomonBell/testidea"}
+{"at": "2026-12-26T23:44:01.975304+00:00", "run": "20261226-1957-99e9", "event": "build", "task": 4, "project": "SolomonBell/testidea", "model": "opus"}
