@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -57,7 +58,7 @@ def passing(root, label):
 def test_healthy_project(project, capsys, monkeypatch, given):
     monkeypatch.chdir(project)
     code, out, err = examine(capsys, *([project] if given else []))
-    assert (code, err, len(out)) == (0, [], 8)
+    assert (code, err, len(out)) == (0, [], 9)
     assert all(line.startswith("ok: ") for line in out)
 
 
@@ -344,31 +345,211 @@ def test_a_new_install_is_protected(repo):
 def test_all_checks_run_in_an_empty_folder(tmp_path, capsys):
     code, out, err = examine(capsys, tmp_path)
     assert code == 1
-    assert len(out + err) == 8
+    assert len(out + err) == 9
 
 
 def test_all_checks_run_without_git(project, capsys, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("PATH", str(tmp_path_factory.mktemp("empty")))
     code, out, err = examine(capsys, project)
     assert code == 1
-    assert len(out + err) == 8
+    assert len(out + err) == 9
     assert sum("git is not installed; install git" in line for line in err) == 4
+
+
+def snapshot(root):
+    return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
 def test_changes_nothing(project):
     commit(project, "tracked", "x\n")
     os.utime(project / "tracked", (0, 0))  # So that git status would rewrite it.
     set_test(project, "touch ran")
-
-    def snapshot():
-        return {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
-
-    before = snapshot()
+    before = snapshot(project)
     assert cli.main(["doctor", str(project)]) == 0
-    assert snapshot() == before
+    assert snapshot(project) == before
+
+
+def test_changes_nothing_when_files_were_not_pushed(installed):
+    (installed / ".gitignore").write_text(".claude\n")
+    before = snapshot(installed)
+    assert cli.main(["doctor", str(installed)]) == 1
+    assert snapshot(installed) == before
+
+
+def install(root):
+    assert cli.main(["install", str(root), "--test", "true"]) == 0
+
+
+def push(root, *paths):
+    git(root, "add", "--", *(paths or ["."]))
+    git(root, "commit", "--quiet", "-m", "Change files")
+    send(root)
+
+
+def send(root):
+    """The fixture's repo is on a branch called work, which goes to main."""
+    git(root, "push", "--quiet", "origin", "HEAD:main")
+    git(root, "fetch", "--quiet", "origin")
+
+
+def installed_files(root):
+    """The names in the list, and the list itself."""
+    return sorted([*json.loads((root / LIST).read_text())["files"], LIST])
+
+
+@pytest.fixture
+def installed(project):
+    """The factory is installed, but nothing of it is committed."""
+    (project / "factory.toml").unlink()
+    install(project)
+    return project
+
+
+def not_pushed(capsys, root):
+    return failure(capsys, root, "factory files")
+
+
+def test_files_that_were_not_committed(installed, capsys):
+    names = installed_files(installed)
+    line = not_pushed(capsys, installed)
+    assert f": {len(names)} of the factory's files are not in origin/main" in line
+    assert f": {', '.join(names[:3])} and {len(names) - 3} more; " in line
+    assert names[3] not in line
+    assert "commit them and push them to main" in line
+    assert "git fetch origin" in line
+    assert ".gitignore" not in line
+
+
+def test_commit_without_push(installed, capsys):
+    git(installed, "add", ".")
+    git(installed, "commit", "--quiet", "-m", "Install")
+    assert "commit them and push" in not_pushed(capsys, installed)
+    send(installed)
+    expected = "the factory's files are in origin/main, as last fetched"
+    assert passing(installed, "factory files") == expected
+
+
+def test_one_file_left_behind(installed, capsys):
+    last = installed_files(installed)[-1]
+    git(installed, "add", ".")
+    git(installed, "reset", "--quiet", "--", last)
+    git(installed, "commit", "--quiet", "-m", "Install")
+    send(installed)
+    line = not_pushed(capsys, installed)
+    assert f": 1 of the factory's files are not in origin/main: {last}; " in line
+    assert " more" not in line
+
+
+def test_folder_that_gitignore_leaves_out(installed, capsys):
+    (installed / ".gitignore").write_text(".claude\n")
+    names = installed_files(installed)
+    hidden = [name for name in names if name.startswith(".claude/")]
+    line = not_pushed(capsys, installed)
+    assert f".gitignore leaves out {len(hidden)} of them ({hidden[0]}, " in line
+    assert "committing doesn't help" in line
+    assert f'git check-ignore -v "{hidden[0]}"' in line
+    assert f"{len(names)} of the factory's files" in line
+
+
+def test_one_file_that_gitignore_leaves_out(installed, capsys):
+    (installed / ".gitignore").write_text(f"/{LIST}\n")
+    line = not_pushed(capsys, installed)
+    assert f".gitignore leaves out 1 of them ({LIST}), so" in line
+    assert f"{len(installed_files(installed))} of the factory's files" in line
+
+
+def test_deleted_and_changed_files(installed):
+    first, second = installed_files(installed)[:2]
+    push(installed)
+    (installed / first).unlink()
+    passing(installed, "factory files")
+    (installed / second).write_text("my own words\n")
+    push(installed, second)
+    passing(installed, "factory files")
+
+
+def test_file_deleted_before_the_first_push(installed, capsys):
+    names = installed_files(installed)
+    (installed / names[0]).unlink()
+    line = not_pushed(capsys, installed)
+    assert f": {len(names) - 1} of the factory's files" in line
+    assert names[0] not in line
+
+
+def test_no_files_to_push_without_the_factory(project):
+    assert "not installed" in passing(project, "factory files")
+
+
+def test_no_origin_main_to_compare_with(online, capsys):
+    install(online)
+    assert "can't compare with origin/main" in not_pushed(capsys, online)
+
+
+def test_no_git_to_compare_with(installed, capsys, monkeypatch, tmp_path_factory):
+    monkeypatch.setenv("PATH", str(tmp_path_factory.mktemp("empty")))
+    assert not_pushed(capsys, installed).endswith("git is not installed; install git")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        b"",
+        b"[]",
+        b"{}",
+        b'{"files": []}',
+        b"\xff",
+        b"[" * 100_000,
+        b'{"files": {"": ""}}',
+        b'{"files": {".": ""}}',
+        b'{"files": {"../x": ""}}',
+        b'{"files": {"/x": ""}}',
+        b'{"files": {"\\ud800": ""}}',
+    ],
+)
+def test_damaged_list(installed, capsys, text):
+    (installed / LIST).write_bytes(text)
+    line = not_pushed(capsys, installed)
+    assert line.endswith(f"{LIST} is damaged; restore it from git")
+
+
+def test_folder_in_place_of_the_list(installed, capsys):
+    (installed / LIST).unlink()
+    (installed / LIST).mkdir()
+    assert f"can't read {LIST}: " in not_pushed(capsys, installed)
+
+
+def test_older_install_without_the_list(installed, capsys):
+    (installed / LIST).unlink()
+    assert f": {CHECKS}; commit" in not_pushed(capsys, installed)
+    push(installed, CHECKS)
+    text = passing(installed, "factory files")
+    assert f"there is no {LIST}" in text and "factory install again" in text
+
+
+def test_names_with_spaces(project, capsys):
+    name = ".claude/skills/my skill/\u00e9 file.md"
+    (project / name).parent.mkdir(parents=True)
+    (project / name).write_text("x\n")
+    # A name that is too long for a file doesn't exist, and is no reason to stop.
+    (project / LIST).write_text(json.dumps({"files": {name: "", "x" * 300: ""}}))
+    assert f": {LIST}, {name}; commit" in not_pushed(capsys, project)
+    (project / ".gitignore").write_text("my skill/\n")
+    line = not_pushed(capsys, project)
+    assert f"leaves out 1 of them ({name}), so" in line
+    (project / ".gitignore").unlink()
+    push(project, LIST, name)
+    passing(project, "factory files")
+
+
+def test_github_is_not_contacted(installed):
+    push(installed)
+    git(installed, "remote", "set-url", "origin", str(installed / "gone"))
+    passing(installed, "factory files")
 
 
 def test_readme_shows_the_command():
     readme = (Path(__file__).parent.parent / "docs" / "commands.md").read_text()
     section = readme.split("## Connecting a project")[1].split("\n## ")[0]
     assert "factory doctor path/to/project" in section
+    about = section.split("factory doctor path/to/project")[1]
+    assert ".gitignore" in about and "origin/main" in about
