@@ -318,6 +318,12 @@ def _parser() -> argparse.ArgumentParser:
     day = add("summary", _summary, about)
     add_root(day)
     add_project(day)
+    day.add_argument(
+        "--projects",
+        action="store_true",
+        help="sum up all of projects.toml, given the same JSON object as "
+        "next --projects",
+    )
     show = add("pictures", _pictures, "put pictures online for a pull request")
     show.add_argument("repo", metavar="OWNER/REPO")
     show.add_argument("task", type=int)
@@ -820,9 +826,23 @@ def _dashboard(args) -> list[str]:
 
 
 def _summary(args) -> list[str]:
+    if args.projects and args.project:
+        return ["--projects sums up every project, so it can't be used with --project"]
     items = json.load(sys.stdin)
+    if args.projects:
+        return _summary_of_all(args.root, items)
     name = projects.log_name(args.root, args.project)
     _print_safely(summary.text(items, runlog.read(args.root), _now(), name))
+    return []
+
+
+def _summary_of_all(root: Path, lists: object) -> list[str]:
+    if not isinstance(lists, dict):
+        return ["the input must be an object with a list for each project"]
+    found = projects.load(root)
+    if found is None:
+        return [f"no {projects.FILENAME} in {root}"]
+    _print_safely(summary.text_of_all(lists, found, runlog.read(root), _now()))
     return []
 
 
