@@ -9,7 +9,7 @@ from datetime import date, timedelta, tzinfo
 from html import escape
 from itertools import dropwhile
 
-from software_factory import report, runlog
+from software_factory import lessons, report, runlog
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
 from software_factory.scores import Run, Scores, Version
@@ -130,6 +130,17 @@ td {
   padding-right: 0;
 }
 
+.mistakes th,
+.mistakes td {
+  vertical-align: top;
+}
+
+.mistakes td:last-child {
+  width: 100%;
+  padding-right: 0;
+  white-space: normal;
+}
+
 .day {
   display: flex;
   align-items: center;
@@ -202,6 +213,8 @@ def page(
             "<h2>Finished tasks per day</h2>",
             '<p class="quiet">A task is finished when it has a pull request.</p>',
             _chart(_finished_per_day(by_task, timezone)),
+            _step_times(by_task),
+            _mistakes(by_task),
             *section,
             '<h2 id="tasks">Tasks</h2>',
             _tasks(entries, by_task, timezone),
@@ -303,6 +316,72 @@ def _table(
     rows = [_row(day, counts[day], round(100 * counts[day] / busiest)) for day in days]
     older = counts.total() - sum(counts[day] for day in days)
     return _bar_table(names, rows), older
+
+
+def _step_times(by_task: dict[int, list[Entry]]) -> str:
+    """The section about which step takes the time.
+
+    The numbers are rounded in the same way as in the report, so that they agree.
+    """
+    heading = "<h2>Time per step</h2>"
+    times = report.step_times(by_task)
+    total = sum(times.values(), timedelta())
+    if not total:
+        return f"{heading}\n<p>No working time is in the log yet.</p>"
+    whole = report.minutes(total)
+    amounts = report._split(whole, list(times.values()))
+    shares = report._split(100, list(times.values()))
+    note = (
+        f"Total working time {whole} min. This is time, not Claude usage. Tasks "
+        "that were built at the same time each count in full."
+    )
+    rows = [
+        _row(step.capitalize(), f"{share}%", share, between=f"{amount} min")
+        for step, amount, share in zip(times, amounts, shares, strict=True)
+    ]
+    table = _bar_table(("Step", "Working time", "Share"), rows)
+    return "\n".join([heading, f'<p class="quiet">{note}</p>', table])
+
+
+def _mistakes(by_task: dict[int, list[Entry]]) -> str:
+    """The section about the kinds of mistakes that the reviewer found.
+
+    It shows only the kinds and what they mean, never the text from the log.
+    """
+    heading = "<h2>Mistakes found in reviews</h2>"
+    tasks = Counter(
+        kind for entries in by_task.values() for kind in _kinds_of_mistakes(entries)
+    )
+    if not tasks:
+        return f"{heading}\n<p>The log has no reasons from the reviewer yet.</p>"
+    note = (
+        "A task counts once for each kind. Older logs don't say why work was sent "
+        "back, so there may have been more."
+    )
+    names = ("Kind", "Tasks", "What it means")
+    header = "".join(f'<th scope="col">{name}</th>' for name in names)
+    rows = [
+        f'<tr><th scope="row">{_safe(kind)}</th><td>{tasks[kind]}</td>'
+        f"<td>{_safe(lessons.KINDS[kind])}</td></tr>"
+        for kind in sorted(tasks, key=lambda kind: (-tasks[kind], kind))
+    ]
+    parts = [
+        heading,
+        f'<p class="quiet">{note}</p>',
+        '<table class="mistakes">',
+        f"<thead><tr>{header}</tr></thead>",
+        "<tbody>",
+        *rows,
+        "</tbody>",
+        "</table>",
+    ]
+    return "\n".join(parts)
+
+
+def _kinds_of_mistakes(entries: list[Entry]) -> set[str]:
+    """The kinds in one task's reasons. An unknown kind counts as "other"."""
+    kinds = (why.partition(": ")[0] for entry in entries for why in entry.why)
+    return {kind if kind in lessons.KINDS else "other" for kind in kinds}
 
 
 def _pulls(pulls: list[Pull], timezone: tzinfo) -> str:
@@ -414,7 +493,7 @@ def _version(version: Version) -> str:
     width = round(100 * version.solved / version.total)
     solved = f"{version.solved} of {version.total}"
     label = f"{_safe(version.commit)}<br>({version.model})"
-    return _row(label, solved, width, "count wide", day=version.date)
+    return _row(label, solved, width, "count wide", between=version.date)
 
 
 def _bar_table(names: tuple[str, ...], rows: list[str]) -> str:
@@ -436,14 +515,14 @@ def _row(
     width: int,
     kind: str = "count",
     *,
-    day: date | None = None,
+    between: object | None = None,
 ) -> str:
     bar = f'<span class="bar" style="width: {width}%"></span>'
     # A narrow column, so that the bars get the rest of the room.
     style = "width: 1%; padding-right: 1rem"
-    between = "" if day is None else f'<td style="{style}">{day}</td>'
+    middle = "" if between is None else f'<td style="{style}">{between}</td>'
     return (
-        f'<tr><th scope="row">{label}</th>{between}<td><div class="day">'
+        f'<tr><th scope="row">{label}</th>{middle}<td><div class="day">'
         f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'
         "</div></td></tr>"
     )

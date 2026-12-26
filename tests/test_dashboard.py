@@ -9,7 +9,7 @@ from conftest import commit as save
 from conftest import git
 
 from software_factory import git as software_git
-from software_factory import report, runlog
+from software_factory import lessons, report, runlog
 from software_factory.cli import main
 from software_factory.dashboard import approved_at_first_review, page
 from software_factory.pulls import Pull
@@ -87,9 +87,15 @@ class Page(HTMLParser):
         found = [rows for name, _, rows in self.tables if name == kind]
         return found[0][1:] if found else None
 
+    def headed(self, first):
+        """The rows below the header that starts with this word."""
+        found = [rows for _, _, rows in self.tables if rows[0][0] == first]
+        assert len(found) <= 1
+        return found[0][1:] if found else None
+
     @property
     def chart(self):
-        return self.rows("chart")
+        return self.headed("Day")
 
     @property
     def tasks(self):
@@ -221,7 +227,7 @@ def test_the_chart_has_a_row_and_a_bar_for_each_day():
         ["2027-01-05", "1"],
     ]
     bars = [a["style"] for _, a in shown.tags if a.get("class") == "bar"]
-    assert bars == ["width: 100%", "width: 0%", "width: 50%"]
+    assert bars[:3] == ["width: 100%", "width: 0%", "width: 50%"]
     assert "finished earlier" not in shown.text
 
 
@@ -437,7 +443,8 @@ def test_each_benchmark_run_has_a_row_and_a_bar(benchmark_page):
 
 def test_the_benchmark_comes_after_the_logs_tables(benchmark_page):
     shown = benchmark_page(*full_run())
-    assert [name for name, _, _ in shown.tables] == ["chart", None, "chart"]
+    names = [name for name, _, _ in shown.tables]
+    assert names == ["chart", "chart", None, "chart"]
     assert score_rows(shown) == [["2027-01-05", "4 of 4"]]
     assert shown.html.index('id="tasks"') < shown.html.index("Benchmark score")
 
@@ -589,8 +596,8 @@ def pull_numbers(shown):
 
 
 def weeks(shown):
-    """The rows of the week chart, which is the second chart on the page."""
-    return [rows for name, _, rows in shown.tables if name == "chart"][1][1:]
+    """The rows of the week chart."""
+    return shown.headed("Week from")
 
 
 def test_the_command_reads_the_pull_requests_from_a_file(command, tmp_path):
@@ -647,7 +654,7 @@ def test_without_a_finished_pull_request_there_is_no_share(pulls):
     shown = with_pulls(*pulls)
     assert pull_numbers(shown) == [["0"], ["0"], [str(len(pulls))], ["None yet"]]
     assert "No pull request is merged yet." in shown.text
-    assert len(shown.tables) == 2
+    assert weeks(shown) is None
 
 
 def test_merged_pull_requests_per_week():
@@ -704,7 +711,7 @@ def test_an_empty_log_still_shows_the_pull_requests():
     assert "The run log is empty." in shown.text
     assert "Times are in UTC." in shown.text
     assert list(shown.numbers) == PULL_NAMES
-    assert shown.chart == [["2027-01-04", "1"]]
+    assert weeks(shown) == [["2027-01-04", "1"]]
     assert "Times are in" not in with_pulls(OPEN, entries=[]).text
 
 
@@ -869,3 +876,158 @@ def test_the_docs_describe_the_first_tries():
     item = text.split("**See it as a web page:**")[1].split("\n- **")[0]
     assert HEADING in item
     assert "benchmark/first-builds.jsonl" in item
+
+
+TIME_HEADING = "Time per step"
+MISTAKES_HEADING = "Mistakes found in reviews"
+
+
+def timed(*steps_and_minutes, task=1):
+    """One run in which each step takes this many minutes."""
+    entries, at = [], NOW
+    for event, length in steps_and_minutes:
+        entries.append(Entry(at, "a", event, task))
+        at += timedelta(minutes=length)
+    return [*entries, Entry(at, "a", "pull-request", task)]
+
+
+def sent_back(task, *why):
+    return Entry(NOW, "a", "changes", task, why=why)
+
+
+def sections(shown):
+    """The HTML of the two new sections."""
+    start = shown.html.index(f"<h2>{TIME_HEADING}</h2>")
+    return shown.html[start : shown.html.index('<h2 id="tasks">')]
+
+
+def test_each_step_has_its_minutes_share_and_bar():
+    log = timed(
+        ("start", 5), ("plan", 10), ("build", 50), ("check", 15), ("review", 20)
+    )
+    shown = show(*log)
+    assert shown.headed("Step") == [
+        ["Plan", "10 min", "10%"],
+        ["Build", "50 min", "50%"],
+        ["Check", "15 min", "15%"],
+        ["Review", "20 min", "20%"],
+        ["Other", "5 min", "5%"],
+    ]
+    assert ["Step", "Working time", "Share"] in [rows[0] for *_, rows in shown.tables]
+    widths = [f"width: {share}%" for share in (10, 50, 15, 20, 5)]
+    assert bar_widths(shown)[-5:] == widths
+    assert "Total working time 100 min." in shown.text
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        timed(("plan", 1), ("build", 1), ("check", 1)),
+        timed(("start", 1.4), ("plan", 1.4), ("build", 1.4), ("review", 1.4)),
+        MIXED,
+    ],
+)
+def test_the_time_per_step_agrees_with_the_report(log):
+    shown = show(*log)
+    total = shown.text.split("Total working time ")[1].split(" min.")[0]
+    parts = ", ".join(
+        f"{step.lower()} {amount} ({share})"
+        for step, amount, share in shown.headed("Step")
+    )
+    assert f"Total working time {total} min: {parts}" in report.text(log).splitlines()
+
+
+def test_each_kind_of_mistake_has_its_number_of_tasks():
+    log = [
+        sent_back(1, "wrong: a", "wrong: b", "tests: c"),
+        sent_back(1, "wrong: d"),
+        sent_back(2, "tests: e", "docs: f"),
+        sent_back(3, "tests: g", "security: h"),
+        sent_back(4, "wrong: i"),
+        sent_back(5, "wrong: j"),
+    ]
+    shown = show(*log)
+    assert shown.headed("Kind") == [
+        [kind, count, lessons.KINDS[kind]]
+        for kind, count in [
+            ("tests", "3"),
+            ("wrong", "3"),
+            ("docs", "1"),
+            ("security", "1"),
+        ]
+    ]
+    assert "A task counts once for each kind." in shown.text
+
+
+def test_the_reviewers_sentences_are_not_on_the_page():
+    log = [
+        sent_back(1, "wrong: first-secret"),
+        sent_back(2, "second-secret without a colon", "third-kind: fourth-secret"),
+    ]
+    shown = show(*log)
+    for text in ("first-secret", "second-secret", "third-kind", "fourth-secret"):
+        assert text not in shown.html
+    rows = [row[:2] for row in shown.headed("Kind")]
+    assert rows == [["other", "1"], ["wrong", "1"]]
+
+
+def test_without_working_time_there_is_a_sentence_instead_of_a_table():
+    shown = show(*steps(1, "start"))
+    assert "No working time is in the log yet." in shown.text
+    assert shown.headed("Step") is None
+
+
+def test_without_reasons_there_is_a_sentence_instead_of_a_table():
+    shown = show(*MIXED)
+    assert "The log has no reasons from the reviewer yet." in shown.text
+    assert shown.rows("mistakes") is None
+
+
+def test_the_log_cant_break_the_time_and_mistake_sections():
+    bad = "</td><script>alert(1)</script>"
+    log = [
+        Entry(NOW, bad, bad, 1, why=(bad, f"{bad}: {bad}", f"wrong: {bad}")),
+        Entry(NOW + timedelta(minutes=3), bad, "stop", 1),
+    ]
+    shown = show(*log)
+    assert "script" not in [tag for tag, _ in shown.tags]
+    assert "script" not in sections(shown)
+    assert "alert" not in sections(shown)
+    assert shown.headed("Step")[-1] == ["Other", "3 min", "100%"]
+    assert [row[0] for row in shown.headed("Kind")] == ["other", "wrong"]
+
+
+def test_the_two_tables_work_offline_on_a_phone_and_in_dark_mode():
+    shown = show(*MIXED, sent_back(1, "wrong: a"))
+    assert shown.headed("Step") and shown.headed("Kind")
+    for text in ("http:", "https:", "url(", "@import"):
+        assert text not in shown.html
+    for tag, attrs in shown.tags:
+        assert tag not in ("script", "link", "img", "iframe")
+        assert not {"src", "href"} & set(attrs)
+    viewport = {"name": "viewport", "content": "width=device-width, initial-scale=1"}
+    assert ("meta", viewport) in shown.tags
+    assert "@media (prefers-color-scheme: dark)" in shown.html
+    wrap = (
+        ".mistakes td:last-child {\n  width: 100%;\n  padding-right: 0;\n"
+        "  white-space: normal;\n}"
+    )
+    assert wrap in shown.html
+
+
+def test_the_docs_describe_the_time_and_the_mistakes():
+    root = Path(__file__).parents[1]
+    commands = (root / "docs" / "commands.md").read_text(encoding="utf-8")
+    item = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
+    assert TIME_HEADING in item
+    assert MISTAKES_HEADING in item
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    line = next(
+        line
+        for line in readme.splitlines()
+        if line.startswith("factory dashboard --out page.html")
+    )
+    for text in (item, line):
+        text = " ".join(text.split())
+        assert "except the time per step" not in text
+        assert "no time per step" not in text
