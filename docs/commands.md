@@ -135,7 +135,7 @@ decide which tasks can be built at once.
 
 ## Starting a new project
 
-There are two kinds of project. Both come with a passing test, a README, a
+There are two kinds of project. Both come with passing tests, a README, a
 `.gitignore` and a `factory.toml`, in a new folder called `my-app` where you are.
 
 For a tool, a script or anything else in Python, create a small Python project.
@@ -146,8 +146,9 @@ factory new my-app
 ```
 
 For something people open in a browser or on a phone, create a small web page. It
-is plain HTML, CSS and JavaScript, with nothing to install or build. Its test needs
-[Node](https://nodejs.org) 22 or newer:
+is plain HTML, CSS and JavaScript, with nothing to install or build. One of its two
+tests notices when the page names a file that is missing or spelled differently.
+They need [Node](https://nodejs.org) 22 or newer:
 
 ```sh
 factory new my-app --kind web

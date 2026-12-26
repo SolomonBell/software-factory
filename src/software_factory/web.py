@@ -140,6 +140,76 @@ test("greet uses the name", () => {
 });
 """
 
+PAGE_TEST = r"""import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const site = "http://page.invalid";
+
+// A comment, a script or style with what is in it, or any other opening tag.
+const attributes = /(?:=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["'])|[^>=])*/.source;
+const markup = new RegExp(
+  "<!--[\\s\\S]*?(?:-->|$)" +
+    `|<(script|style)(?![^\\s/>])(${attributes})>[\\s\\S]*?(?:</\\1\\s*>|$)` +
+    `|<[a-z][^\\s/>]*(${attributes})>`,
+  "gi",
+);
+const attribute = /([^\s/>"'=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+
+function links(html) {
+  const found = [];
+  for (const [, , inScript, inTag] of html.matchAll(markup)) {
+    const tag = inScript ?? inTag ?? "";
+    for (const [, name, double, single, bare] of tag.matchAll(attribute)) {
+      const key = name.toLowerCase();
+      const value = (double ?? single ?? bare ?? "").replaceAll("&amp;", "&");
+      if (["src", "href", "poster"].includes(key)) {
+        found.push(value.trim());
+      } else if (key === "srcset") {
+        // Such as "small.png 1x, large.png 2x".
+        for (const [, link] of value.matchAll(/[\s,]*(\S*[^\s,])(?:,+|[^,]*)/g)) {
+          found.push(link);
+        }
+      }
+    }
+  }
+  return found;
+}
+
+// existsSync would accept wrong capital letters on Windows and most Macs, but a
+// web server may not. So compare each part of the path with the real names.
+function exists(pathname) {
+  try {
+    let path = root;
+    for (const part of decodeURIComponent(pathname).split("/").filter(Boolean)) {
+      if (!readdirSync(path).includes(part)) return false;
+      path = join(path, part);
+    }
+    if (!statSync(path).isDirectory()) return !pathname.endsWith("/");
+    return readdirSync(path).includes("index.html");
+  } catch {
+    return false;
+  }
+}
+
+function missing(link) {
+  if (link.startsWith("#") || !URL.canParse(link, site)) return false;
+  const url = new URL(link, site);
+  // Web addresses, data: and mailto: links have another origin.
+  return url.origin === site && !exists(url.pathname);
+}
+
+test("the page finds its files", () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  const lost = [...new Set(links(html).filter(missing))];
+  const message = `index.html names files that don't exist: ${lost.join(", ")}`;
+  assert.ok(lost.length === 0, message);
+});
+"""
+
 README = """\
 # {name}
 
@@ -150,7 +220,8 @@ or build.
 - `style.css` sets how it looks, in light and dark mode.
 - `greet.js` has the code that works without a page, so it is easy to test.
 - `app.js` connects that code to the page.
-- `tests` has the tests.
+- `tests` has the tests. They also check that every file named in `index.html`
+  exists, with the same capital letters.
 
 ## See the page
 
@@ -197,6 +268,7 @@ def files(name: str) -> dict[str, str]:
         "greet.js": GREET,
         "app.js": APP,
         "tests/greet.test.mjs": GREET_TEST,
+        "tests/page.test.mjs": PAGE_TEST,
         "README.md": README.format(name=name, test=TEST),
         ".gitignore": GITIGNORE,
         ".vercelignore": VERCELIGNORE,
