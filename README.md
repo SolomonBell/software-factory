@@ -46,7 +46,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
-| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Its first score, on December 25, 2026, was 10 of 10, on easy tasks | Six harder tasks for the next score, and a chart of the scores on the dashboard page | |
+| 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones | A chart of the scores on the dashboard page | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
@@ -58,12 +58,10 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 
 **What comes next,** in this order:
 
-1. Phase 6: score the factory on six harder tasks. The first score was 10 of 10, but
-   those tasks were easy, and only an instruction kept the agents from looking up the old
-   solutions on the same computer. Now those are deleted while the agents work.
-2. Phase 7: let it try to improve itself. By its own rule it stops if that score misses
-   at most one task, because a change could then hardly do clearly better.
-3. Phase 8: three builders at once.
+1. Phase 7: let it try to improve itself. By its own rule it stops when the score misses
+   at most one task, because a change could then hardly do clearly better. The factory
+   solved 5 of the 6 harder tasks, so it needs an even harder test first.
+2. Phase 8: three builders at once.
 
 Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
 and its launch (phases 4 and 5), work in another project (phase 9) and the full-size app
