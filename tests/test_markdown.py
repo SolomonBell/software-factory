@@ -471,7 +471,7 @@ def test_a_lone_backtick_does_not_hide_the_next_paragraph(check):
 def test_nothing_found_is_one_line(repo, capsys):
     assert main(["docs", str(repo)]) == 0
     output = capsys.readouterr()
-    assert output.out == "no broken links or commands found\n"
+    assert output.out == "no broken links, commands or options found\n"
     assert output.err == ""
 
 

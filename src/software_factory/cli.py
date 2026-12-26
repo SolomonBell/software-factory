@@ -546,7 +546,7 @@ def _docs(args) -> list[str]:
         return [f"no folder at {args.root}"]
     problems = markdown.problems(args.root, _command_options(_parser()))
     if not problems:
-        print("no broken links or commands found")
+        print("no broken links, commands or options found")
     return problems
 
 

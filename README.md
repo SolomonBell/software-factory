@@ -8,7 +8,7 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 25, 2026, it had built 28 tasks for this repo in five runs, which took between
+December 26, 2026, it had built 33 tasks for this repo in six runs, which took between
 10 and 80 minutes each. Whole apps, launches and other projects are built but not tried
 for real yet, as the table below shows.
 
@@ -41,7 +41,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | --- | --- | --- | --- |
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
-| 2. One task at a time | Planner, builder and reviewer | Reviews in a copy, with a check that the real work didn't change meanwhile | |
+| 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
 | 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
@@ -51,7 +51,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans don't change the same code. Done in two runs so far | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
-| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
+| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
 | 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tested only with tiny made-up trainings | Using them on a real project, which needs phase 9 |
