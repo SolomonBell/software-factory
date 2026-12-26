@@ -47,14 +47,14 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The [self-improvement test](docs/benchmark.md#improving-itself): it ran twice. The second time, the factory wrote itself a new rule, tested it and threw it out, because it didn't help (3 of 6 tasks, against 4 of 6 without it). No change has passed the test yet | Lessons for the builder from what reviews find. The list is still empty | |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
-| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. It only needs phase 9, so it can start before 10 to 12 are done |
+| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. The general tools can be built now. Trying them on a real project needs phase 9 |
 
 **What comes next,** in this order:
 

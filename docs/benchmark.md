@@ -110,8 +110,9 @@ solve the task that it came from, but missed two that had worked before. This wa
 for each version, so a difference of one task can be luck, and it doesn't prove that the
 rule does harm.
 
-So the loop works from start to finish, and it threw out a change that didn't help. It
-hasn't found one that does. That is why phase 7 isn't done yet.
+So the test has run as far as writing a rule, testing it and rejecting it. A second round,
+the check with Sonnet and suggesting a change have never been needed. No change has raised
+the score yet, and that is why phase 7 isn't done.
 
 ## Adding a task
 

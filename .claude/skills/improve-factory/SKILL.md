@@ -63,8 +63,8 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    message. This commit is NEW. Check it with `--rules`, then push. Leave the
    instructions alone from now on.
 5. **Do one round with NEW.** Stop the round as soon as NEW couldn't solve more than OLD
-   any more, even if it solved every task that is left. Then go to step 6 without the
-   compare command, which needs all tasks. If NEW solved more than OLD, do a second round
+   any more, even if it solved every task that is left. If tasks are missing because
+   of that, skip the compare command in step 6, because it needs all of them. If NEW solved more than OLD, do a second round
    of both.
 6. **Compare and finish.** If there is a NEW with a full round, run
    `factory benchmark compare OLD NEW` on your branch. It counts only what `haiku` did. Follow its answer, and don't add rounds
