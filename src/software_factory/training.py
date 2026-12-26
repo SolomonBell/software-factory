@@ -217,8 +217,22 @@ def _tests(results: list[Result], kept: str) -> list[Result]:
     return [one for one in results if one.kind == TEST and one.kept == kept]
 
 
+def final_started(results: list[Result], kept: str) -> bool:
+    """If the kept-aside data was used, so that run refuses more training."""
+    return bool(_tests(results, kept))
+
+
+def count_left(plan: Plan, tries: list[Try], results: list[Result], data: str) -> int:
+    """How many trainings run would do now, without again."""
+    return len(_waiting(plan, tries, results, data, again=False))
+
+
 def current_data(folder: Path, plan: Plan) -> str:
-    return fingerprints(_root(folder), plan)[0]
+    return current_fingerprints(folder, plan)[0]
+
+
+def current_fingerprints(folder: Path, plan: Plan) -> tuple[str, str]:
+    return fingerprints(_root(folder), plan)
 
 
 def refuse_shared(folder: Path, plan: Plan) -> None:

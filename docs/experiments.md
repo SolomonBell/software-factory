@@ -68,7 +68,7 @@ settings = { model = "forest", trees = [10, 50, 200] }
 ## The commands
 
 ```sh
-factory experiment plan experiments/height      # check the plan and show what will be tried
+factory experiment plan experiments/height      # check the plan, show what will be tried and guess the time
 factory experiment run experiments/height       # do every training that has no result yet
 factory experiment compare experiments/height   # show the best models side by side
 factory experiment final experiments/height     # test the best three on the kept-aside data
@@ -88,6 +88,43 @@ factory experiment final experiments/height     # test the best three on the kep
   repeats, `run` trains it again.
 - **When the data changes, everything is trained again,** because old scores can't be
   compared with new ones. The old results stay in the file, and their hours still count.
+
+## How long will it take?
+
+`factory experiment plan` ends with a rough guess, once some trainings are done. This is what it
+says for the [digits example](../examples/digits/README.md) with the first 25 of its 115
+trainings:
+
+```text
+Rough guess: the 90 trainings that are left take about 1.6 minutes.
+  Based on 25 finished trainings on the same data: 1 second on average, the shortest 0.9 seconds, the longest 1.3 seconds.
+  Other settings can take much longer.
+  It fits: 29.6 minutes of the plan's 30 minutes are left.
+```
+
+It takes the average time of the finished trainings, times the number of trainings that are left.
+If that doesn't fit in the hours of the plan, it says about how many trainings would fit.
+
+**It is only a guess.** The other 90 trainings of the example really took 2 minutes, not 1.6. The
+forests and networks came later, and the longest training took 2.7 seconds, not 1.3. With bigger
+models, the difference can be far bigger. The guess gets better once each kind of model has been
+trained.
+
+**To get a first guess,** start `run`, stop it with Ctrl-C after a few trainings and use `plan`.
+The finished trainings stay, and their time counts for the hours of the plan.
+
+- **Used for the guess:** every finished training on the same data, also of settings that you took
+  off the list since then.
+- **Not used:** trainings that failed, were stopped by the time limit or used older data. The hours
+  they took still count. A training that you cut off with Ctrl-C isn't counted at all.
+- **Not included in the guess:** the final test, repeating failed trainings with `--again`, and
+  training a deleted model again.
+- **Another computer** can be faster or slower than the one that made the results.
+- **The data must be on this computer.** `plan` reads all of it, to see if it is still the same.
+  That can take a while for a lot of data. Before the first training, it doesn't need the data.
+
+The guess changes nothing: `run` does the same trainings in the same order, and stops when the
+hours of the plan are used.
 
 ## How to read the page
 
