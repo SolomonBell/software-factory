@@ -10,3 +10,4 @@
 {"date": "2026-12-26", "factory": "234cf5b", "task": "parallel", "passed": 43, "total": 43, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "234cf5b", "task": "coverage", "passed": 38, "total": 38, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "234cf5b", "task": "update", "passed": 18, "total": 18, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
+{"date": "2026-12-26", "factory": "234cf5b", "task": "held back", "solved": 1, "total": 2}
