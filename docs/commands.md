@@ -75,9 +75,11 @@ agents use.
   A task counts for the model of its first build step in the log, even if a
   stronger model took over later. The last column says how often that happened,
   and how often before the first review. An approval then still counts for the
-  first model. Tasks without a build step are not counted. If the log doesn't say
-  which model did the first build, as for older builds, the task is "not known".
-  It is never guessed from a later build.
+  first model. If the log doesn't say which model did a later build, a stronger one
+  may have taken over without the report knowing. The last column then says so, for
+  example "0, not known for 1 task". Tasks without a build step are not counted. If
+  the log doesn't say which model did the first build, as for older builds, the task
+  is "not known". It is never guessed from a later build.
 
   The log doesn't store an approval, so it is worked out from the order of the
   steps, the same way as on the web page. Tasks that weren't reviewed yet are left

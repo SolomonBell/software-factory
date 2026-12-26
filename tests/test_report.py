@@ -462,7 +462,6 @@ def test_each_task_with_a_takeover_counts_once():
     [
         ("sonnet", "build:sonnet"),
         ("sonnet", "build:haiku"),
-        ("sonnet", "build"),
         ("sonnet", "build:zeta"),
         ("zeta", "build:opus"),
     ],
@@ -470,6 +469,37 @@ def test_each_task_with_a_takeover_counts_once():
 def test_other_later_builds_are_no_takeover(first, later):
     entries = tries(1, f"build:{first}", *SENT_BACK, later)
     assert rows(entries) == [f"| {first} | 1 | 0 of 1 reviewed | 0 |"]
+
+
+@pytest.mark.parametrize(
+    "steps, approved",
+    [
+        (("check", "build", *APPROVED), 1),
+        ((*SENT_BACK, "build", *APPROVED), 0),
+        # Each task counts once, also if a later build has a known model.
+        ((*SENT_BACK, "build", "build", "build:sonnet"), 0),
+    ],
+)
+def test_a_later_build_without_a_model_may_be_a_takeover(steps, approved):
+    entries = tries(1, "build:sonnet", *steps)
+    row = f"| sonnet | 1 | {approved} of 1 reviewed | 0, not known for 1 task |"
+    assert rows(entries) == [row]
+
+
+def test_known_and_not_known_takeovers_are_counted_apart():
+    entries = [
+        # A known takeover is certain, whatever the other builds were.
+        *tries(1, "build:sonnet", "build:opus", "build", *APPROVED),
+        *tries(2, "build:sonnet", *SENT_BACK, "build", "build:opus"),
+        *tries(3, "build:sonnet", *SENT_BACK, "build"),
+        *tries(4, "build:sonnet", *SENT_BACK, "build"),
+        *tries(5, "build:opus", *APPROVED),
+    ]
+    assert rows(entries) == [
+        "| sonnet | 4 | 1 of 4 reviewed "
+        "| 2 (1 before the first review), not known for 2 tasks |",
+        "| opus | 1 | 1 of 1 reviewed | 0 |",
+    ]
 
 
 @pytest.mark.parametrize(

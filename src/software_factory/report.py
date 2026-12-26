@@ -32,6 +32,7 @@ class _FirstTry:
     approved: bool | None  # None means not reviewed yet.
     took_over: bool  # A stronger model built it later.
     before_review: bool  # And did so before the first review.
+    unsure: bool  # Or it isn't known if one did, as a later build has no model.
 
 
 def text(entries: list[Entry]) -> str:
@@ -196,8 +197,10 @@ def _first_try(entries: list[Entry]) -> _FirstTry | None:
     before = takeover is not None and (
         approved_at_first_review(entries[: takeover + 1]) is None
     )
+    # A later build without a saved model may or may not be a takeover.
+    unsure = takeover is None and any(entries[i].model is None for i in builds[1:])
     approved = approved_at_first_review(entries)
-    return _FirstTry(model, approved, takeover is not None, before)
+    return _FirstTry(model, approved, takeover is not None, before, unsure)
 
 
 def _stronger(model: str | None, than: str | None) -> bool:
@@ -217,6 +220,9 @@ def _model_row(name: str, tries: list[_FirstTry]) -> str:
     before = sum(t.before_review for t in tries)
     if before:
         takeovers += f" ({before} before the first review)"
+    unsure = sum(t.unsure for t in tries)
+    if unsure:
+        takeovers += f", not known for {_tasks(unsure)}"
     return f"| {name} | {len(tries)} | {approved} | {takeovers} |"
 
 
