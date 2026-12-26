@@ -963,3 +963,137 @@ def test_very_many_equal_choices_do_not_fill_the_page(project, capsys):
     page = compare(project, capsys)
     assert len(about_the_same(page)) == 10
     assert "And 2 more groups with the same results." in page
+
+
+def planned(project, capsys):
+    """What factory experiment plan says about the time, below the overview."""
+    capsys.readouterr()
+    assert factory(project, "plan") == 0
+    overview, found, rest = capsys.readouterr().out.rpartition("\n\n")
+    assert found and "To try:" in overview
+    return rest
+
+
+def test_the_plan_guesses_the_time_of_what_is_left(project, capsys):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3]")
+    assert factory(project, "run") == 0
+    times = iter([60, 120, 180, 240])
+    rewrite(project, lambda one: one.update(seconds=next(times)))
+    change(project, "height/tries.toml", "[1, 2, 3]", "[1, 2, 3, 5, 6]")
+    assert planned(project, capsys) == (
+        "Rough guess: the 2 trainings that are left take about 5 minutes.\n"
+        "  Based on 4 finished trainings on the same data: 2.5 minutes on average, "
+        "the shortest 1 minute, the longest 4 minutes.\n"
+        "  Other settings can take much longer.\n"
+        "  It fits: 50 minutes of the plan's 1 hour are left.\n"
+    )
+    change(project, "height/plan.toml", "hours = 1", "hours = 0.2")
+    assert (
+        "It doesn't fit: 2 minutes of the plan's 12 minutes are left, not enough for "
+        "one training."
+    ) in planned(project, capsys)
+    change(project, "height/plan.toml", "hours = 0.2", "hours = 0.1")
+    text = planned(project, capsys)
+    assert "the 2 trainings that are left take about 5 minutes." in text
+    assert "the shortest 1 minute, the longest 4 minutes." in text
+    assert "It doesn't fit, because no time is left." in text
+
+
+def test_a_failed_training_is_not_used_for_the_guess(project, capsys):
+    assert factory(project, "run") == 0
+    rewrite(
+        project,
+        lambda one: one.update(seconds=1800 if one["status"] == "failed" else 60),
+    )
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3, 4, 5]")
+    text = planned(project, capsys)
+    assert "the 1 training that is left takes about 1 minute." in text
+    assert "Based on 4 finished trainings" in text
+    assert "the longest 1 minute." in text
+    assert "26 minutes of the plan's 1 hour are left" in text
+
+
+def test_a_stopped_training_is_still_left(project, capsys):
+    assert factory(project, "run") == 0
+
+    def stop(one):
+        if one["status"] == "failed":
+            one["status"] = "stopped"
+
+    rewrite(project, stop)
+    assert "the 1 training that is left" in planned(project, capsys)
+
+
+@pytest.mark.parametrize("name", ["data/one.csv", "kept/test.csv"])
+def test_the_guess_needs_trainings_on_the_same_data(project, capsys, name):
+    assert factory(project, "run") == 0
+    commit(project, name, "7,8\n")
+    text = planned(project, capsys)
+    assert "Can't guess yet" in text
+    assert "Those on older data don't count" in text
+
+
+def test_without_results_the_plan_suggests_to_try_a_few(project, capsys):
+    git(project, "rm", "-r", "data")
+    git(project, "commit", "-m", "The data is on another computer")
+    text = planned(project, capsys)
+    assert "Can't guess yet" in text
+    assert "Try a few first: use factory experiment run" in text
+    assert "1 hour of the plan's 1 hour is left" in text
+
+
+def test_saved_results_without_their_data_give_no_guess(project, capsys):
+    assert factory(project, "run") == 0
+    rewrite(project, lambda one: one.update(seconds=60))
+    git(project, "rm", "-r", "data")
+    git(project, "commit", "-m", "The data is on another computer")
+    text = planned(project, capsys)
+    assert "Can't guess how long it takes" in text
+    assert "the data data is not here" in text
+    assert "55 minutes of the plan's 1 hour are left" in text
+
+
+def test_nothing_left_needs_no_guess(project, capsys):
+    assert factory(project, "run") == 0
+    text = planned(project, capsys)
+    assert "every training on the list has a result" in text
+    assert "--again" in text
+
+
+def test_after_the_final_test_the_plan_guesses_nothing(project, capsys):
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3, 4, 5]")
+    text = planned(project, capsys)
+    assert "the final test has started, so 1 training on the list can't" in text
+    assert "Rough guess" not in text
+
+
+def test_the_plan_names_a_broken_line_in_the_results(project, capsys):
+    (project / "height/results.jsonl").write_text("{}\n")
+    assert factory(project, "plan") == 1
+    assert "line 1 is not a result" in capsys.readouterr().err
+
+
+def test_the_guess_changes_no_file_and_no_order(project, capsys):
+    change(project, "height/plan.toml", "hours = 1", "hours = 1\nrepeats = 2")
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[3, 1]")
+    assert factory(project, "run") == 0
+    # As if it was stopped after three.
+    path = project / "height/results.jsonl"
+    path.write_text("".join(path.read_text().splitlines(keepends=True)[:3]))
+
+    def files():
+        found = (project / "height").rglob("*")
+        return {
+            one: (one.stat().st_mtime_ns, one.read_bytes())
+            for one in found
+            if one.is_file()
+        }
+
+    before = files()
+    assert "the 3 trainings that are left" in planned(project, capsys)
+    assert files() == before
+    assert factory(project, "run") == 0
+    order = [(one["settings"].get("depth"), one["seed"]) for one in results(project)]
+    assert order == [(None, 0), (None, 1), (3, 0), (3, 1), (1, 0), (1, 1)]

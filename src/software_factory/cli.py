@@ -18,6 +18,7 @@ from software_factory import (
     experiment,
     git,
     guard,
+    guess,
     history,
     improve,
     init,
@@ -292,7 +293,11 @@ def _parser() -> argparse.ArgumentParser:
     search = add("experiment", None, "find the best machine learning model")
     parts = search.add_subparsers(dest="part", required=True)
     for name, run, about in (
-        ("plan", _experiment_plan, "check the plan and show what will be tried"),
+        (
+            "plan",
+            _experiment_plan,
+            "check the plan, show what will be tried and guess how long it takes",
+        ),
         ("run", _experiment_run, "do every training that has no result yet"),
         ("final", _experiment_final, "test the best models once on kept-aside data"),
         ("compare", _experiment_compare, "show the best models side by side"),
@@ -763,7 +768,9 @@ def _experiment_plan(args) -> list[str]:
     found = experiment.load_plan(args.folder)
     training.refuse_shared(args.folder, found)
     tries = experiment.load_tries(args.folder, found)
-    _print_safely(experiment.overview(found, tries))
+    results = experiment.load_results(args.folder)
+    time = guess.for_folder(args.folder, found, tries, results)
+    _print_safely(f"{experiment.overview(found, tries)}\n\n{time}")
     return []
 
 
