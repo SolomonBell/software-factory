@@ -185,8 +185,8 @@ def _choose(
     if not chosen:
         raise ExperimentError(
             f"no choice of settings has {plan.repeats} finished trainings on this "
-            "data. Use factory experiment run. If the hours are used, the plan needs more "
-            "hours or fewer repeats, and that is the owner's choice"
+            "data. Use factory experiment run. If the hours are used, the plan needs "
+            "more hours or fewer repeats, and that is the owner's choice"
         )
     return chosen
 
