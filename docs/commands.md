@@ -54,12 +54,26 @@ agents use.
   Below the time per step it shows how many tasks have a pull request,
   went back to the owner or are unfinished, and the average working time of those
   with a pull request.
-- **See it as a web page:** `factory dashboard --out page.html` writes the
-  report's numbers, except the time per step, to one HTML file, with a chart of
-  finished tasks per day, a table of all tasks and the share of tasks that were approved at the first review. The log
+- **See it as a web page:** `factory dashboard --out page.html` writes one HTML
+  file. It shows how many tasks have a pull request, went back to the owner or are
+  unfinished, the average working time of those with a pull request, a chart of
+  finished tasks per day, the time per step, the kinds of mistakes that reviews
+  found, a table of all tasks and the share of tasks that were approved at the first
+  review. The log
   doesn't store an approval, and older logs don't say that work was sent back. So that
   share is worked out from the order of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
+
+  The section "Time per step" shows the working time for plan, build, check, review
+  and other, each with its minutes, its share and a bar. They are the same numbers as
+  in the line of `factory report` without `--days`. Without any working time, the
+  page says so instead.
+
+  The section "Mistakes found in reviews" shows each kind of mistake, the number of
+  tasks that had it and what the kind means, the most frequent first. A task counts
+  once for each kind, and an unknown kind counts as "other". The reviewer's own
+  sentences are not on the page. `factory lessons` shows them. The log has reasons
+  only for reviews since December 26, 2026, and without any the page says so.
 
   It also shows the [benchmark](benchmark.md) score of each finished run: the date
   and how many tasks were solved, newest first. A run that did an older list of

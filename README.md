@@ -194,7 +194,7 @@ such as the end of exams, or close the issue to go on.
 
 ```sh
 factory report                      # each task's result and time, and the time per step
-factory dashboard --out page.html   # a web page with benchmark scores, no time per step
+factory dashboard --out page.html   # a web page with time per step, mistakes and benchmark scores
 factory dashboard --pulls pulls.json --out page.html   # with the merge rate, see docs/commands.md
 factory history 12                  # every step of one task
 factory schedule                    # when it may work next
