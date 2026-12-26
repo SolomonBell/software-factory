@@ -496,15 +496,54 @@ def test_web_page_test_reads_every_kind_of_file_link(page):
     <source srcset="six.png,  seven%20.png">
     <a href="sub/">a folder without a page</a>
     <script src="eight.js">const text = '<img src="not-read-either.png">';</script>
+    <object data="nine.svg"></object><p data="not-read.svg"></p>
+    <svg><use xlink:href="ten.svg#part"/></svg>
+    <link rel="preload" as="image" imagesrcset="eleven.png 1x">
+    <form action="twelve.html"><button formaction="thirteen.html">Go</button></form>
     """
     edit_page(page, "</main>", f"{added}</main>")
     names = ["one.png", "two.html", "three.jpg", "four.png", "five.png"]
     names += ["six.png", "seven%20.png", "sub/", "eight.js"]
+    names += ["nine.svg", "ten.svg#part", "eleven.png", "twelve.html", "thirteen.html"]
     assert lost_files(run_web_test(page)) == names
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        '<p style="background-image: url(gone.png)"></p>',
+        """<p style="background: url('gone.png')"></p>""",
+        "<p style='background: URL( \"gone.png\" )'></p>",
+        '<p style="background: url(&quot;gone.png&quot;)"></p>',
+        '<p style="background: url(&#39;gone.png&#39;)"></p>',
+        "<style>p { background: url(style.css), url(gone.png) }</style>",
+        "<style media='all'>p { background: url('gone.png') }</style>",
+        '<style>@import "gone.png";</style>',
+        "<style>@import url(gone.png) print;</style>",
+        """<style>p { content: "\\"" } a { background: url("gone.png") }</style>""",
+    ],
+)
+def test_web_page_test_reads_the_styles_in_the_page(page, added):
+    need_node()
+    edit_page(page, "</main>", f"{added}</main>")
+    assert lost_files(run_web_test(page)) == ["gone.png"]
+
+
+def test_web_page_test_reports_links_above_the_project(page):
+    need_node()
+    (page / "sub").mkdir()
+    above = ["../style.css", "sub/../../style.css", "../my-app/app.js"]
+    added = "".join(f'<a href="{link}">above</a>' for link in above)
+    added += '<style>p { background: url("../greet.js") }</style>'
+    inside = ["sub/../style.css", "./app.js", "/style.css"]
+    added += "".join(f'<a href="{link}">inside</a>' for link in inside)
+    edit_page(page, "</main>", f"{added}</main>")
+    assert lost_files(run_web_test(page)) == [*above, "../greet.js"]
 
 
 def test_web_page_test_ignores_links_to_other_places(page):
     need_node()
+    (page / "a photo (1).png").touch()
     added = """
     <a href="https://example.com/x.html">web</a>
     <img src="//example.com/x.png">
@@ -513,6 +552,18 @@ def test_web_page_test_ignores_links_to_other_places(page):
     <a href="#top">top</a>
     <a href="http://[broken">broken</a>
     <!-- <img src="gone.png"> -->
+    <object data="https://example.com/x.svg"></object>
+    <object data="data:image/svg+xml,x"></object>
+    <form action="/api/hello"></form>
+    <p style="background: url(https://example.com/x.png), url(data:,a)"></p>
+    <p style="fill: url(#blue); mask: url(&quot;//example.com/x.svg&quot;)"></p>
+    <style>
+      @import "https://example.com/x.css";
+      /* url(gone.png) and @import "gone.css"; it's not used */
+      p { background: url("data:image/svg+xml,<svg fill='url(gone.png)'/>") }
+      p { filter: url(#blue); content: "url(gone.png)"; }
+      p { background: url(a\\ photo\\ \\(1\\).png) }
+    </style>
     """
     edit_page(page, "</main>", f"{added}</main>")
     edit_page(page, '"app.js"', '"app.js?v=1#part"')
@@ -523,7 +574,8 @@ def test_web_page_test_ignores_links_to_other_places(page):
 def test_web_page_test_needs_no_packages(page):
     text = (page / "tests" / "page.test.mjs").read_text(encoding="utf-8")
     imported = re.findall(r'^import .* from "(.*)";$', text, re.MULTILINE)
-    assert len(imported) == len(re.findall(r"\bimport\b(?!\.)", text)) > 0
+    # Not import.meta, and not @import, which is CSS.
+    assert len(imported) == len(re.findall(r"(?<!@)\bimport\b(?!\.)", text)) > 0
     assert all(name.startswith("node:") for name in imported)
     assert not (page / "package.json").exists()
 

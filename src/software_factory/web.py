@@ -153,30 +153,59 @@ const site = "http://page.invalid";
 const attributes = /(?:=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["'])|[^>=])*/.source;
 const markup = new RegExp(
   "<!--[\\s\\S]*?(?:-->|$)" +
-    `|<(script|style)(?![^\\s/>])(${attributes})>[\\s\\S]*?(?:</\\1\\s*>|$)` +
-    `|<[a-z][^\\s/>]*(${attributes})>`,
+    `|<(script|style)(?![^\\s/>])(${attributes})>([\\s\\S]*?)(?:</\\1\\s*>|$)` +
+    `|<([a-z][^\\s/>]*)(${attributes})>`,
   "gi",
 );
 const attribute = /([^\s/>"'=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+const signs = { amp: "&", quot: '"', "#34": '"', apos: "'", "#39": "'" };
+
+// In CSS: a comment, a text in quotes with what is before it, or a bare url(...).
+const css = new RegExp(
+  /\/\*[\s\S]*?(?:\*\/|$)/.source +
+    /|(url\(\s*|@import\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/.source +
+    /|url\(\s*((?:\\.|[^\s"')\\])+)/.source,
+  "gi",
+);
+
+function linksInCss(text) {
+  const found = [];
+  for (const [, before, double, single, bare] of text.matchAll(css)) {
+    const link = before ? (double ?? single) : bare;
+    if (link) found.push(link.replace(/\\(.)/g, "$1")); // "\ " means a space.
+  }
+  return found;
+}
+
+function linksInAttribute(tag, name, value) {
+  if (["src", "href", "xlink:href", "poster"].includes(name)) return [value];
+  if (name === "data" && tag === "object") return [value];
+  if (name === "style") return linksInCss(value);
+  if (["srcset", "imagesrcset"].includes(name)) {
+    // Such as "small.png 1x, large.png 2x".
+    const links = value.matchAll(/[\s,]*(\S*[^\s,])(?:,+|[^,]*)/g);
+    return [...links].map(([, link]) => link);
+  }
+  // A form can also send to an address on a server, which is not a file.
+  const isForm = ["action", "formaction"].includes(name);
+  return isForm && /\.html?\b/i.test(value) ? [value] : [];
+}
 
 function links(html) {
   const found = [];
-  for (const [, , inScript, inTag] of html.matchAll(markup)) {
-    const tag = inScript ?? inTag ?? "";
-    for (const [, name, double, single, bare] of tag.matchAll(attribute)) {
-      const key = name.toLowerCase();
-      const value = (double ?? single ?? bare ?? "").replaceAll("&amp;", "&");
-      if (["src", "href", "poster"].includes(key)) {
-        found.push(value.trim());
-      } else if (key === "srcset") {
-        // Such as "small.png 1x, large.png 2x".
-        for (const [, link] of value.matchAll(/[\s,]*(\S*[^\s,])(?:,+|[^,]*)/g)) {
-          found.push(link);
-        }
-      }
+  for (const [, block, inBlock, content, other, inOther] of html.matchAll(markup)) {
+    const tag = (block ?? other ?? "").toLowerCase();
+    const text = inBlock ?? inOther ?? "";
+    for (const [, name, double, single, bare] of text.matchAll(attribute)) {
+      const value = (double ?? single ?? bare ?? "").replace(
+        /&(amp|quot|#34|apos|#39);/g,
+        (_, sign) => signs[sign],
+      );
+      found.push(...linksInAttribute(tag, name.toLowerCase(), value));
     }
+    if (tag === "style") found.push(...linksInCss(content));
   }
-  return found;
+  return found.map((link) => link.trim());
 }
 
 // existsSync would accept wrong capital letters on Windows and most Macs, but a
@@ -196,10 +225,15 @@ function exists(pathname) {
 }
 
 function missing(link) {
-  if (link.startsWith("#") || !URL.canParse(link, site)) return false;
-  const url = new URL(link, site);
+  // Act as if the page is in a folder, to notice a link that goes above it.
+  const folder = "/the-folder-of-this-page/";
+  const base = site + folder;
+  if (link.startsWith("#") || !URL.canParse(link, base)) return false;
+  const { origin, pathname } = new URL(link, base);
   // Web addresses, data: and mailto: links have another origin.
-  return url.origin === site && !exists(url.pathname);
+  if (origin !== site) return false;
+  if (link.startsWith("/")) return !exists(pathname);
+  return !pathname.startsWith(folder) || !exists(pathname.slice(folder.length));
 }
 
 test("the page finds its files", () => {
