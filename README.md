@@ -8,7 +8,7 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 25, 2026, it had built 27 tasks for this repo in four runs of about an hour or
+December 25, 2026, it had built 28 tasks for this repo in five runs of about an hour or
 less. Whole apps, launches and other projects are built but not tried for real yet, as
 the table below shows.
 
