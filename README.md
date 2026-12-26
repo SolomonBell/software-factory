@@ -54,21 +54,20 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, untested code, and outdated or unsafe packages. Five suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
-| 13. Machine learning experiments | | | All of it. The factory would try many models and settings, record every result and compare the best ones. You pick the winner. The general tools can be built now. Trying them on a real project needs phase 9 |
+| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tested only with tiny made-up trainings | Using them on a real project, which needs phase 9 |
 
 **What comes next,** in this order:
 
-1. Phase 13: the general tools for machine learning experiments. They write the plan,
-   record every result and compare the best models. Trying them on a real project comes
-   later.
-2. Phase 8: build three tasks at once for real, as soon as three fitting ones wait.
+1. Phase 8: build three tasks at once for real, as soon as three fitting ones wait.
+2. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
+   limit cuts off a run.
 
-Phase 3 gets its last test when Claude's usage limit cuts off a run. Phase 7 is done when a
-change that the factory suggested raises its score. Another test makes sense once reviews
-have shown more mistakes to learn from.
+Phase 7 is done when a change that the factory suggested raises its score. Another test
+makes sense once reviews have shown more mistakes to learn from.
 
-The first real app and its launch (phases 4 and 5), work in another project (phase 9) and the full-size app
-(phase 12) come later. Phase 11 waits for a license.
+The first real app and its launch (phases 4 and 5), work in another project (phase 9), the
+full-size app (phase 12) and real machine learning (phase 13) come later. Phase 11 waits
+for a license.
 
 ## The parts and how they fit together
 
@@ -104,6 +103,7 @@ Claude Code:
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
+| [`/run-experiments`](.claude/skills/run-experiments/SKILL.md) | Plans and runs a search for the best machine learning model, and compares the best ones |
 | [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on six of its own old tasks |
 | [`/learn-lessons`](.claude/skills/learn-lessons/SKILL.md) | Looks for mistakes that reviews found in several tasks, and suggests one short lesson for the builder |
 | [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Adds something to the builder's instructions, and suggests it only if the builder's first try gets clearly better |
@@ -201,6 +201,7 @@ No program checks it.
 | [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
 | [Merge rules](docs/merge-rules.md) | GitHub's settings for `main` |
 | [The list of projects](docs/projects.md) | Letting it work on several projects |
+| [Machine learning experiments](docs/experiments.md) | Searching for the best model |
 | [Install in another repo](docs/install.md) | Using it on another project |
 
 ## Working on the factory itself

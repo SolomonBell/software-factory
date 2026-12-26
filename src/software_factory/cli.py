@@ -5,6 +5,7 @@ import json
 import sys
 import textwrap
 import tomllib
+from collections.abc import Iterator
 from datetime import UTC, datetime, tzinfo
 from importlib import metadata
 from pathlib import Path
@@ -12,8 +13,10 @@ from pathlib import Path
 from software_factory import (
     benchmark,
     changes,
+    comparison,
     dashboard,
     doctor,
+    experiment,
     git,
     history,
     improve,
@@ -39,6 +42,7 @@ from software_factory import (
     summary,
     task,
     together,
+    training,
     untested,
     upcoming,
     vulnerable,
@@ -62,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = [f"git failed, so nothing was checked or saved: {error}"]
     except (queue.Stop, runlog.LogError, history.NoHistory) as error:
         problems = [str(error)]
-    except improve.NotComparable as error:
+    except (improve.NotComparable, experiment.ExperimentError) as error:
         problems = error.problems
     except (
         benchmark.BenchmarkError,
@@ -266,6 +270,21 @@ def _parser() -> argparse.ArgumentParser:
     same.add_argument("branch", help="the branch that was reviewed")
     same.add_argument("commit", help="the full commit that factory copy printed")
     add_root(same)
+
+    search = add("experiment", None, "find the best machine learning model")
+    parts = search.add_subparsers(dest="part", required=True)
+    for name, run, about in (
+        ("plan", _experiment_plan, "check the plan and show what will be tried"),
+        ("run", _experiment_run, "do every training that has no result yet"),
+        ("final", _experiment_final, "test the best models once on kept-aside data"),
+        ("compare", _experiment_compare, "show the best models side by side"),
+    ):
+        part = parts.add_parser(name, help=about)
+        part.set_defaults(run=run)
+        part.add_argument("folder", type=Path, help="the folder with plan.toml")
+        if name == "run":
+            about = "also do failed trainings once more"
+            part.add_argument("--again", action="store_true", help=about)
 
     shown = add("report", _report, "show the run log as a table with totals")
     shown.add_argument(
@@ -651,6 +670,48 @@ def _record(args) -> list[str]:
 def _lessons(args) -> list[str]:
     _print_safely(lessons.text(_entries(args)))
     return []
+
+
+def _experiment_plan(args) -> list[str]:
+    found = experiment.load_plan(args.folder)
+    training.refuse_shared(args.folder, found)
+    tries = experiment.load_tries(args.folder, found)
+    _print_safely(experiment.overview(found, tries))
+    return []
+
+
+def _experiment_run(args) -> list[str]:
+    return _print_until_stopped(training.run(args.folder, args.again))
+
+
+def _experiment_final(args) -> list[str]:
+    return _print_until_stopped(training.final(args.folder))
+
+
+def _experiment_compare(args) -> list[str]:
+    found = experiment.load_plan(args.folder)
+    tries = experiment.load_tries(args.folder, found)
+    data = training.current_data(args.folder, found)
+    results = experiment.load_results(args.folder)
+    _print_safely(comparison.page(found, tries, results, data))
+    return []
+
+
+def _print_until_stopped(lines: Iterator[str]) -> list[str]:
+    try:
+        for line in lines:
+            _print_now(line)
+    except KeyboardInterrupt:
+        return ["stopped. Use the same command to go on"]
+    except OSError as error:
+        return [f"{error.filename}: {error.strerror}"]
+    return []
+
+
+def _print_now(line: str) -> None:
+    """Show it at once, because the next line can take hours."""
+    _print_safely(line)
+    sys.stdout.flush()
 
 
 def _copy(args) -> list[str]:
