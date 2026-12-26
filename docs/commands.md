@@ -235,7 +235,8 @@ git or create anything on GitHub. To connect the new project to the factory, run
 
 To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
-explains it from the start. No run has been tested in another repo yet.
+explains it from the start. The files are installed in one other repo so far, a small
+test app, but the installed agents haven't built anything there by themselves yet.
 
 If the project has no `factory.toml` yet, give the command that runs its tests:
 
@@ -254,6 +255,13 @@ left alone, as [Update the files](install.md#update-the-files) explains:
 
 ```sh
 factory install path/to/project --update
+```
+
+To take the factory out of a project, use `--remove`. It also leaves alone the files that
+you changed, as [Take it out again](install.md#take-it-out-again) explains:
+
+```sh
+factory install path/to/project --remove
 ```
 
 The rest of this section is about one of the files it writes.
