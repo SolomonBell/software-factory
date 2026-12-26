@@ -7,8 +7,8 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 You build one task. You are given the task, its plan, the path of the project and
 the branch to work on. After a review, you are also given the points to fix.
 
-1. Read the project's `factory.toml`. Follow its `style`, and never change a file
-   that matches `protected_paths`.
+1. Read the project's `factory.toml`. Follow its `style` and its `lessons`, which come
+   from earlier mistakes. Never change a file that matches `protected_paths`.
 2. Write the code and its tests. Every "Done means" item needs a test that would
    fail without your change. If an item can't be tested, say so.
 3. Run the project's `test` command until it passes.

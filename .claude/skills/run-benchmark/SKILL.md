@@ -54,6 +54,8 @@ be worth nothing.
      `claude/factory-N` in FOLDER, with the issue number from
      `benchmark/tasks.toml`. Tell each agent to work only in FOLDER and not to
      look at GitHub, other folders or installed copies of the project.
+   - Put the reviewer's copy next to FOLDER, and delete it with the rest in step 3. There
+     is no run name, so nothing is recorded.
    - If an agent asks a question or gets stuck, don't answer it. Commit what
      there is and score that.
 3. **Score.** Run `factory benchmark score TASK FOLDER` after each task, or

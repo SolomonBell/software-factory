@@ -78,7 +78,8 @@ def test_the_example_in_the_docs_protects_the_same_files():
 
 
 @pytest.mark.parametrize(
-    "setting", ["name", "priority", "setup", "test", "protected_paths", "style"]
+    "setting",
+    ["name", "priority", "setup", "test", "protected_paths", "style", "lessons"],
 )
 def test_each_setting_has_a_comment_above_it(project, setting):
     main(["init", str(project), "--test", "npm test"])

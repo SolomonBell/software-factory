@@ -19,6 +19,7 @@ from software_factory import (
     improve,
     init,
     install,
+    lessons,
     markdown,
     new,
     outdated,
@@ -28,6 +29,7 @@ from software_factory import (
     pulls,
     queue,
     report,
+    review,
     runlog,
     runs,
     schedule,
@@ -65,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         benchmark.BenchmarkError,
         outdated.OutdatedError,
+        review.ReviewError,
         pulls.PullsError,
         untested.UntestedError,
     ) as error:
@@ -237,9 +240,31 @@ def _parser() -> argparse.ArgumentParser:
     record = add("record", _record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")
     record.add_argument("task", type=int)
-    record.add_argument("event", choices=runlog.STEPS + runlog.RESULTS)
+    events = (*runlog.STEPS, runlog.CHANGES, *runlog.RESULTS)
+    record.add_argument("event", choices=events)
+    record.add_argument(
+        "--why",
+        action="append",
+        type=_reason,
+        default=[],
+        metavar='"KIND: TEXT"',
+        help=f"for {runlog.CHANGES}, one for each point of the reviewer. "
+        f"Kinds: {', '.join(lessons.KINDS)}",
+    )
     add_root(record)
     add_project(record)
+
+    reasons = add("lessons", _lessons, "show why the reviewer sent work back")
+    add_root(reasons)
+    add_project(reasons)
+
+    own = add("copy", _copy, "copy the last commit to a new folder, for a review")
+    own.add_argument("folder", type=Path)
+    add_root(own)
+
+    same = add("unchanged", _unchanged, "fail if the work isn't what was reviewed")
+    same.add_argument("commit", help="the full commit that factory copy printed")
+    add_root(same)
 
     shown = add("report", _report, "show the run log as a table with totals")
     shown.add_argument(
@@ -325,6 +350,13 @@ def _command_names(parser: argparse.ArgumentParser, before: str = "") -> set[str
                 names.add(before + name)
                 names |= _command_names(command, f"{before}{name} ")
     return names
+
+
+def _reason(text: str) -> str:
+    try:
+        return lessons.reason(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 def _one_or_more(text: str) -> int:
@@ -445,6 +477,8 @@ def _describe(found: settings.Settings, sets_priority: bool) -> list[str]:
         "Protected paths:" if paths else "Protected paths: not set",
         *paths,
         f"Style: {_text_or_not_set(found.style)}",
+        *(["Lessons for the builder:"] if found.lessons else []),
+        *(f"  {_on_one_line(lesson)}" for lesson in found.lessons),
     ]
 
 
@@ -605,9 +639,30 @@ def _next_project(root: Path) -> list[str]:
 
 
 def _record(args) -> list[str]:
-    runs.record(args.root, args.name, args.task, args.event, args.project)
+    if bool(args.why) != (args.event == runlog.CHANGES):
+        return [f"{runlog.CHANGES} needs --why, and nothing else takes it"]
+    why = tuple(args.why)
+    runs.record(args.root, args.name, args.task, args.event, args.project, why)
     print(f"task {args.task}: {args.event}")
     return []
+
+
+def _lessons(args) -> list[str]:
+    _print_safely(lessons.text(_entries(args)))
+    return []
+
+
+def _copy(args) -> list[str]:
+    commit = review.copy(args.root, args.folder)
+    _print_safely(f"Copied to {args.folder.resolve()}\nCommit: {commit}")
+    return []
+
+
+def _unchanged(args) -> list[str]:
+    problems = review.problems(args.root, args.commit)
+    if not problems:
+        print("the work is still what was reviewed")
+    return problems
 
 
 def _entries(args) -> list[runlog.Entry]:

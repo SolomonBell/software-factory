@@ -15,7 +15,8 @@ stories, and the path of the project. The builder has never seen the stories.
    only to make sure that the app is wrong and not your check.
 
 Put your scripts and data in a new folder under `/tmp`, never in the project, so
-the builder can't find them. Change no files in the project.
+the builder can't find them. Change no files in the project. It is a copy, so a change
+could not reach the real work anyway. Don't look for the original.
 
 If the README isn't enough to use the app, that is a failure too.
 

@@ -69,6 +69,8 @@ test = {_quote(test)}
 protected_paths = ["factory.toml", ".github/**", ".claude/**", "schedule.toml"]
 # How code should be written here, in plain words.
 style = ""
+# What the builder should learn from its mistakes here. /learn-lessons suggests these.
+lessons = []
 """
 
 

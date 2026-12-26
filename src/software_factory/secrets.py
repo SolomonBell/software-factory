@@ -62,7 +62,7 @@ def scan_log(log: str) -> list[Finding]:
             line = int(re.search(r"\+(\d+)", text)[1])
             in_hunk = True
         elif in_hunk and text.startswith("+"):
-            kind = _secret_in(text[1:])
+            kind = in_text(text[1:])
             if kind:
                 findings.append(Finding(kind, path, line, commit))
             line += 1
@@ -79,7 +79,8 @@ def scan_log(log: str) -> list[Finding]:
     return findings
 
 
-def _secret_in(text: str) -> str | None:
+def in_text(text: str) -> str | None:
+    """The kind of secret in one line, if there is one."""
     return next((k for k, pattern in COMPILED.items() if pattern.search(text)), None)
 
 

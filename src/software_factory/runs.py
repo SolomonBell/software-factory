@@ -85,13 +85,18 @@ def _claim(
 
 
 def record(
-    root: Path, run: str, number: int, event: str, project: str | None = None
+    root: Path,
+    run: str,
+    number: int,
+    event: str,
+    project: str | None = None,
+    why: tuple[str, ...] = (),
 ) -> None:
     name = projects.log_name(root, project)
 
     def entry(entries):
         queue.check_owner(entries, run, number, name)
-        return Entry(datetime.now(UTC), run, event, number, name)
+        return Entry(datetime.now(UTC), run, event, number, name, why)
 
     runlog.append(root, entry)
 
