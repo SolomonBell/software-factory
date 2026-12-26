@@ -5,7 +5,7 @@ import tomllib
 from collections import defaultdict
 from pathlib import Path
 
-from software_factory import experiment
+from software_factory import comparison, experiment
 from software_factory.cli import main
 
 ROOT = Path(__file__).parents[1]
@@ -71,6 +71,30 @@ def test_the_whole_search_was_done():
     page = (FOLDER / experiment.PAGE).read_text(encoding="utf-8")
     assert [id for id in best if f"`{id}`" not in page] == []
     assert "score on kept-aside data is the one to trust" in page
+
+
+def test_the_page_is_what_the_factory_writes_today():
+    """If this fails, write the page again. It needs no training, only the results."""
+    plan, tries = loaded()
+    results = experiment.load_results(FOLDER)
+    page = (FOLDER / experiment.PAGE).read_text(encoding="utf-8")
+    assert page == comparison.page(plan, tries, results, results[0].data) + "\n"
+    lines = page.splitlines()
+    [same] = [line for line in lines if line.startswith("**Probably the same model:**")]
+    assert "`053d5f7e3e` and `0e0996b167`" in same
+    mistakes = [line.split(", in ")[0] for line in lines if " read as " in line]
+    assert mistakes
+    assert len(mistakes) == len(set(mistakes))
+
+
+def test_the_readme_says_which_choices_are_probably_the_same():
+    tests = defaultdict(list)
+    for one in experiment.load_results(FOLDER):
+        if one.kind == experiment.TEST and one.status == experiment.DONE:
+            tests[one.id].append((one.seed, one.score, one.mistakes))
+    assert tests["053d5f7e3e"] == tests["0e0996b167"] != tests["c6a854af03"]
+    text = " ".join((DIGITS / "README.md").read_text("utf-8").split())
+    assert "The last two are probably the same model" in text
 
 
 def test_the_example_is_linked():
