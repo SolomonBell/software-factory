@@ -324,6 +324,7 @@ def test_creates_a_web_page(here, capsys):
         "index.html",
         "style.css",
         "tests/greet.test.mjs",
+        "tests/page.test.mjs",
     }
     assert capsys.readouterr().out == f"my-app: created a web page in {page}\n"
 
@@ -340,7 +341,7 @@ def test_test_of_the_web_page_passes_and_can_fail(page):
     need_node()
     passed = run_web_test(page)
     assert passed.returncode == 0, passed.stdout
-    assert re.search(r"\bpass 1\b", passed.stdout)
+    assert re.search(r"\bpass 2\b", passed.stdout)
     code = page / "greet.js"
     code.write_text(code.read_text(encoding="utf-8").replace("Hello", "Bye"))
     failed = run_web_test(page)
@@ -397,13 +398,13 @@ def need_node():
     pytest.skip("Node is not installed")
 
 
-def run_web_test(project):
+def run_web_test(project, **extra):
     # These could change how Node runs the test or shows its result.
     env = {
         key: value
         for key, value in os.environ.items()
         if key not in ("NODE_OPTIONS", "NODE_TEST_CONTEXT")
-    }
+    } | extra
     return subprocess.run(
         load(project).test,
         shell=True,
@@ -414,6 +415,169 @@ def run_web_test(project):
         encoding="utf-8",
         timeout=60,
     )
+
+
+def edit_page(page, old, new):
+    index = page / "index.html"
+    text = index.read_text(encoding="utf-8")
+    assert old in text
+    index.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def lost_files(ran):
+    """The files that the web page's test says don't exist."""
+    assert ran.returncode != 0, ran.stdout
+    assert re.search(r"\bfail 1\b", ran.stdout)
+    message = r"index\.html names files that don't exist: (.*)"
+    return re.search(message, ran.stdout)[1].rstrip("\"'").split(", ")
+
+
+def break_page(page, how):
+    if how == "app.js":
+        (page / "app.js").unlink()
+    else:
+        old = "style.css" if how == "stlye.css" else "app.js"
+        edit_page(page, f'"{old}"', f'"{how}"')
+
+
+@pytest.mark.parametrize("how", ["app.js", "stlye.css", "App.js"])
+def test_web_page_names_a_file_that_is_not_there(page, how):
+    need_node()
+    break_page(page, how)
+    assert lost_files(run_web_test(page)) == [how]
+
+
+# Makes Node ignore capital letters in file names, as Windows and most Macs do.
+# readdirSync still returns the real names, as it does there.
+IGNORE_CASE = """
+const fs = require("node:fs");
+const path = require("node:path");
+const { fileURLToPath } = require("node:url");
+const list = fs.readdirSync;
+function real(file) {
+  if (file instanceof URL) file = fileURLToPath(file);
+  let found = path.parse(path.resolve(file)).root;
+  for (const part of path.resolve(file).slice(found.length).split(path.sep)) {
+    let names = [];
+    try { names = list(found); } catch {}
+    const same = (name) => name.toLowerCase() === part.toLowerCase();
+    found = path.join(found, names.find(same) ?? part);
+  }
+  return found;
+}
+for (const name of ["existsSync", "statSync", "accessSync", "readFileSync"]) {
+  const original = fs[name];
+  fs[name] = (file, ...rest) => original(real(file), ...rest);
+}
+require("node:module").syncBuiltinESMExports();
+"""
+
+
+def test_capital_letters_count_where_the_computer_ignores_them(page, tmp_path):
+    need_node()
+    script = tmp_path / "ignore-case.cjs"
+    script.write_text(IGNORE_CASE, encoding="utf-8")
+    options = f'--require "{script.as_posix()}"'
+    check = 'process.exit(require("node:fs").existsSync("App.js") ? 0 : 1)'
+    env = os.environ | {"NODE_OPTIONS": options}
+    subprocess.run(["node", "-e", check], cwd=page, env=env, check=True, timeout=60)
+    break_page(page, "App.js")
+    assert lost_files(run_web_test(page, NODE_OPTIONS=options)) == ["App.js"]
+
+
+def test_web_page_test_reads_every_kind_of_file_link(page):
+    need_node()
+    (page / "sub").mkdir()
+    added = """
+    <img SRC="one.png" data-src="not-read.png">
+    <a href='two.html'>two</a>
+    <video poster=three.jpg></video>
+    <img srcset="four.png 1x, five.png 2x">
+    <source srcset="six.png,  seven%20.png">
+    <a href="sub/">a folder without a page</a>
+    <script src="eight.js">const text = '<img src="not-read-either.png">';</script>
+    <object data="nine.svg"></object><p data="not-read.svg"></p>
+    <svg><use xlink:href="ten.svg#part"/></svg>
+    <link rel="preload" as="image" imagesrcset="eleven.png 1x">
+    <form action="twelve.html"><button formaction="thirteen.html">Go</button></form>
+    """
+    edit_page(page, "</main>", f"{added}</main>")
+    names = ["one.png", "two.html", "three.jpg", "four.png", "five.png"]
+    names += ["six.png", "seven%20.png", "sub/", "eight.js"]
+    names += ["nine.svg", "ten.svg#part", "eleven.png", "twelve.html", "thirteen.html"]
+    assert lost_files(run_web_test(page)) == names
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        '<p style="background-image: url(gone.png)"></p>',
+        """<p style="background: url('gone.png')"></p>""",
+        "<p style='background: URL( \"gone.png\" )'></p>",
+        '<p style="background: url(&quot;gone.png&quot;)"></p>',
+        '<p style="background: url(&#39;gone.png&#39;)"></p>',
+        "<style>p { background: url(style.css), url(gone.png) }</style>",
+        "<style media='all'>p { background: url('gone.png') }</style>",
+        '<style>@import "gone.png";</style>',
+        "<style>@import url(gone.png) print;</style>",
+        """<style>p { content: "\\"" } a { background: url("gone.png") }</style>""",
+    ],
+)
+def test_web_page_test_reads_the_styles_in_the_page(page, added):
+    need_node()
+    edit_page(page, "</main>", f"{added}</main>")
+    assert lost_files(run_web_test(page)) == ["gone.png"]
+
+
+def test_web_page_test_reports_links_above_the_project(page):
+    need_node()
+    (page / "sub").mkdir()
+    above = ["../style.css", "sub/../../style.css", "../my-app/app.js"]
+    added = "".join(f'<a href="{link}">above</a>' for link in above)
+    added += '<style>p { background: url("../greet.js") }</style>'
+    inside = ["sub/../style.css", "./app.js", "/style.css"]
+    added += "".join(f'<a href="{link}">inside</a>' for link in inside)
+    edit_page(page, "</main>", f"{added}</main>")
+    assert lost_files(run_web_test(page)) == [*above, "../greet.js"]
+
+
+def test_web_page_test_ignores_links_to_other_places(page):
+    need_node()
+    (page / "a photo (1).png").touch()
+    added = """
+    <a href="https://example.com/x.html">web</a>
+    <img src="//example.com/x.png">
+    <img src="data:image/gif;base64,R0lGOD" srcset="data:,a 1x, app.js 2x">
+    <a href="mailto:ada@example.com">mail</a>
+    <a href="#top">top</a>
+    <a href="http://[broken">broken</a>
+    <!-- <img src="gone.png"> -->
+    <object data="https://example.com/x.svg"></object>
+    <object data="data:image/svg+xml,x"></object>
+    <form action="/api/hello"></form>
+    <p style="background: url(https://example.com/x.png), url(data:,a)"></p>
+    <p style="fill: url(#blue); mask: url(&quot;//example.com/x.svg&quot;)"></p>
+    <style>
+      @import "https://example.com/x.css";
+      /* url(gone.png) and @import "gone.css"; it's not used */
+      p { background: url("data:image/svg+xml,<svg fill='url(gone.png)'/>") }
+      p { filter: url(#blue); content: "url(gone.png)"; }
+      p { background: url(a\\ photo\\ \\(1\\).png) }
+    </style>
+    """
+    edit_page(page, "</main>", f"{added}</main>")
+    edit_page(page, '"app.js"', '"app.js?v=1#part"')
+    passed = run_web_test(page)
+    assert passed.returncode == 0, passed.stdout
+
+
+def test_web_page_test_needs_no_packages(page):
+    text = (page / "tests" / "page.test.mjs").read_text(encoding="utf-8")
+    imported = re.findall(r'^import .* from "(.*)";$', text, re.MULTILINE)
+    # Not import.meta, and not @import, which is CSS.
+    assert len(imported) == len(re.findall(r"(?<!@)\bimport\b(?!\.)", text)) > 0
+    assert all(name.startswith("node:") for name in imported)
+    assert not (page / "package.json").exists()
 
 
 @pytest.mark.parametrize(
