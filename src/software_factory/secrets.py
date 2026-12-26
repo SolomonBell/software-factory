@@ -20,7 +20,7 @@ PATTERNS = {
     "Google key": r"\bAIza[\w-]{35}",
     "Slack token": r"\bxox[abeoprs]-[\w-]{10,}",
     "Stripe key": r"\b[rs]k_live_[A-Za-z0-9]{16,}",
-    "password in a URL": r"\b[a-z][a-z0-9+.-]{0,30}://[^\s:/@]{1,200}:[^\s/@{}$<>]{6,200}@",
+    "password in a URL": r"\b[a-z][a-z0-9+.-]{0,30}://[^\s:/@]+:[^\s/@{}$<>]{6,}@",
     # A quoted value of 12 or more characters with a letter and a digit.
     "password or key": (
         # A file in JSON, such as a notebook, has a backslash before each quote.

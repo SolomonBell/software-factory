@@ -41,6 +41,8 @@ def test_each_kind_is_found(repo, kind):
         ("AWS key", "ASIA" + "A1B2" * 4),
         ("Stripe key", "rk_live_" + "a1b2" * 5),
         ("OpenAI key", "sk-" + "a1b2" * 10),
+        ("password in a URL", "https://aws:" + "a1b2" * 250 + "@example.com/simple"),
+        ("password in a URL", "https://" + "a1b2" * 250 + ":x-oauth-basic@example.com"),
     ],
 )
 def test_other_forms_of_a_kind_are_found(repo, kind, key):
@@ -83,13 +85,19 @@ def test_a_git_setting_cannot_hide_the_second_of_two_near_changes(repo):
     assert [f.line for f in scan(repo, "main")] == [4]
 
 
-def test_a_git_setting_cannot_confuse_the_place_in_a_message(repo):
+def test_a_signature_cannot_confuse_the_place_in_a_message(repo):
     git.run(repo, "config", "log.showSignature", "true")
     message = f"Fix\n\n{FAKE_KEYS['AWS key']}"
     git.run(repo, "commit", "--allow-empty", "-m", message)
+    # Not a real signature, but enough for git to say something about it.
+    header, body = git.run(repo, "cat-file", "commit", "HEAD").split("\n\n", 1)
+    signature = "-----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----"
+    signed = f"{header}\ngpgsig {signature}\n\n{body}"
+    write = ("hash-object", "-t", "commit", "-w", "--stdin")
+    head = git.run(repo, *write, input=signed).strip()
+    git.run(repo, "reset", "--hard", head)
     [found] = scan(repo, "main")
-    head = git.run(repo, "rev-parse", "HEAD")[:10]
-    assert (found.commit, found.line) == (head, 3)
+    assert (found.commit, found.line) == (head[:10], 3)
 
 
 def test_an_environment_file_in_a_folder_with_an_accent_is_found(repo):
@@ -215,7 +223,9 @@ def test_command_fails_when_nothing_could_be_checked(repo, capsys):
     assert "nothing was checked" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("text", ["token", "token\\", 'token="', "a.a-", "AB "])
+@pytest.mark.parametrize(
+    "text", ["token", "token\\", 'token="', "a.a-", "AB ", "a://b:cdefgh"]
+)
 def test_one_long_line_takes_no_time(text):
     start = time.monotonic()
     in_text("-----BEGIN " + text * (1_000_000 // len(text)))
