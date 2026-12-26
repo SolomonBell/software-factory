@@ -267,8 +267,16 @@ origin, `origin/main` is there, `factory.toml` is valid, git has a name and emai
 for commits, the programs in the test command can be found, and `schedule.toml`,
 if there is one, is valid. Where the factory is installed, it also checks that
 `.claude/`, `CLAUDE.md`, `.mcp.json` and `schedule.toml` are protected, so that agents can't change their
-instructions or working hours. A line that starts with `error:` says how to fix the
-problem. It changes nothing, doesn't run the tests and doesn't contact GitHub.
+instructions or working hours.
+
+Where the factory is installed, it also checks that the factory's files in the
+folder are in `origin/main`, as last fetched, because a scheduled run only sees what
+was pushed. It says if `.gitignore` leaves some of them out, since committing doesn't
+help then. A file that you deleted, or one that you changed and pushed, is fine. If
+you pushed from somewhere else, run `git fetch origin` first.
+
+A line that starts with `error:` says how to fix the problem. The command changes
+nothing, doesn't run the tests and doesn't contact GitHub.
 
 ## Keeping secrets out
 

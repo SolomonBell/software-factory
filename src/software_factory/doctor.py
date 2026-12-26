@@ -4,12 +4,14 @@ It only reads: nothing is changed, the test command is not run, and nothing
 contacts GitHub.
 """
 
+import json
+import os
 import re
 import shlex
 import shutil
 import subprocess
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from software_factory import git, schedule, settings
 from software_factory.install import CHECKS, LIST
@@ -33,13 +35,14 @@ def run(root: Path) -> list[Result]:
         Result("test command", *_test_command(root)),
         Result("schedule", *_schedule(root)),
         Result("protected files", *_protected(root)),
+        Result("factory files", *_pushed(root)),
     ]
 
 
-def _git(root: Path, *args: str) -> tuple[str | None, str]:
+def _git(root: Path, *args: str, input: str = "") -> tuple[str | None, str]:
     """Git's output, or None and the first line of what went wrong."""
     try:
-        return git.run(root, *args), ""
+        return git.run(root, *args, input=input), ""
     except FileNotFoundError:
         return None, "git is not installed; install git"
     except (git.GitError, OSError) as error:
@@ -147,11 +150,18 @@ _RULES = {
 }
 
 
+_NOT_INSTALLED = "the factory is not installed here, so nothing was checked"
+
+
+def _installed(root: Path) -> bool:
+    # Installs from before the list existed have only the checks.
+    return any((root / name).exists() for name in (LIST, CHECKS))
+
+
 def _protected(root: Path) -> tuple[bool, str]:
     try:
-        # Installs from before the list existed have only the checks.
-        if not any((root / name).exists() for name in (LIST, CHECKS)):
-            return True, "the factory is not installed here, so nothing was checked"
+        if not _installed(root):
+            return True, _NOT_INSTALLED
         found = settings.load(root)
     except (settings.SettingsError, OSError):
         return False, f"fix {settings.FILENAME} first"
@@ -166,6 +176,79 @@ def _protected(root: Path) -> tuple[bool, str]:
             f" to protected_paths in {settings.FILENAME}"
         )
     return True, "the agents' instructions and the schedule are protected"
+
+
+def _pushed(root: Path) -> tuple[bool, str]:
+    """Whether the factory's files in the folder were committed and pushed."""
+    try:
+        if not _installed(root):
+            return True, _NOT_INSTALLED
+        listed = (root / LIST).exists()
+        names = _listed_names(root) if listed else [CHECKS]
+    except OSError as error:
+        return False, f"can't read {LIST}: {error}"
+    except (ValueError, LookupError, TypeError, RecursionError):
+        return False, f"{LIST} is damaged; restore it from git"
+    # -z keeps spaces and accents as they are.
+    ref = "refs/remotes/origin/main"
+    out, error = _git(root, "ls-tree", "-r", "-z", "--name-only", ref)
+    if out is None:
+        return _failure(
+            error, "can't compare with origin/main; fix the main branch check first"
+        )
+    there = set(out.split("\0"))
+    # Unlike Path's methods, these don't raise on a name that is too long.
+    missing = sorted(
+        name
+        for name in names
+        if name not in there
+        and (os.path.isfile(root / name) or os.path.islink(root / name))
+    )
+    if missing:
+        return False, _how_to_push(root, missing)
+    if not listed:
+        return True, (
+            f"{CHECKS} is in origin/main, as last fetched; nothing else was checked,"
+            f" because there is no {LIST}; run factory install again to add it"
+        )
+    return True, "the factory's files are in origin/main, as last fetched"
+
+
+def _listed_names(root: Path) -> list[str]:
+    """The list's names and its own. Raises if the list is damaged."""
+    files = json.loads((root / LIST).read_bytes().decode("utf-8"))["files"]
+    if not isinstance(files, dict):
+        raise ValueError("files is not a table")
+    for name in files:
+        name.encode()  # Raises on a name that git can't be given.
+        path = PurePosixPath(name)
+        if not path.parts or path.is_absolute() or ".." in path.parts:
+            raise ValueError("not a path inside the project")
+    return [*files, LIST]
+
+
+def _how_to_push(root: Path, missing: list[str]) -> str:
+    fix = (
+        f"{len(missing)} of the factory's files are not in origin/main:"
+        f" {_some(missing)}; commit them and push them to main, or run"
+        " git fetch origin if that is already done"
+    )
+    # git check-ignore fails without an error text when nothing is left out.
+    out, _ = _git(root, "check-ignore", "-z", "--stdin", input="\0".join(missing))
+    ignored = sorted(name for name in (out or "").split("\0") if name)
+    if not ignored:
+        return fix
+    return (
+        f".gitignore leaves out {len(ignored)} of them ({_some(ignored)}), so"
+        " committing doesn't help until you change it;"
+        f' git check-ignore -v "{ignored[0]}" shows the rule. {fix}'
+    )
+
+
+def _some(names: list[str]) -> str:
+    """The first three names, and how many more there are."""
+    more = f" and {len(names) - 3} more" if len(names) > 3 else ""
+    return ", ".join(names[:3]) + more
 
 
 # Words that can change what a later name means, or that start text which is not

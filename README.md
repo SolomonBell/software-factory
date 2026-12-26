@@ -112,6 +112,8 @@ Claude Code:
 makes the decisions that shouldn't depend on an agent reading its instructions well:
 which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
+One of them, `factory doctor`, finds what is wrong with a project's setup, such as
+factory files that were never pushed. It wasn't tried in another project yet.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may
