@@ -62,15 +62,16 @@ fails for another reason, try once more, then stop.
    - `factory changes --base refs/remotes/origin/main`
    - `factory secrets --base refs/remotes/origin/main`
 6. **Push the branch.** Only after `factory secrets` passes.
-7. **Review.** The reviewer works in a copy, so that it can't change what it judges.
+7. **Review.** The reviewer works in a copy, and a check shows if the real work changed.
    - Run `factory copy NEW_FOLDER` in the project, with a folder outside it that doesn't
      exist yet. It prints the commit. Run the project's `setup` in the copy, in an
      environment of its own.
    - Give the `reviewer` the task, the path of the copy, its environment and the base. Do
      not pass on what the builder said, or where the original is.
-   - When it is done, run `factory unchanged COMMIT` in the project, before you do anything
-     with its answer. If that fails, the work changed during the review, so the review
-     counts for nothing. Push nothing more, and stop as described below.
+   - When it is done, run `factory unchanged claude/factory-N COMMIT` in the project,
+     before you do anything with its answer. If that fails, the work changed during the
+     review, so the review counts for nothing. Push nothing more, and stop as described
+     below.
    - Delete the copy and its environment.
    - `APPROVE`: go on.
    - `CHANGES`: if you have a run name, save why with `factory record RUN N changes` and
@@ -79,8 +80,8 @@ fails for another reason, try once more, then stop.
      code or anything secret. Then send the points to the builder, and repeat from step 5.
      After two rounds of changes, stop as described below.
 8. **Take pictures** with `/take-pictures` if the change can be seen in a browser.
-9. **Open the pull request.** First run `factory unchanged COMMIT` once more, with the
-   commit that was approved. If it fails, go back to step 5. Open it for
+9. **Open the pull request.** First run `factory unchanged claude/factory-N COMMIT` once
+   more, with the commit that was approved. If it fails, go back to step 5. Open it for
    `claude/factory-N`, with the text below, or update the one that is open. Then record
    `pull-request` if you have a run name. Tell the owner it is ready, with the link.
 

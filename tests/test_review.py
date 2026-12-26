@@ -34,12 +34,17 @@ def test_the_copy_has_the_work_and_what_to_compare_it_with(work, copied):
     folder, head = copied
     assert head == read(work, "rev-parse", "HEAD") == read(folder, "rev-parse", "HEAD")
     assert (folder / "app.py").read_text() == "print(1)\n"
-    assert read(folder, "branch", "--show-current") == "work"
     assert read(folder, "diff", "--name-only", "origin/main...HEAD") == "app.py"
 
 
-def test_the_copy_cant_reach_github(copied):
-    assert read(copied[0], "remote") == ""
+def test_the_copy_does_not_say_where_the_work_or_github_is(work, copied):
+    folder, _ = copied
+    assert read(folder, "remote") == ""
+    github = read(work, "remote", "get-url", "origin")
+    for path in (folder / ".git").rglob("*"):
+        if path.is_file():
+            text = path.read_bytes()
+            assert str(work).encode() not in text and github.encode() not in text
 
 
 def test_what_happens_in_the_copy_changes_nothing(work, copied, capsys):
@@ -47,7 +52,7 @@ def test_what_happens_in_the_copy_changes_nothing(work, copied, capsys):
     git(folder, "config", "user.name", "Test")
     git(folder, "config", "user.email", "test@example.com")
     commit(folder, "app.py", "print(2)\n")
-    assert main(["unchanged", head, str(work)]) == 0
+    assert main(["unchanged", "work", head, str(work)]) == 0
     assert "still what was reviewed" in capsys.readouterr().out
 
 
@@ -61,27 +66,38 @@ def push_something_else(root):
     git(root, "reset", "--quiet", "--hard", "HEAD^")
 
 
+def delete_on_github(root):
+    git(root, "push", "--quiet", "origin", "--delete", "work")
+
+
+def switch_and_push(root):
+    git(root, "checkout", "--quiet", "-b", "other")
+    git(root, "push", "--quiet", "--force", "origin", "main:work")
+
+
+def hide_a_new_file(root):
+    git(root, "config", "status.showUntrackedFiles", "no")
+    (root / "new.py").write_text("")
+
+
 @pytest.mark.parametrize(
     ("change", "problem"),
     [
         (new_commit, "the work is now commit"),
         (lambda root: (root / "app.py").write_text(""), "not committed"),
         (lambda root: (root / "new.py").write_text(""), "not committed"),
+        (hide_a_new_file, "not committed"),
         (push_something_else, "work on GitHub is at"),
-        (lambda root: git(root, "checkout", "--detach"), "no branch"),
+        (delete_on_github, "work is not on GitHub"),
+        (switch_and_push, "other is checked out, not work"),
+        (switch_and_push, "work on GitHub is at"),
+        (lambda root: git(root, "checkout", "--detach"), "no branch is"),
     ],
 )
 def test_a_change_during_the_review_is_found(work, copied, capsys, change, problem):
     change(work)
-    assert main(["unchanged", copied[1], str(work)]) == 1
+    assert main(["unchanged", "work", copied[1], str(work)]) == 1
     assert problem in capsys.readouterr().err
-
-
-def test_work_that_is_not_on_github_yet_is_fine(online, tmp_path_factory, capsys):
-    folder = tmp_path_factory.mktemp("review") / "copy"
-    assert main(["copy", str(folder), str(online)]) == 0
-    head = read(online, "rev-parse", "HEAD")
-    assert main(["unchanged", head, str(online)]) == 0
 
 
 def test_no_copy_of_unfinished_work_or_over_other_files(work, tmp_path_factory, capsys):
@@ -98,7 +114,7 @@ def test_a_copy_from_a_worktree_and_a_shallow_clone(work, tmp_path_factory):
     folder = tmp_path_factory.mktemp("review")
     git(work, "worktree", "add", "--quiet", "-b", "other", str(folder / "tree"))
     assert main(["copy", str(folder / "a"), str(folder / "tree")]) == 0
-    assert read(folder / "a", "branch", "--show-current") == "other"
+    assert (folder / "a" / "app.py").exists()
     git(work, "clone", "--quiet", "--depth=1", f"file://{work}", str(folder / "small"))
     assert main(["copy", str(folder / "b"), str(folder / "small")]) == 0
     assert (folder / "b" / "app.py").exists()

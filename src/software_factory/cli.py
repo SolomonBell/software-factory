@@ -263,6 +263,7 @@ def _parser() -> argparse.ArgumentParser:
     add_root(own)
 
     same = add("unchanged", _unchanged, "fail if the work isn't what was reviewed")
+    same.add_argument("branch", help="the branch that was reviewed")
     same.add_argument("commit", help="the full commit that factory copy printed")
     add_root(same)
 
@@ -659,7 +660,7 @@ def _copy(args) -> list[str]:
 
 
 def _unchanged(args) -> list[str]:
-    problems = review.problems(args.root, args.commit)
+    problems = review.problems(args.root, args.branch, args.commit)
     if not problems:
         print("the work is still what was reviewed")
     return problems

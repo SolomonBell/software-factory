@@ -217,7 +217,8 @@ def page(
 def approved_at_first_review(entries: list[Entry]) -> bool | None:
     """Whether one task's first review approved it, or None if nobody can tell.
 
-    The log has no verdicts, so this works it out from the step after the review:
+    The log doesn't store an approval, and older logs don't say that work was sent back.
+    So this works it out from the step after the review:
     publishing means approved, and anything else means that changes were needed.
     A review that was cut off or still runs doesn't count, so the next one does.
     """

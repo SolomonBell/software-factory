@@ -41,7 +41,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | --- | --- | --- | --- |
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
-| 2. One task at a time | Planner, builder and reviewer | Reviews in a copy, so that the reviewer can't change what it judges | |
+| 2. One task at a time | Planner, builder and reviewer | Reviews in a copy, with a check that the real work didn't change meanwhile | |
 | 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |

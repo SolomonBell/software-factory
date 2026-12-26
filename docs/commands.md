@@ -18,8 +18,8 @@ agents use.
 - **See it as a web page:** `factory dashboard --out page.html` writes the same
   numbers to one HTML file, with a chart of finished tasks per day, a table of all
   tasks and the share of tasks that were approved at the first review. The log
-  doesn't store the reviewer's verdict, so that share is worked out from the order
-  of the steps. The page works without internet, on a phone and in dark mode. An
+  doesn't store an approval, and older logs don't say that work was sent back. So that
+  share is worked out from the order of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
 
   It also shows the [benchmark](benchmark.md) score of each finished run: the date
@@ -91,15 +91,16 @@ agents use.
 
 ## Reviewing in a copy
 
-`/run-task` uses these two commands, so that a reviewer can't change what it judges:
+`/run-task` uses these two commands to find out if the work changed while it was reviewed:
 
 ```sh
-factory copy ../review-12          # copies the last commit, and prints which one it is
-factory unchanged COMMIT           # fails if the work is no longer that commit
+factory copy ../review-12                     # copies the last commit, and prints which one
+factory unchanged claude/factory-12 COMMIT    # fails if the work is no longer that commit
 ```
 
-The copy has no connection to GitHub. `factory unchanged` looks at the last commit, at
-files that aren't committed, and at the branch on GitHub if it is there.
+The copy isn't connected to GitHub. `factory unchanged` looks at the last commit, at files
+that aren't committed, and at the branch on GitHub. It finds a change, but can't prevent
+one.
 
 ## Finding tasks that could be built at the same time
 

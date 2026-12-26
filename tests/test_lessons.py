@@ -3,8 +3,9 @@ from datetime import UTC, datetime
 
 import pytest
 from conftest import commit
+from test_task import issue
 
-from software_factory import dashboard, runlog, settings
+from software_factory import dashboard, queue, runlog, settings
 from software_factory.cli import main
 from software_factory.runlog import Entry
 
@@ -93,6 +94,14 @@ def test_a_task_that_was_sent_back_was_not_approved_at_first():
     steps = ["start", "review", "changes", "build", "review", "publish", "pull-request"]
     entries = [Entry(NOW, "a", step, 7) for step in steps]
     assert dashboard.approved_at_first_review(entries) is False
+
+
+def test_a_task_that_was_sent_back_goes_on_from_the_review():
+    steps = ["start", "plan", "build", "check", "review", "changes"]
+    entries = [Entry(NOW, "a", step, 7) for step in steps]
+    entries.append(Entry(NOW, "a", "stop"))
+    picked = queue.pick([issue()], entries, "b", NOW, None, ignore_schedule=True)
+    assert picked == queue.Pick(7, "review")
 
 
 def project(lessons):
