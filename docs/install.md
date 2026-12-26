@@ -5,9 +5,10 @@ of work, and Claude agents plan it, build it, test it and review it. You read th
 result and decide whether to merge it. [How it works](how-it-works.md) follows one
 task from start to finish.
 
-**No run has been tested in another repo yet.** The command below is tested, but
-the factory itself has only worked on its own repo so far. Try it on a project where
-a mistake doesn't matter.
+**This guide hasn't been followed from start to end in another repo yet.** Claude
+installed the files in one, a small test app, and the factory then built that app from
+its own repo. The installed agents and the installed check on GitHub haven't done any
+work there by themselves. Try it on a project where a mistake doesn't matter.
 
 You need:
 
@@ -237,6 +238,62 @@ you changed. Run `factory install path/to/project` again, without `--test` and `
 It keeps your `factory.toml`. If all other files are still the same as the factory's,
 that only adds the list. Otherwise it names the files that are in the way. Rename those
 and install again. Then put your own changes back.
+
+## Take it out again
+
+One command deletes what the install wrote. This is tested, but it hasn't been used on a
+real project yet.
+
+In a new terminal, first go to the folder where you cloned the factory and
+[activate the virtual environment](#1-run-the-command) again. Then give the command the
+folder of your project:
+
+```sh
+factory install path/to/project --remove
+```
+
+It deletes the files on the list `.claude/factory-files.json` that are still as the
+factory wrote them, then the list itself, and the folders that are empty after that. It
+prints the name of everything it deleted. These stay:
+
+- **Files that you changed.** The command lists them. Delete them by hand if you don't
+  need them. If `factory.yml` is one of them, it still runs on every pull request, so
+  delete it too.
+- **Links, and files in a linked folder.** The command lists these too, and never
+  follows a link.
+- **`factory.toml` and `schedule.toml`,** because they hold your own settings. You can
+  delete them by hand.
+- **Everything that isn't on the list.** The command never touches it.
+
+The command never commits, pushes or contacts GitHub. It ends with this list of what is
+left to do. Do the steps in order.
+
+1. **Stop the scheduled task.** Delete it at
+   [claude.ai/code/routines](https://claude.ai/code/routines). If it also works on other
+   projects, only take this project out of it.
+2. **Take the check out of the rule for `main`.** Under **Settings > Rules > Rulesets**,
+   open the rule and remove the required check `factory`, or delete the whole rule.
+   Otherwise GitHub waits for a check that no longer exists, and no pull request can be
+   merged anymore.
+3. **Commit the deletions.** Look through them, commit them and get them into `main`.
+4. **Delete the secret `FACTORY_TOKEN`** under **Settings > Secrets and variables >
+   Actions**.
+5. **Delete the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
+   **Issues > Labels**, if you don't use them.
+
+**If something fails halfway,** the command puts everything back as it was. If it can't
+put a file back, it tells you where that file is saved. After a power cut, run the
+command again. Once it has finished, you can delete a leftover folder whose name starts
+with `.factory-remove-`. If the command says that there is no list anymore, it had
+already deleted all its other files too, so you can delete that folder as well.
+
+**If your project has no list,** the command refuses, because it can't tell which files
+are the factory's. Do what the last paragraph of [Update the files](#update-the-files)
+says, then use `--remove`. If the list is damaged, restore it from git.
+
+**To install the factory again,** run the normal install without `--test`, unless you
+deleted `factory.toml`. A changed file that stayed is then in the way, so rename or
+delete it first.
 
 ## Limits
 

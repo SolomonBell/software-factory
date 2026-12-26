@@ -134,6 +134,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="bring the files up to date, but keep the ones you changed",
     )
+    action.add_argument(
+        "--remove",
+        action="store_true",
+        help="take the factory's files out again, but keep the ones you changed",
+    )
     setup.add_argument(
         "--name",
         help=f"project name for a new {settings.FILENAME} (default: the folder's name)",
@@ -408,6 +413,8 @@ def _init(args) -> list[str]:
 def _install(args) -> list[str]:
     if args.update:
         return _update(args)
+    if args.remove:
+        return _take_out(args)
     written = install.install(args.root, args.test, args.name)
     if written:
         count = "1 file" if len(written) == 1 else f"{len(written)} files"
@@ -437,11 +444,7 @@ def _update(args) -> list[str]:
         ("Not brought back, because you deleted them:", done.deleted),
         ("No longer in the factory, so delete them if you don't use them:", done.gone),
     ]
-    blocks = [
-        "\n".join([title, *(f"  {_on_one_line(name)}" for name in names)])
-        for title, names in groups
-        if names
-    ]
+    blocks = _blocks(groups)
     if done.replaced or done.added:
         blocks.insert(0, f"Updated {args.root}.")
         end = "Look through the changes, then commit them and push them to main."
@@ -453,6 +456,52 @@ def _update(args) -> list[str]:
     blocks.append("An update never changes factory.toml.")
     _print_safely("\n\n".join([*blocks, *([end] if end else [])]))
     return []
+
+
+def _take_out(args) -> list[str]:
+    if args.name is not None:
+        return ["--name can't be used with --remove, so nothing was changed"]
+    done = install.remove(args.root)
+    count = "1 file" if len(done.deleted) == 1 else f"{len(done.deleted)} files"
+    blocks = _blocks(
+        [
+            (f"Deleted {count} in {args.root}:", done.deleted),
+            (
+                "Deleted these folders, because they were empty after that:",
+                done.folders,
+            ),
+            (
+                "Left as they are, because you changed them after the factory wrote "
+                "them:",
+                done.changed,
+            ),
+            (
+                "Left as they are, because they are links or not normal files, or are "
+                "in a linked folder:",
+                done.blocked,
+            ),
+        ]
+    )
+    blocks.append(
+        f"{settings.FILENAME} and {schedule.FILENAME} are never deleted, because they "
+        "hold your own settings.\nYou can delete them by hand."
+    )
+    if done.leftover:
+        blocks.append(
+            "This temporary folder couldn't be deleted, so delete it by hand:\n"
+            f"  {_on_one_line(str(done.leftover))}"
+        )
+    _print_safely("\n\n".join([*blocks, install.LEFT_TO_DO]))
+    return []
+
+
+def _blocks(groups: list[tuple[str, list[str]]]) -> list[str]:
+    """Each title with its names below it, without the groups that have no names."""
+    return [
+        "\n".join([title, *(f"  {_on_one_line(name)}" for name in names)])
+        for title, names in groups
+        if names
+    ]
 
 
 def _new(args) -> list[str]:

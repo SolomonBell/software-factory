@@ -288,6 +288,8 @@ node_modules/
 
 
 VERCELIGNORE = """\
+.claude/
+.github/
 README.md
 factory.toml
 tests/

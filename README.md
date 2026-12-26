@@ -8,9 +8,9 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 26, 2026, it had built more than 35 tasks for this repo in seven runs. The
-first six took between 10 and 80 minutes each. Whole apps, launches and other projects
-are built but not tried for real yet, as the table below shows.
+December 26, 2026, it had built more than 40 tasks for this repo. That day it also built
+its first whole app from a written idea: TestIdea, a small planner that only tests the
+factory. Putting an app online hasn't been tried yet. The table below shows what works.
 
 ## How a task moves through it
 
@@ -44,24 +44,23 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
 | 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
-| 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
+| 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried once, with TestIdea: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, the next runs save which model built each task. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Up to three builders at once, if their plans don't change the same code. Two worked at once in two runs, and three in the run after that. All three tasks were approved at the first review | | |
-| 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md). The second one on it is TestIdea, a made-up planner app that only tests the factory. No run has worked on it yet | |
+| 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both | | |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
-| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo | A license that lets others use it |
+| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo, but this repo's agents built that app. The installed ones haven't built anything by themselves yet, and nobody but Claude has installed them | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
-| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tested only with tiny made-up trainings | Using them on a real project, which needs phase 9 |
+| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tried once on real public data, in [an example that reads handwritten digits](examples/digits/README.md). Not tried on a graphics card or a real project | Using them on a real project |
 
 **What comes next,** in this order:
 
-1. Phases 4 and 9: build TestIdea from its written idea, in a repo of its own.
-2. Phase 5: put it online, after the owner's yes.
-3. Phase 12: turn it into a full-size app.
-4. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
+1. Phase 5: put TestIdea online, after the owner's yes.
+2. Phase 12: turn it into a full-size app.
+3. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
    limit cuts off a run.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
@@ -114,7 +113,7 @@ makes the decisions that shouldn't depend on an agent reading its instructions w
 which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 One of them, `factory doctor`, finds what is wrong with a project's setup, such as
-factory files that were never pushed. It wasn't tried in another project yet.
+factory files that were never pushed. It hasn't found a real problem in another project yet.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may

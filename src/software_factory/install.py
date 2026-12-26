@@ -4,11 +4,12 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import tempfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from software_factory import init, settings
+from software_factory import init, schedule, settings
 
 PACKAGE = Path(__file__).parent
 CHECKS = ".github/workflows/factory.yml"
@@ -60,6 +61,18 @@ What you still have to do (docs/install.md in the factory's repo explains each s
   5. Add a schedule.toml with the hours when the factory may work.
   6. On claude.ai, create the scheduled task, and keep usage credits off."""
 
+LEFT_TO_DO = """\
+What you still have to do on GitHub and claude.ai, because this command can't do it
+(docs/install.md in the factory's repo explains each step):
+  1. On claude.ai, delete the scheduled task. If it also works on other projects, only
+     take this project out of it.
+  2. On GitHub, take the required check called factory out of the rule for main, or
+     delete the rule. Otherwise no pull request can be merged anymore.
+  3. Look through the deletions, then commit them and get them into main.
+  4. On GitHub, delete the secret FACTORY_TOKEN.
+  5. On GitHub, delete the labels ready, needs-owner, pause, idea, suggestion if you
+     don't use them."""
+
 
 @dataclass(frozen=True)
 class Update:
@@ -70,6 +83,18 @@ class Update:
     kept: list[str] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
     gone: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Removal:
+    """What taking the factory out did with each file."""
+
+    deleted: list[str] = field(default_factory=list)
+    folders: list[str] = field(default_factory=list)
+    changed: list[str] = field(default_factory=list)
+    blocked: list[str] = field(default_factory=list)
+    # The temporary folder, if it couldn't be deleted at the end.
+    leftover: Path | None = None
 
 
 def install(root: Path, test: str | None = None, name: str | None = None) -> list[str]:
@@ -156,6 +181,138 @@ def _compare(
     return done, sums
 
 
+def remove(root: Path) -> Removal:
+    """Delete the files that are still as the factory wrote them, and their list.
+
+    This doesn't look at the factory's newest files or at what factory.toml says, so
+    it also works for an old install or with broken settings.
+    """
+    _check_repo(root)
+    old = _read_list(root)
+    if old is None:
+        problem = (
+            f"there is no {LIST} in {root}, so the factory can't tell which files are "
+            "its own. Nothing was deleted. If the factory is still installed there, "
+            "restore the list from git, or run factory install again without --test "
+            "and --name to write a new one. Then use --remove again. docs/install.md "
+            "in the factory's repo explains it"
+        )
+        raise settings.SettingsError([problem])
+    if not all(_is_plain(name) for name in old):
+        raise _damaged()
+    try:
+        deleted, changed, blocked = _sort_out(root, old)
+    except OSError as error:
+        raise _unreadable(error) from None
+    # The list goes last, so that a run cut off by a power cut can be repeated.
+    deleted.append(LIST)
+    folders, leftover = _delete(root, deleted)
+    return Removal(deleted, folders, changed, blocked, leftover)
+
+
+def _is_plain(name: str) -> bool:
+    """Whether a name on the list can be one of the factory's files in the project."""
+    try:
+        name.encode()
+    except UnicodeEncodeError:
+        return False
+    path = PurePosixPath(name)
+    return (
+        bool(path.parts)
+        and path.as_posix() == name
+        and not path.is_absolute()
+        and ".." not in path.parts
+        and not any(character in name for character in "\\\0")
+        and not PureWindowsPath(name).drive
+        # Some systems see no difference between upper and lower case.
+        and path.parts[0].lower() != ".git"
+        and name.lower() != LIST
+    )
+
+
+def _sort_out(
+    root: Path, old: dict[str, str]
+) -> tuple[list[str], list[str], list[str]]:
+    """Which files to delete, which the owner changed, and which are links or such."""
+    untouched, changed, blocked = [], [], []
+    for name in sorted(old):
+        if name.lower() in (settings.FILENAME, schedule.FILENAME):
+            continue
+        path = root / name
+        if _blocked_parent(root, name):
+            blocked.append(name)
+            continue
+        try:
+            # Unlike exists(), this raises if the file is there but out of reach.
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            continue  # The owner already deleted it.
+        if not stat.S_ISREG(mode):
+            blocked.append(name)
+        elif _checksum(path.read_bytes()) == old[name]:
+            untouched.append(name)
+        else:
+            changed.append(name)
+    return untouched, changed, blocked
+
+
+def _delete(root: Path, names: list[str]) -> tuple[list[str], Path | None]:
+    """Delete every file and the folders this empties, or put everything back.
+
+    Returns those folders, and the temporary folder if it couldn't be deleted.
+    """
+    moved: list[tuple[Path, Path]] = []
+    emptied: list[tuple[Path, int]] = []
+    parents = {parent for name in names for parent in PurePosixPath(name).parents[:-1]}
+    folder = None
+    action = "create a temporary folder"
+    try:
+        folder = Path(tempfile.mkdtemp(prefix=".factory-remove-", dir=root))
+        for number, name in enumerate(names):
+            action = f"delete {name}"
+            backup = folder / f"{number}.old"
+            # Noted first, so that Ctrl+C can't come between the move and the note.
+            moved.append((root / name, backup))
+            os.replace(root / name, backup)
+        for parent in sorted(parents, key=lambda each: len(each.parts), reverse=True):
+            action, path = f"delete {parent}", root / parent
+            if path.is_dir() and not any(path.iterdir()):
+                emptied.append((path, stat.S_IMODE(path.stat().st_mode)))
+                path.rmdir()
+    except BaseException as error:
+        problems = _move_back(moved, emptied)
+        if folder and not problems:
+            shutil.rmtree(folder, ignore_errors=True)
+        if not isinstance(error, OSError) and not problems:
+            raise
+        raise _failed(action, error, problems) from None
+    shutil.rmtree(folder, ignore_errors=True)
+    folders = sorted(path.relative_to(root).as_posix() for path, _ in emptied)
+    return folders, folder if folder.exists() else None
+
+
+def _move_back(
+    moved: list[tuple[Path, Path]], emptied: list[tuple[Path, int]]
+) -> list[str]:
+    """Undo a removal, and say what could not be put back."""
+    problems = []
+    for path, mode in reversed(emptied):
+        try:
+            if not path.is_dir():
+                path.mkdir()
+                path.chmod(mode)
+        except OSError:
+            problems.append(f"can't create the folder {path} again")
+    for path, backup in reversed(moved):
+        try:
+            # Without a backup, the move never happened.
+            if os.path.lexists(backup):
+                os.replace(backup, path)
+        except OSError:
+            problems.append(f"can't put back {path}, but the file is saved as {backup}")
+    return problems
+
+
 def _check_repo(root: Path) -> None:
     if not root.is_dir():
         raise settings.SettingsError([f"no folder at {root}"])
@@ -233,9 +390,13 @@ def _read_list(root: Path) -> dict[str, str] | None:
     except (ValueError, LookupError, TypeError, RecursionError):
         valid = False
     if not valid:
-        problem = f"{LIST} is damaged. Restore it from git. Nothing was changed"
-        raise settings.SettingsError([problem])
+        raise _damaged()
     return sums
+
+
+def _damaged() -> settings.SettingsError:
+    problem = f"{LIST} is damaged. Restore it from git. Nothing was changed"
+    return settings.SettingsError([problem])
 
 
 def _render_list(sums: dict[str, str]) -> bytes:
@@ -356,12 +517,19 @@ def _write(root: Path, new: dict[str, bytes], replacements: dict[str, bytes]) ->
             shutil.rmtree(folder, ignore_errors=True)
         if not isinstance(error, OSError) and not problems:
             raise
-        reason = getattr(error, "strerror", None) or type(error).__name__
-        end = "" if problems else ", so nothing was changed"
-        problem = f"can't write {name}: {reason}{end}"
-        raise settings.SettingsError([problem, *problems]) from None
+        raise _failed(f"write {name}", error, problems) from None
     if folder:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+def _failed(
+    action: str, error: BaseException, problems: list[str]
+) -> settings.SettingsError:
+    """Say what failed, and what could not be undone."""
+    reason = getattr(error, "strerror", None) or type(error).__name__
+    end = "" if problems else ", so nothing was changed"
+    problem = f"can't {action}: {reason}{end}"
+    return settings.SettingsError([problem, *problems])
 
 
 def _create(root: Path, name: str, content: bytes, created: list[Path]) -> None:
