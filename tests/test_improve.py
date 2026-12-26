@@ -50,16 +50,17 @@ def factory(repo):
     return repo
 
 
-def save(repo, **solved):
+def save(repo, model="haiku", **solved):
     """Save results as {version: [(easy, hard, held back), ...]}, one per round."""
     lines = []
     for version, rounds in solved.items():
         sha = improve.git.run(repo, "rev-parse", "--short", version).strip()
         for easy, hard, held in rounds:
+            start = {"factory": sha, "model": model}
             lines += [
-                {"factory": sha, "task": "easy", "solved": easy},
-                {"factory": sha, "task": "hard", "solved": hard},
-                {"factory": sha, "task": "held back", "solved": held, "total": 1},
+                start | {"task": "easy", "solved": easy},
+                start | {"task": "hard", "solved": hard},
+                start | {"task": "held back", "solved": held, "total": 1},
             ]
     text = "".join(json.dumps(line) + "\n" for line in lines)
     path = repo / "benchmark/first-builds.jsonl"
@@ -123,6 +124,17 @@ def test_both_versions_need_every_task_equally_often(factory, capsys):
     save(factory, new=[(True, True, 1)] * 2)
     assert compare(factory) == 1
     assert "old: held back was done 2 times, not 3" in capsys.readouterr().err
+
+
+def test_only_what_the_smallest_model_did_counts(factory, capsys):
+    save(
+        factory, model="sonnet", old=[(False, False, 0)] * 2, new=[(True, True, 1)] * 2
+    )
+    assert compare(factory) == 1
+    assert "old: easy was done 0 times, not 2" in capsys.readouterr().err
+    save(factory, old=[(True, False, 0)] * 2, new=[(True, True, 0)] * 2)
+    assert compare(factory) == 1
+    assert "| Tasks solved | 2 of 6 | 4 of 6 |" in capsys.readouterr().out
 
 
 def test_one_round_is_not_enough(factory, capsys):

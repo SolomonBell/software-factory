@@ -16,6 +16,10 @@ from software_factory import benchmark, git
 # What the builder's first try is worth, before the reviewer finds its mistakes. The
 # scores of the whole factory are in another file, because they mean something else.
 RESULTS = f"{benchmark.FOLDER}/first-builds.jsonl"
+# A change is tested on the smallest model, because it makes the most mistakes and costs
+# the least. The other one only shows that the change doesn't harm its work.
+MODEL = "haiku"
+MODELS = (MODEL, "sonnet")
 BUILDER = ".claude/agents/builder.md"
 HELD_BACK = "held back"
 
@@ -132,12 +136,14 @@ def _later_problems(root: Path, old: str, new: str) -> list[str]:
 
 
 def compare(root: Path, old: str, new: str) -> Comparison:
-    """Compare two versions by the results saved for their commits."""
+    """Compare two versions by what MODEL did, as saved for their commits."""
     lines = _results(root)
     counts = {}
     for name in (old, new):
         commit = _commit(root, name)
-        counts[name] = [r for r in lines if _is_for(r, commit)]
+        counts[name] = [
+            r for r in lines if _is_for(r, commit) and r.get("model") == MODEL
+        ]
     all_old, all_new = (_count(counts[name]) for name in (old, new))
     # One round is enough to give up, but never enough to call a change better.
     gave_up = all_new.solved <= all_old.solved and not _gaps(root, counts, 1)

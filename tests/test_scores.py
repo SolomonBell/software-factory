@@ -185,6 +185,10 @@ def test_another_number_of_held_back_tasks_is_another_list(load):
     assert run == Run(date(2027, 1, 5), 2, 4, old_tasks=True)
 
 
+def a_try(task, solved, model="haiku", **more):
+    return line(task, solved, model=model, **more)
+
+
 def first_tries(root, *lines):
     (root / "benchmark").mkdir(exist_ok=True)
     (root / "benchmark" / "first-builds.jsonl").write_text("\n".join(lines))
@@ -197,22 +201,35 @@ def first_tries(root, *lines):
 def test_a_longer_name_of_a_commit_is_the_same_version(tmp_path, first, later):
     found = first_tries(
         tmp_path,
-        line("alpha", True, factory=first),
-        line("alpha", False, day=6, factory=later),
+        a_try("alpha", True, factory=first),
+        a_try("alpha", False, day=6, factory=later),
     )
-    assert found == (Version(first, date(2027, 1, 6), 1, 2),)
+    assert found == (Version(first, "haiku", date(2027, 1, 6), 1, 2),)
 
 
 def test_two_rounds_of_first_tries_are_added_up(tmp_path):
     rounds = [
-        line("alpha", True, factory="abc1234"),
-        line("held back", 1, total=2, factory="abc1234"),
+        a_try("alpha", True, factory="abc1234"),
+        a_try("held back", 1, total=2, factory="abc1234"),
     ]
     found = first_tries(tmp_path, *rounds, *rounds)
-    assert found == (Version("abc1234", date(2027, 1, 5), 4, 6),)
+    assert found == (Version("abc1234", "haiku", date(2027, 1, 5), 4, 6),)
+
+
+def test_each_model_has_its_own_sum(tmp_path):
+    found = first_tries(
+        tmp_path,
+        a_try("alpha", True, "sonnet", factory="abc1234"),
+        a_try("alpha", False, factory="abc1234"),
+        a_try("bravo", True, "sonnet", day=6, factory="abc12345"),
+    )
+    assert found == (
+        Version("abc1234", "sonnet", date(2027, 1, 6), 2, 2),
+        Version("abc1234", "haiku", date(2027, 1, 5), 0, 1),
+    )
 
 
 @pytest.mark.parametrize("factory", ["abc123", "a" * 65, "ABC1234", "HEAD~1234", ""])
 def test_a_first_try_needs_a_commit(tmp_path, factory):
     with pytest.raises(BenchmarkError, match='line 1: "factory" must be a commit'):
-        first_tries(tmp_path, line("alpha", True, factory=factory))
+        first_tries(tmp_path, a_try("alpha", True, factory=factory))

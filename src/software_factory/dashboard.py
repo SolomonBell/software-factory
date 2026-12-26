@@ -395,9 +395,10 @@ def _score(run: Run) -> str:
 
 def _first_tries(versions: Sequence[Version]) -> str:
     note = (
-        "This is what the lighter model got right before anyone reviewed its work, "
-        "for each version of the builder's instructions, so it can't be compared "
-        "with the benchmark score. A small difference between versions can be luck."
+        "This is what a lighter model got right before anyone reviewed its work, for "
+        "each version of the builder's instructions, so it can't be compared with the "
+        "benchmark score. Compare only rows of the same model. A small difference "
+        "between versions can be luck."
     )
     names = ("Version", "Last result (UTC)", "Tasks solved")
     parts = [
@@ -411,8 +412,8 @@ def _first_tries(versions: Sequence[Version]) -> str:
 def _version(version: Version) -> str:
     width = round(100 * version.solved / version.total)
     solved = f"{version.solved} of {version.total}"
-    commit = _safe(version.commit)
-    return _row(commit, solved, width, "count wide", day=version.date)
+    label = f"{_safe(version.commit)}<br>({version.model})"
+    return _row(label, solved, width, "count wide", day=version.date)
 
 
 def _bar_table(names: tuple[str, ...], rows: list[str]) -> str:

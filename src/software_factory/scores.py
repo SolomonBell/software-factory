@@ -14,7 +14,7 @@ from pathlib import Path
 
 from software_factory import git
 from software_factory.benchmark import FOLDER, BenchmarkError, Task, tasks
-from software_factory.improve import HELD_BACK
+from software_factory.improve import HELD_BACK, MODELS
 from software_factory.improve import RESULTS as FIRST_TRIES
 
 RESULTS = f"{FOLDER}/results.jsonl"
@@ -37,9 +37,10 @@ class Scores:
 
 @dataclass(frozen=True)
 class Version:
-    """The builder's first tries with one version of its instructions."""
+    """One model's first tries with one version of the builder's instructions."""
 
     commit: str  # As the first of its lines writes it.
+    model: str
     date: datetime.date  # The day of its last line in the file.
     solved: int
     total: int
@@ -76,23 +77,28 @@ def load(root: Path) -> Scores:
 
 
 def first_tries(root: Path) -> tuple[Version, ...]:
-    """One sum for each version, in the order in which they first appear."""
-    versions: dict[str, list[dict]] = {}
-    for result in _results(root / FIRST_TRIES, needs_commit=True):
-        commit = result["commit"]
+    """One sum for each version and model, in the order in which they first appear."""
+    versions: dict[tuple[str, str], list[dict]] = {}
+    for result in _results(root / FIRST_TRIES, is_first_try=True):
+        commit, model = result["commit"], result["model"]
         # Git can give a longer short name for the same commit later.
-        same = (v for v in versions if v.startswith(commit) or commit.startswith(v))
-        versions.setdefault(next(same, commit), []).append(result)
-    return tuple(_version(commit, lines) for commit, lines in versions.items())
+        same = (
+            known
+            for known, its_model in versions
+            if its_model == model
+            and (known.startswith(commit) or commit.startswith(known))
+        )
+        versions.setdefault((next(same, commit), model), []).append(result)
+    return tuple(_version(*name, lines) for name, lines in versions.items())
 
 
-def _version(commit: str, results: list[dict]) -> Version:
+def _version(commit: str, model: str, results: list[dict]) -> Version:
     solved = sum(result["solved"] for result in results)
     total = sum(result["total"] for result in results)
-    return Version(commit, results[-1]["date"], solved, total)
+    return Version(commit, model, results[-1]["date"], solved, total)
 
 
-def _results(path: Path, needs_commit: bool = False) -> list[dict]:
+def _results(path: Path, is_first_try: bool = False) -> list[dict]:
     try:
         lines = path.read_bytes().split(b"\n")
     except FileNotFoundError:
@@ -104,7 +110,7 @@ def _results(path: Path, needs_commit: bool = False) -> list[dict]:
         if not line.strip():
             continue
         try:
-            results.append(_result(line, needs_commit))
+            results.append(_result(line, is_first_try))
         except (ValueError, RecursionError) as error:
             # The parser's own message could repeat what is on the line.
             known = isinstance(error, _Invalid)
@@ -117,7 +123,7 @@ class _Invalid(ValueError):
     """A line is JSON, but not a result. Says why."""
 
 
-def _result(line: bytes, needs_commit: bool) -> dict:
+def _result(line: bytes, is_first_try: bool) -> dict:
     """The date, commit, task, solved and total of one line."""
     found = json.loads(line.decode("utf-8"))
     if not isinstance(found, dict):
@@ -137,11 +143,14 @@ def _result(line: bytes, needs_commit: bool) -> dict:
         if not isinstance(solved, bool):
             raise _Invalid('"solved" must be true or false')
     date = _date(found.get("date"))
-    if needs_commit and not _is_commit(found.get("factory")):
+    if is_first_try and not _is_commit(found.get("factory")):
         raise _Invalid('"factory" must be a commit')
+    if is_first_try and found.get("model") not in MODELS:
+        raise _Invalid(f'"model" must be one of {", ".join(MODELS)}')
     return {
         "date": date,
         "commit": found.get("factory"),
+        "model": found.get("model"),
         "task": task,
         "solved": int(solved),
         "total": total,

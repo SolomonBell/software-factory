@@ -67,9 +67,9 @@ hardly any room to do better. It is also slow, because each task needs several a
 
 So `/improve-factory` tests something smaller: the builder's first try, before anyone
 reviews it. The builder always gets the same plan, from `benchmark/TASK/plan.txt`, and
-the lighter model Sonnet does the work. If its first try gets better, there is less to
-fix, and more work can go to the lighter model. Both would save usage. A task is solved
-by the same rules as above.
+Haiku, the smallest Claude model, does the work. The factory doesn't use Haiku for real
+tasks yet. If its first try gets good enough, it could build some of them, which would
+save usage. A task is solved by the same rules as above.
 
 1. The builder does all six tasks once with the old instructions. If it misses at most
    one, the test stops, because a change could then hardly turn out clearly better.
@@ -77,8 +77,11 @@ by the same rules as above.
    something to the builder's instructions.
 3. The builder does the tasks again with the new instructions. If that solved more, both
    versions do a second round.
+4. If the gain is big enough, Sonnet does the tasks once with the new instructions,
+   because it builds the factory's small tasks. If it solves fewer than 4 of the 6, the
+   change isn't suggested. One round can only show big harm, not small harm.
 
-Then this command decides:
+After step 3, this command decides if the gain is big enough:
 
     factory benchmark compare OLD NEW
 
@@ -94,7 +97,13 @@ instructions can't be tested this way. The results are in `benchmark/first-build
 and don't count as benchmark scores. `factory dashboard` shows them in a section of
 their own.
 
-This hasn't been done yet.
+**First test, December 25, 2026.** Sonnet did the work, because Haiku wasn't used for this
+yet. It solved 5 of the 6 tasks at its first try, so the test stopped after step 1 and
+changed nothing. It was one round, so one task more or less could be luck. After that,
+the test was changed to use Haiku, which was expected to make more mistakes. This leaves
+more room for a gain, but a gain on Haiku doesn't prove one on the bigger models.
+
+No change to the instructions has been written or tested yet.
 
 ## Adding a task
 
