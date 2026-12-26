@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
@@ -1013,6 +1014,45 @@ def test_the_two_tables_work_offline_on_a_phone_and_in_dark_mode():
         "  white-space: normal;\n}"
     )
     assert wrap in shown.html
+
+
+def test_the_tables_with_bars_can_get_narrow_on_a_phone(tries_page):
+    # A test without a browser can't measure widths, so this checks what the
+    # fitting is made of: nothing in the HTML that the phone rules can't change.
+    shown = tries_page(a_try("alpha", True, "abc1234"))
+    middle = [attrs for tag, attrs in shown.tags if tag == "td" and attrs]
+    assert middle and all(attrs == {"class": "between"} for attrs in middle)
+    assert shown.headed("Step") and try_rows(shown)
+    styled = {attrs.get("class") for _, attrs in shown.tags if "style" in attrs}
+    assert styled == {"bar"}
+    # The bar can only move below the count if it comes right after it.
+    assert re.search(
+        r'<span class="count wide">[^<]*</span><span class="track">', shown.html
+    )
+
+    style = shown.html.split("<style>\n")[1].split("</style>")[0]
+    wide, phone = style.split("@media (max-width: 30rem) {\n")
+    assert ".chart .between {\n  width: 1%;\n  padding-right: 1rem;\n}" in wide
+    assert wide.count("white-space: normal") == 1  # The meaning of a mistake.
+    assert "overflow-wrap: break-word" not in wide
+    # The block is the last one, so that it wins over the rules above it.
+    assert phone.endswith("\n  }\n}\n")
+    assert "\n}" not in phone.removesuffix("}\n")
+    rules = {
+        " ".join(selectors.split()): body.split()
+        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", phone)
+    }
+
+    def rule(selectors):
+        return " ".join(rules[selectors])
+
+    header = rule(".chart thead th, .mistakes thead th")
+    assert "white-space: normal;" in header
+    assert "overflow-wrap: break-word;" in header
+    gaps = ".chart th, .chart .between, .mistakes th, .mistakes td:not(:last-child)"
+    assert rule(gaps) == "padding-right: 0.5rem;"
+    assert rule(".day") == "flex-wrap: wrap;"
+    assert rule(".count.wide, .count.wide + .track") == "flex-basis: 100%;"
 
 
 def test_the_docs_describe_the_time_and_the_mistakes():

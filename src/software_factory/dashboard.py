@@ -130,6 +130,12 @@ td {
   padding-right: 0;
 }
 
+/* A narrow column, so that the bars get the rest of the room. */
+.chart .between {
+  width: 1%;
+  padding-right: 1rem;
+}
+
 .mistakes th,
 .mistakes td {
   vertical-align: top;
@@ -169,6 +175,37 @@ td {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Without this, the page is too wide for the narrowest phones. It must stay last,
+   so that it wins over the rules above. */
+@media (max-width: 30rem) {
+  .chart thead th,
+  .mistakes thead th {
+    overflow-wrap: break-word;
+    vertical-align: bottom;
+    white-space: normal;
+  }
+
+  .chart th,
+  .chart .between,
+  .mistakes th,
+  .mistakes td:not(:last-child) {
+    padding-right: 0.5rem;
+  }
+
+  .chart .between {
+    font-size: 0.875rem;
+  }
+
+  .day {
+    flex-wrap: wrap;
+  }
+
+  .count.wide,
+  .count.wide + .track {
+    flex-basis: 100%;
+  }
 }
 """
 
@@ -518,9 +555,7 @@ def _row(
     between: object | None = None,
 ) -> str:
     bar = f'<span class="bar" style="width: {width}%"></span>'
-    # A narrow column, so that the bars get the rest of the room.
-    style = "width: 1%; padding-right: 1rem"
-    middle = "" if between is None else f'<td style="{style}">{between}</td>'
+    middle = "" if between is None else f'<td class="between">{between}</td>'
     return (
         f'<tr><th scope="row">{label}</th>{middle}<td><div class="day">'
         f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'

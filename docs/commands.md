@@ -61,7 +61,8 @@ agents use.
   found, a table of all tasks and the share of tasks that were approved at the first
   review. The log
   doesn't store an approval, and older logs don't say that work was sent back. So that
-  share is worked out from the order of the steps. The page works without internet, on a phone and in dark mode. An
+  share is worked out from the order of the steps. The page works without internet and in dark mode. It fits on phones from 320 pixels
+  wide, where only the table of all tasks scrolls sideways, within itself. An
   existing file is replaced.
 
   The section "Time per step" shows the working time for plan, build, check, review
