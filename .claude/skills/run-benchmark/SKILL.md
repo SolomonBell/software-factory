@@ -54,6 +54,12 @@ be worth nothing.
      `claude/factory-N` in FOLDER, with the issue number from
      `benchmark/tasks.toml`. Tell each agent to work only in FOLDER and not to
      look at GitHub, other folders or installed copies of the project.
+   - The reviewer works in FOLDER too, because the `factory` of these old versions can't
+     make a copy or check for changes. Do the check yourself: before and after the
+     review, `git rev-parse HEAD` must give the same commit, and
+     `git status --porcelain --untracked-files=all` must show nothing. If not, commit
+     nothing of it, and stop the run and say so. There is no run name, so nothing is
+     recorded, also not why a review sent work back.
    - If an agent asks a question or gets stuck, don't answer it. Commit what
      there is and score that.
 3. **Score.** Run `factory benchmark score TASK FOLDER` after each task, or

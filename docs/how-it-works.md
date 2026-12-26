@@ -40,8 +40,10 @@ flowchart TD
    [`factory changes`](../src/software_factory/changes.py) for protected files and
    [`factory secrets`](../src/software_factory/secrets.py) for passwords and keys.
    Then it pushes the branch.
-7. **Review.** The [reviewer](../.claude/agents/reviewer.md) tries the result. It
-   approves, or lists what to fix.
+7. **Review.** The [reviewer](../.claude/agents/reviewer.md) tries the result in a copy.
+   It approves, or lists what to fix. Then
+   [`factory unchanged`](../src/software_factory/review.py) makes sure that the work is
+   still what was reviewed.
 8. **Pull request.** `/run-task` opens it, and
    [GitHub repeats the checks](../.github/workflows/tests.yml).
 9. **Merge.** The owner reads the pull request and decides. See the
@@ -51,6 +53,19 @@ flowchart TD
 
 **A separate reviewer.** A builder's explanation can make a mistake sound right. The
 reviewer isn't given it, so it has to judge what the code does.
+
+**Reviews in a copy.** The reviewer has to run commands to try the work, so it could also
+change it. It gets a copy without a connection to GitHub. Afterwards, the work must still
+be the exact commit that was copied. If it isn't, the review counts for nothing and the
+task goes back to the owner. The tester of a whole app works in the same way.
+
+**Lessons from mistakes.** When a review sends work back, the run log keeps the reasons,
+each with a kind such as `missed-case` or `docs`. If the same mistake shows up in several
+tasks, [`/learn-lessons`](../.claude/skills/learn-lessons/SKILL.md) suggests one short
+lesson for `factory.toml`, which the builder reads before every task. There can be only
+ten. A bad lesson does harm every time, so the owner decides on each one, and lessons
+that don't help get taken out. The benchmark can't measure them, because its tasks start
+from older versions of the project.
 
 **The log branch as a lock.** The run log is a file on the `claude/factory-log`
 branch. GitHub refuses a push that isn't based on the newest version. If two runs
@@ -100,6 +115,8 @@ the commands:
   nightly limit, other runs and a waiting undo. It skips a task after five unfinished attempts.
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
+- **What was reviewed.** `factory unchanged` fails if the work, or its branch on GitHub,
+  is no longer the commit that the reviewer got.
 - **What is in the change.** Tests, protected files and secrets are checked before
   work goes to review, and again by GitHub on the pull request. When a task has to
   stop, unfinished work may be pushed after only the secrets check. Without a pull
@@ -109,8 +126,9 @@ Only an instruction to an agent:
 
 - Running these commands at all, and stopping when they say so.
 - Recording each step, so that other runs can see it.
-- Changing no files as planner or reviewer. They have no editing tools, but they can
-  run commands.
+- Changing no files as planner, specialist or reviewer. They have no editing tools, but
+  they can run commands. A change by the reviewer or the tester gets found, but nothing
+  stops them from looking for the original or using GitHub.
 - Keeping the builder's explanation from the reviewer.
 - Stopping after two rounds of review, and choosing the builder's model.
 - Never merging, never spending money, and putting an app online only after the

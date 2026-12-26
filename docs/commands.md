@@ -18,8 +18,8 @@ agents use.
 - **See it as a web page:** `factory dashboard --out page.html` writes the same
   numbers to one HTML file, with a chart of finished tasks per day, a table of all
   tasks and the share of tasks that were approved at the first review. The log
-  doesn't store the reviewer's verdict, so that share is worked out from the order
-  of the steps. The page works without internet, on a phone and in dark mode. An
+  doesn't store an approval, and older logs don't say that work was sent back. So that
+  share is worked out from the order of the steps. The page works without internet, on a phone and in dark mode. An
   existing file is replaced.
 
   It also shows the [benchmark](benchmark.md) score of each finished run: the date
@@ -83,6 +83,24 @@ agents use.
   12 with the date, time and run. A blank line means that a different run picked
   it up. Times are in the time zone from `schedule.toml`, or in UTC without that
   file.
+
+  If the reviewer sent the work back, its reasons are below that step.
+- **See why reviews sent work back:** `factory lessons` lists the reasons by kind, with
+  the kinds that the most tasks had first. The log has them only for reviews since
+  December 26, 2026. `/learn-lessons` uses this to suggest lessons for the builder.
+
+## Reviewing in a copy
+
+`/run-task` uses these two commands to find out if the work changed while it was reviewed:
+
+```sh
+factory copy ../review-12                     # copies the last commit, and prints which one
+factory unchanged claude/factory-12 COMMIT    # fails if the work is no longer that commit
+```
+
+The copy isn't connected to GitHub. `factory unchanged` looks at the last commit, at files
+that aren't committed, and at the branch on GitHub. It finds a change, but can't prevent
+one.
 
 ## Finding tasks that could be built at the same time
 
@@ -192,7 +210,11 @@ test = "npm test"
 [rules]
 protected_paths = ["factory.toml", ".github/**", ".claude/**", "schedule.toml", "secrets/**"]
 style = "Follow the existing code. Keep functions short."
+lessons = ["Try every new command with an empty file too."]   # optional
 ```
+
+`lessons` is for mistakes that the builder keeps making in this project. There can be ten,
+each on one line with at most 200 characters.
 
 Check the file, and see whether a path is protected:
 

@@ -40,7 +40,8 @@ tester only the output of `factory plan --stories`.
    - Check, push and review it as `/run-task` does in its steps 5 to 7. As the
      base for the review, use the last commit of the step before.
    - After `APPROVE`, comment "Step K is done" with the commit.
-5. **Test the app** with the `tester` once all steps are done.
+5. **Test the app** with the `tester` once all steps are done. Give it a copy, and use
+   `factory unchanged` afterwards, as `/run-task` does for the reviewer.
    - `PASS`: go on.
    - `FAIL`: give the builder only the part under "Fix", check, push and review
      it, then test again with a new tester. After two rounds of fixes, stop.

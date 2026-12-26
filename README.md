@@ -41,13 +41,13 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | --- | --- | --- | --- |
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
-| 2. One task at a time | Planner, builder and reviewer | | |
+| 2. One task at a time | Planner, builder and reviewer | Reviews in a copy, with a check that the real work didn't change meanwhile | |
 | 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The first [self-improvement test](docs/benchmark.md#improving-itself) stopped early: the lighter model already got 5 of 6 tasks right at its first try, so nothing was changed | The rest of that test: writing a change to the builder's instructions and proving that it helps | |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The first [self-improvement test](docs/benchmark.md#improving-itself) stopped early: the lighter model already got 5 of 6 tasks right at its first try, so nothing was changed | The rest of that test: writing a change to the builder's instructions and proving that it helps. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | Three at once | |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
@@ -86,7 +86,9 @@ gets only what it needs. So the reviewer can't be talked into anything by the bu
 | Specialists for [security](.claude/agents/security-checker.md), [docs](.claude/agents/docs-checker.md), [tests](.claude/agents/test-checker.md) and [packages](.claude/agents/package-checker.md) | Each looks for one kind of problem | No |
 | [Idea finder](.claude/agents/idea-finder.md) | Suggests the next useful task | No |
 
-"No" is an instruction, not a lock. These agents can still run commands.
+"No" is an instruction, because these agents can still run commands. For the reviewer and
+the tester there is a check too: they work in a copy, and if the real work changed during
+the review, the review doesn't count.
 
 **The skills** are step-by-step recipes that connect the agents. You type them in
 Claude Code:
@@ -101,6 +103,7 @@ Claude Code:
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
 | [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on six of its own old tasks |
+| [`/learn-lessons`](.claude/skills/learn-lessons/SKILL.md) | Looks for mistakes that reviews found in several tasks, and suggests one short lesson for the builder |
 | [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Adds something to the builder's instructions, and suggests it only if the builder's first try gets clearly better |
 
 **The `factory` program** is ordinary Python code in [`src`](src/software_factory). It
@@ -114,7 +117,8 @@ build at once. Through January 17, 2027, it works around the clock. After that, 
 from 2 to 7 AM Pacific time.
 
 **The run log** remembers what every run did. It is a file on its own branch,
-`claude/factory-log`. It also makes sure that only one run works at a time.
+`claude/factory-log`. It also makes sure that only one run works at a time. When a review sends work back, it
+keeps the reasons.
 
 **GitHub** keeps everything, and repeats the tests on every pull request.
 

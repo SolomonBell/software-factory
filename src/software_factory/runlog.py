@@ -22,6 +22,7 @@ TRIES = 5
 
 START = "start"
 STEPS = ("plan", "build", "check", "review", "publish")
+CHANGES = "changes"  # The reviewer sent the work back.
 RESULTS = ("pull-request", "needs-owner")
 STOP = "stop"
 
@@ -34,9 +35,10 @@ class LogError(Exception):
 class Entry:
     at: datetime
     run: str
-    event: str  # START, one of STEPS, one of RESULTS, or STOP.
+    event: str  # START, one of STEPS, CHANGES, one of RESULTS, or STOP.
     task: int | None = None
     project: str | None = None  # As owner/repo. None is the repo that has the log.
+    why: tuple[str, ...] = ()  # For CHANGES, each as "KIND: what was wrong".
 
 
 def read(root: Path) -> list[Entry]:
@@ -83,7 +85,10 @@ def _parse(line: str) -> Entry:
     at = datetime.fromisoformat(data.pop("at"))
     if at.tzinfo is None:
         raise ValueError("a time has no time zone")
-    return Entry(at=at, **data)
+    why = data.pop("why", [])
+    if not isinstance(why, list) or not all(isinstance(w, str) for w in why):
+        raise ValueError("the reasons are not a list of texts")
+    return Entry(at=at, why=tuple(why), **data)
 
 
 def file_line(root: Path, name: str, text: str) -> str:
@@ -96,6 +101,8 @@ def _as_dict(entry: Entry) -> dict:
     data = asdict(entry) | {"at": entry.at.isoformat()}
     if entry.project is None:
         del data["project"]
+    if not entry.why:
+        del data["why"]
     return data
 
 

@@ -10,8 +10,11 @@ FILENAME = "factory.toml"
 ALLOWED_KEYS = {
     "project": {"name", "priority"},
     "commands": {"setup", "test"},
-    "rules": {"protected_paths", "style"},
+    "rules": {"protected_paths", "style", "lessons"},
 }
+# The builder reads every lesson for every task, so only a few short ones help.
+MOST_LESSONS = 10
+MOST_LETTERS = 200
 
 
 class SettingsError(Exception):
@@ -30,6 +33,7 @@ class Settings:
     setup: str | None = None
     protected_paths: tuple[str, ...] = ()
     style: str = ""
+    lessons: tuple[str, ...] = ()  # From mistakes that the reviewer found.
 
     def protects(self, path: str) -> bool:
         """Whether agents must leave this path (relative to the root) alone."""
@@ -99,6 +103,18 @@ def parse(data: dict) -> Settings:
     if not isinstance(style, str):
         problems.append("rules.style must be text")
 
+    lessons = rules.get("lessons", [])
+    if not isinstance(lessons, list) or not all(_is_lesson(x) for x in lessons):
+        problems.append(
+            "rules.lessons must be a list of texts, each on one line and at most "
+            f"{MOST_LETTERS} characters"
+        )
+    elif len(lessons) > MOST_LESSONS:
+        problems.append(
+            f"rules.lessons has {len(lessons)} lessons, and {MOST_LESSONS} is the "
+            "most. Take out the least useful ones"
+        )
+
     if problems:
         raise SettingsError(problems)
     return Settings(
@@ -108,6 +124,7 @@ def parse(data: dict) -> Settings:
         setup=commands.get("setup"),
         protected_paths=tuple(protected),
         style=style,
+        lessons=tuple(lessons),
     )
 
 
@@ -125,6 +142,11 @@ def _unknown_keys(data: dict) -> list[str]:
 
 def _is_text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _is_lesson(value: object) -> bool:
+    is_short = _is_text(value) and len(value) <= MOST_LETTERS
+    return is_short and len(value.splitlines()) == 1
 
 
 def _matches(path: str, pattern: str) -> bool:
