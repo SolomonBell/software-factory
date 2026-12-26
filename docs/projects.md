@@ -3,7 +3,8 @@
 One factory can work on several projects. List them in a `projects.toml` in the root of
 this repo, and one scheduled run takes tasks from all of them. Without that file, it works
 on this project only. **This is built and tested, but it hasn't been used on a second
-project yet,** so this repo has no `projects.toml` for now.
+project yet.** The second one on this repo's list is TestIdea, a made-up app that only
+tests the factory.
 
 Before you add a project, [install the factory in it](install.md), so that it has a
 `factory.toml`, the task form and the checks. Claude also needs access to its repo.
