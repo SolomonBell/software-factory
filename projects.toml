@@ -1,0 +1,12 @@
+# The projects this factory works on. docs/projects.md explains each setting.
+# The owner decides what is on this list.
+
+[[project]]
+name = "SolomonBell/software-factory"
+priority = 1
+home = true
+
+# A made-up planner app that only tests the factory. The owner asked for it on 2026-12-26.
+[[project]]
+name = "SolomonBell/testidea"
+priority = 1

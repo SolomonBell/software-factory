@@ -115,8 +115,8 @@ anything that can't be undone [still need the owner's own yes](../README.md#what
   105, which came next, were also built one after the other.
 - **How it was noticed:** During that run. The run log shows the order.
 - **What changed:** That shared guide no longer counts as a clash, unless two plans change
-  the same section ([#112](https://github.com/SolomonBell/software-factory/pull/112)). When this page was written, the README still listed three at
-  once as built but not tried.
+  the same section ([#112](https://github.com/SolomonBell/software-factory/pull/112)). The next
+  run built three tasks at once, 116, 117 and 118.
 
 ### The check for passwords had gaps
 

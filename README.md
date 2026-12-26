@@ -8,9 +8,9 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 26, 2026, it had built 33 tasks for this repo in six runs, which took between
-10 and 80 minutes each. Whole apps, launches and other projects are built but not tried
-for real yet, as the table below shows.
+December 26, 2026, it had built more than 35 tasks for this repo in seven runs. The
+first six took between 10 and 80 minutes each. Whole apps, launches and other projects
+are built but not tried for real yet, as the table below shows.
 
 ## How a task moves through it
 
@@ -49,25 +49,26 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
-| 8. Parallel builders | Two builders at once, if their plans don't change the same code. Done in two runs so far | Three at once | |
-| 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
+| 8. Parallel builders | Up to three builders at once, if their plans don't change the same code. Two worked at once in two runs, and three in the run after that. All three tasks were approved at the first review | | |
+| 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md). The second one on it is TestIdea, a made-up planner app that only tests the factory. No run has worked on it yet | |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
-| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it. The installed recipes say where the `factory` command comes from | A license that lets others use it |
+| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, and updates it. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo | A license that lets others use it |
 | 12. Full-size app | | | All of it. It uses everything above |
 | 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. You pick the winner. Tested only with tiny made-up trainings | Using them on a real project, which needs phase 9 |
 
 **What comes next,** in this order:
 
-1. Phase 8: build three tasks at once for real, as soon as three fitting ones wait.
-2. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
+1. Phases 4 and 9: build TestIdea from its written idea, in a repo of its own.
+2. Phase 5: put it online, after the owner's yes.
+3. Phase 12: turn it into a full-size app.
+4. Phase 3: let a task survive Claude's usage limit. This gets tested by itself when the
    limit cuts off a run.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
 
-The first real app and its launch (phases 4 and 5), work in another project (phase 9), the
-full-size app (phase 12) and real machine learning (phase 13) come later. Phase 11 waits
-for a license.
+Real machine learning (phase 13) comes later. Phase 11 waits for a license. Once the other
+phases are done, this repo becomes public, with a README that explains more.
 
 ## The parts and how they fit together
 
