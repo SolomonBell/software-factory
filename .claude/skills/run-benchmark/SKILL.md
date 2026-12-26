@@ -37,8 +37,7 @@ be worth nothing.
      missing on GitHub. If this session runs on the owner's computer, delete nothing.
      Stop and say that the benchmark needs a cloud session.
    - Start every agent as a general agent, with the text of its file in that copy as
-     its instructions. Choose its model as `/run-task` says. `/improve-factory` works the
-     same way, so it can use this run as its first round.
+     its instructions. Choose its model as `/run-task` says.
 2. **Do each task**, one at a time and in the order of `benchmark/tasks.toml`, in a new
    folder outside SOLUTIONS. Put the held-back ones in one folder, each in a folder
    with the task's name:

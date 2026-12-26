@@ -47,7 +47,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 4. Idea to app | | Starter projects, plan from an idea, step-by-step building, hidden tests by a separate tester | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones | A chart of the scores on the dashboard page | |
-| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests changes to its own instructions | |
+| 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet | The loop that tests a change to the builder's instructions | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Two builders at once, if their plans share no file. Done once so far, with two small tasks | | Three at once |
 | 9. Many projects | | One run that takes tasks from every project on [a list](docs/projects.md) | Work in a second project. That comes later, so for now the factory only builds itself |
@@ -58,9 +58,10 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 
 **What comes next,** in this order:
 
-1. Phase 7: let it try to improve itself. By its own rule it stops when the score misses
-   at most one task, because a change could then hardly do clearly better. The factory
-   solved 5 of the 6 harder tasks, so it needs an even harder test first.
+1. Phase 7: let it try to improve itself. The factory solved 5 of the 6 harder tasks,
+   which leaves hardly any room to do better. So this tests something smaller and cheaper:
+   what the builder gets right at its first try, on the lighter model, before the reviewer
+   finds the mistakes. If that is nearly perfect too, the test stops and says so.
 2. Phase 8: three builders at once.
 
 Phase 3 gets its last test when Claude's usage limit cuts off a run. The first real app
@@ -100,7 +101,7 @@ Claude Code:
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
 | [`/run-benchmark`](.claude/skills/run-benchmark/SKILL.md) | Scores the factory on six of its own old tasks |
-| [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Changes one agent's instructions, and suggests the change only if the score gets better |
+| [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Adds something to the builder's instructions, and suggests it only if the builder's first try gets clearly better |
 
 **The `factory` program** is ordinary Python code in [`src`](src/software_factory). It
 makes the decisions that shouldn't depend on an agent reading its instructions well:

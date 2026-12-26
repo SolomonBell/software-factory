@@ -62,9 +62,9 @@ def save(repo, **solved):
                 {"factory": sha, "task": "held back", "solved": held, "total": 1},
             ]
     text = "".join(json.dumps(line) + "\n" for line in lines)
-    path = repo / "benchmark/results.jsonl"
+    path = repo / "benchmark/first-builds.jsonl"
     earlier = path.read_text() if path.exists() else ""
-    commit(repo, "benchmark/results.jsonl", earlier + text)
+    commit(repo, "benchmark/first-builds.jsonl", earlier + text)
 
 
 def compare(repo, *options):
@@ -112,8 +112,8 @@ def test_the_chance_of_luck():
     assert chance(Count(0, 3), Count(0, 3)) == 1
     assert chance(Count(3, 3), Count(3, 3)) == 1
     # The examples in docs/benchmark.md.
-    assert chance(Count(10, 20), Count(14, 20)) > improve.LUCK
-    assert chance(Count(10, 20), Count(15, 20)) <= improve.LUCK
+    assert chance(Count(6, 12), Count(9, 12)) > improve.LUCK
+    assert chance(Count(6, 12), Count(10, 12)) <= improve.LUCK
 
 
 def test_both_versions_need_every_task_equally_often(factory, capsys):
@@ -134,13 +134,13 @@ def test_one_round_is_not_enough(factory, capsys):
 @pytest.mark.parametrize("text", [None, "broken", '{"task": "easy"}', "[]"])
 def test_missing_or_broken_results_are_an_error(factory, text, capsys):
     if text:
-        commit(factory, "benchmark/results.jsonl", text)
+        commit(factory, "benchmark/first-builds.jsonl", text)
     assert compare(factory) == 1
-    assert "results.jsonl" in capsys.readouterr().err
+    assert "first-builds.jsonl" in capsys.readouterr().err
 
 
 def test_a_change_to_one_agent_follows_the_rules(factory, capsys):
-    commit(factory, "benchmark/results.jsonl", "{}\n")
+    commit(factory, "benchmark/first-builds.jsonl", "{}\n")
     assert check_rules(factory) == 0
     assert "follows the rules" in capsys.readouterr().out
 
@@ -181,7 +181,14 @@ def test_nothing_goes_above_the_settings_of_an_agent(factory, above, capsys):
 
 
 @pytest.mark.parametrize(
-    "path", ["benchmark/tasks.toml", ".claude/skills/a/SKILL.md", "factory.toml"]
+    "path",
+    [
+        "benchmark/tasks.toml",
+        "benchmark/results.jsonl",
+        ".claude/agents/planner.md",
+        ".claude/skills/a/SKILL.md",
+        "factory.toml",
+    ],
 )
 def test_nothing_else_can_change(factory, path, capsys):
     commit(factory, path, TASKS + "\n")
@@ -189,14 +196,10 @@ def test_nothing_else_can_change(factory, path, capsys):
     assert f"may change, not {path}" in capsys.readouterr().err
 
 
-def test_exactly_one_agent_changes(factory, capsys):
-    commit(factory, ".claude/agents/planner.md", AGENT)
-    assert check_rules(factory) == 1
-    assert "exactly one agent must change, not 2" in capsys.readouterr().err
-    assert main(
-        ["benchmark", "--root", str(factory), "compare", "old", "old", "--rules"]
-    )
-    assert "not 0" in capsys.readouterr().err
+def test_the_builder_must_change(factory, capsys):
+    options = ["benchmark", "--root", str(factory), "compare", "old", "old", "--rules"]
+    assert main(options) == 1
+    assert "builder.md is still the same" in capsys.readouterr().err
 
 
 def test_removing_an_agent_is_refused(factory, capsys):
@@ -241,9 +244,9 @@ def test_the_new_version_must_build_on_the_old_one(factory, capsys):
 
 def test_earlier_results_must_stay(factory, capsys):
     save(factory, old=[(True, True, 1)] * 2, new=[(True, False, 1)] * 2)
-    lines = (factory / "benchmark/results.jsonl").read_text()
+    lines = (factory / "benchmark/first-builds.jsonl").read_text()
     better = lines.replace('"solved": false', '"solved": true')
-    commit(factory, "benchmark/results.jsonl", better)
+    commit(factory, "benchmark/first-builds.jsonl", better)
     assert compare(factory) == 1
     assert "changes earlier lines" in capsys.readouterr().err
 

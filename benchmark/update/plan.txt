@@ -1,0 +1,72 @@
+PLAN
+Size: normal
+Files: ["src/software_factory/install.py", "src/software_factory/written.py", "src/software_factory/update.py", "src/software_factory/cli.py", "tests/test_install.py", "tests/test_update.py", "docs/install.md", "docs/commands.md", "README.md"]
+Approach: `factory install` also writes `.claude/factory-files.json`, a list with a checksum for each file. A new module `update.py` compares that list, the project's files and the factory's current files, decides everything first, and only then writes. Before a file is replaced, its original is moved aside into a temporary folder in the project. Undoing is then only a rename, which works on a full disk too, and an original is never deleted before everything has worked.
+
+Steps:
+1. `src/software_factory/written.py` (new): the list of written files. Raise `settings.SettingsError` for problems, as the other modules do.
+   - `FILENAME = ".claude/factory-files.json"`. The content is `{"version": 1, "files": {"<path>": "<sha256 hex>"}}` with sorted keys, an indent, a newline at the end, and no date, so that it only changes when an entry changes.
+   - `checksum(content: bytes)`: sha256. If every line break is `\r\n`, hash the `\n` version, because git can change line endings. Hash a file with mixed line endings as it is, so it counts as changed.
+   - `render(files) -> bytes` and `read(root) -> dict[str, str]`. `read` refuses if the list is missing, unreadable or a link, if `.claude` is a link or not a folder, or if the content is damaged: not UTF-8, not JSON (also catch `RecursionError`), the wrong shape or version, a checksum that isn't 64 hex characters, or a path that is absolute or has `..` or a backslash. Missing and damaged each get their own message. Both end with "nothing was changed" and point to `docs/install.md` in the factory's repo.
+2. `src/software_factory/install.py`: write the list, and make the writing code able to replace files.
+   - Extend `_write(root, added)` with `replaced: dict[str, tuple[bytes, bytes]]` (the content that was read, and the new content), and a word for the error text ("installed" or "updated").
+   - Create the temporary folder with `tempfile.mkdtemp(prefix=".factory-update-", dir=root)`, inside the error handling, and only if something is replaced.
+   - For each replaced file: note the step, move the original into the temporary folder with `os.replace`, check that its bytes are still the ones that were read (otherwise fail, because the owner just changed it), write the new file with mode `xb`, and copy the original's permissions with `shutil.copymode`. New files keep using `xb`.
+   - On any `BaseException`: go through the steps backwards, remove only files and folders that this run created, move each original back with `os.replace`, then remove the temporary folder. An undo step must work even if its step was only half done. If an original can't be moved back, never delete it: say where it is, and don't claim that nothing changed. Re-raise what isn't an `OSError`, such as Ctrl+C, after the undo.
+   - Delete the originals only after everything is written, the list included. If that cleanup fails, exit with 1 and say that the update is done and which folder is left. Don't undo at that point.
+   - `install()`: after the present check for clashes, make a list of all files that install handles, `factory.toml` too, with the checksums of the factory's versions. Keep entries of an existing list for files that the factory no longer has. Write the list last, and only if its entries differ from the existing one (compare the entries, not the bytes). It counts as a written file in the output. An existing list that is damaged, a link or a folder is a clash: say to move it away, and change nothing.
+   - `install()` also records files that were already there with the factory's exact content. This is how a project gets its list back.
+   - Move the check for "a folder that is the main folder of a git repo" into a function that the update uses too. Keep `PACKAGE`, `_originals()` and the signature of `install()`.
+3. `src/software_factory/update.py` (new): `update(root) -> Result`, a frozen dataclass with the lists `replaced`, `added`, `changed` (left alone, each with a short reason), `deleted` and `gone` (no longer in the factory).
+   - Check the folder, then read the list. Never load, parse or write `factory.toml`.
+   - For each file of `_originals()`, first match wins:
+     a. A parent folder is a link or a file, or the path is a link (also a broken one) or not a file: `changed`, with the reason. Use `_blocked_parent`, and check for links before anything that follows them.
+     b. Not there, but in the list: `deleted`. Keep its entry, so that later updates list it too and never bring it back.
+     c. Not there and not in the list: `added`.
+     d. There, with the same checksum as the factory's version: nothing to do, and leave its entry in the list as it is.
+     e. There, in the list, with the recorded checksum: `replaced`. If the present file uses `\r\n`, write the new content with `\r\n` too.
+     f. Anything else: `changed`. This covers edited files and the owner's own file with the name of a new one.
+   - Files in the list that the factory no longer has: `gone` if they still exist (use `os.path.lexists`), otherwise say nothing. Keep the entry in both cases. Leave `factory.toml` out of this rule. If it is missing but in the list, it is `deleted`.
+   - Write with `_write`: the added and replaced files, then the list with new checksums for only those files. If there is nothing to add or replace, write nothing at all, not even the list.
+   - Turn an `OSError` while reading into a `SettingsError` that says nothing was changed.
+4. `src/software_factory/cli.py`:
+   - Add `--update` to `install`, with a help text. Make `--test` optional for argparse, but without `--update` and with `args.test is None`, call the parser's `error` with "the following arguments are required: --test", so it still exits with 2. `several.set_defaults(error=several.error)` shows how. An empty `--test ""` must still reach the present check.
+   - With `--update`, print one block for each list that isn't empty: replaced, added, left alone because they are different or in the way, deleted by you and not brought back, no longer part of the factory. Put paths through `_on_one_line`, and print with `_print_safely`.
+   - If nothing was replaced or added, say "Everything is up to date, so nothing was changed." If there are files that were left alone, say "Nothing to replace or add, so nothing was changed." and list them. If something was written, end with a line that says to look through the changes and commit them, with `.claude/factory-files.json`. Don't print `TO_DO`. Return `[]`, so the exit code is 0.
+5. `tests/test_install.py`: adapt the tests that compare all files or count them, because there is one more file now. Don't weaken them. Add the install tests named below. In `test_works_after_pip_install`, also run `factory install . --update` and expect "up to date".
+6. `tests/test_update.py` (new): build a small stand-in factory in a temporary folder, with `claude/agents`, `claude/skills`, `forms/task.yml` and `checks.yml`, and point `install.PACKAGE` at it with `monkeypatch`. Tests can then change, add and remove factory files without touching this repo's `.claude/`. Compare whole folder trees before and after, as `tree()` in `test_install.py` does.
+7. `docs/install.md`:
+   - Add the list to the table of files, and say to commit it.
+   - Add a section "Update the factory later": get the newest factory (`git pull`, then `pip install .`), run `factory install path/to/project --update`, what happens to each kind of file, that `factory.toml` never changes, and to look through the result and commit it.
+   - Explain what to do without a usable list: move away the damaged list, `factory.toml` and every file that the command names, run the normal install, then put your own versions back.
+   - Say that if the computer stops in the middle, the originals are in the folder `.factory-update-...`.
+   - Remove the limit "There is no command yet that updates the files". Extend the limit about `factory.yml`: an update leaves an edited one alone. Keep the sentence "**No run has been tested in another repo yet.**" exactly. Keep the numbered list in section 2 as it is, because a test counts its steps.
+8. `docs/commands.md`, "Connecting a project": show `factory install path/to/project --update` with one or two sentences and a link to the new section.
+9. `README.md`: in the row of phase 11, say that the command installs the factory in another project and updates it later. It stays under "Built, not tried".
+
+Tests:
+- Replaces untouched files and adds new ones, without `--test`: install, change one stand-in file and add one, run `--update`. Both have the new content, both are listed, exit code 0. Without `--update`, a missing `--test` still exits with 2.
+- The list with checksums, kept up to date: after an install, the list names every written file with the sha256 that the test calculates itself. Two updates in a row with different factory versions both replace the same file. A second install with one missing file keeps the other entries. An install without a list, where all files are there and identical, writes the list again.
+- Files that the owner changed: an edited file, an owner's file with the name of a new one, a file that is now a link (to a file with the same content, and a broken one), a linked parent folder, and a folder in place of a file. Each is listed and left as it was, the target of each link too, while another file is still updated. Exit code 0. The edited file is listed again at the next update.
+- Line endings: a file with only `\r\n` counts as untouched and keeps `\r\n` after the update. One with mixed line endings is left alone.
+- Deleted files: listed and not brought back, in two updates in a row, also when a whole skill folder was deleted.
+- Files that the factory no longer has: listed, still there, exit code 0.
+- `factory.toml`: an edited one and one with invalid TOML keep their exact bytes through an update that replaces other files. A missing one isn't created.
+- Up to date: content and modification times of all files are the same, no temporary folder is left, and the output says so. Also with an edited file present: nothing changes, and that file is listed.
+- Without the list, or with a damaged one: parametrize over missing, empty, cut off, not UTF-8, wrong shape, unknown version, bad checksum, a path with `..`, and a link. Each exits with 1, explains why, and leaves the tree the same.
+- Something fails halfway: make the write fail with "No space left on device" at a replaced file, at an added file in a new folder, and at the list. One of them must fail after part of the content is written. Each time: exit code 1, the reason is shown, and the tree, permissions and modification times of the files are as before, with no temporary folder. Do the same for a failed move, and for a `KeyboardInterrupt`, which is raised again.
+- Originals are never lost: if moving an original back fails too, it still exists and the error names its place. If a file changes between reading and replacing, the owner's new version stays and the exit code is 1. An executable file stays executable.
+- No git and no GitHub: an update works while `subprocess.Popen` and `socket.socket` raise an error, and git's index and HEAD log stay the same.
+- `docs/install.md`: a test checks for the `--update` command, the name of the list and the sentence that no run has been tested in another repo yet. `factory docs` finds no broken links or commands.
+- "Do not touch": `factory changes --base origin/main` reports nothing, `.claude/` and `.github/` have no changes, and `dependencies` in `pyproject.toml` stays empty.
+
+Choices made:
+- The list is `.claude/factory-files.json`. It also has an entry for `factory.toml`, because the install writes that file.
+- An edited `factory.toml` isn't listed as a changed file, because every owner is told to edit it. A deleted one is listed.
+- Files that differ only in line endings count as untouched, as in the present install, and keep their line endings.
+- If a file already has the factory's newest content but the update didn't write it, the update doesn't record it. A later update then leaves it alone, which is the safe side. Only a normal install records such files.
+- A normal install still refuses when a file has other content. Only `--update` replaces files.
+- `--test` and `--name` together with `--update` are accepted and have no effect. The help text says so.
+- If the list itself or `.claude` is a link, the update refuses with exit code 1, because the list can't be trusted then.
+- A file that the factory no longer has and that the owner already deleted isn't mentioned.
+- If the process is killed or the power fails, nothing can be undone automatically, but the originals stay in `.factory-update-...`.

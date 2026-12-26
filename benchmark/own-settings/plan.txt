@@ -1,0 +1,57 @@
+PLAN
+Size: normal
+Files: ["src/software_factory/install.py", "src/software_factory/cli.py", "tests/test_install.py", "docs/install.md", "docs/commands.md", "README.md"]
+Approach: `install()` looks at `factory.toml` separately from the files it copies. If the file is missing, it is made from `--test` and `--name` as now. If it is there and valid, it is only read and never written. Everything else (clash check, all-or-nothing write, list, `--update`) stays as it is. `settings.load` already gives exactly the reasons that `factory check` prints, so reuse it. `settings.py` is protected and needs no change.
+
+Steps:
+1. `src/software_factory/install.py`, new helper such as `_settings_file(root, test, name)`. It returns the content to write (or None) and a list of problems. Compare options with `is not None`, so that `--test ""` counts as given. The cases:
+   - **Nothing at the path** (`os.path.lexists` is false):
+     - Without `test`, the problem is: there is no factory.toml in ROOT, so add `--test` with the command that runs the tests, such as `--test "npm test"`. This also applies if only `--name` was given.
+     - With `test`, use `init.render(root, test, name)`, and collect the problems of a `SettingsError`.
+   - **Something there, but `path.is_file()` is false** (folder, broken link, link loop): the problem is the existing text "factory.toml is already there, but is not a file". Don't add option problems here.
+   - **A file:** add one problem for each given option, such as "--test can't be used, because factory.toml is already there and is what counts", and the same for `--name`. Also call `settings.load(root)` and add all its problems unchanged. If there are none, the file is kept.
+2. `src/software_factory/install.py`, `install()` and `_missing()`:
+   - The signature becomes `install(root, test: str | None = None, name: str | None = None)`. It returns a small frozen dataclass, for example `Installed(written: list[str], kept_settings: bool)`.
+   - `files` is `_originals()`, with `factory.toml` in front only when it has to be written.
+   - `_missing` returns its clashes instead of raising. `install()` then raises one `SettingsError` with the settings problems, the clashes (without duplicates) and "nothing was changed" as the last line. The present wording and order of the clashes stay.
+   - Keep both the helper and `_missing` inside the `try` that turns `OSError` into `_unreadable`.
+   - Read the list after that, as now. Build `sums` from `old` and `files`. So a kept `factory.toml` gets no new entry, and an entry from an earlier install stays as it was. Then a repeated install changes nothing, even after the owner edited the file.
+   - Don't change `update()`, `_compare`, `_write` or `_create`. `_create` opens with mode `xb`, so it can't overwrite a file or write through a link. Update the docstrings.
+3. `src/software_factory/cli.py`:
+   - In the parser, the group with `--test` and `--update` is no longer `required`, but stays mutually exclusive. The help says that `--test` is needed only without a `factory.toml`, and that `--name` is only for a new one.
+   - `_install` uses the new result. When the file was kept, print a separate paragraph after the "Wrote ..." block or the "already has everything, so nothing was changed." line, such as "Kept your factory.toml as it is.". The to-do list stays last.
+4. `tests/test_install.py`: add the tests below, and adapt the ones that rely on the old behavior.
+   - Add a helper `again(root, *options)` that runs `install` without `--test`. Use it for every second install in these tests: `test_again_changes_nothing_and_says_so`, `test_other_line_endings_are_the_same_content`, `test_only_missing_files_are_added`, `test_ends_with_what_is_left_to_do`, `test_the_install_writes_a_list_with_checksums`, `test_an_install_keeps_older_entries_of_the_list` and `test_a_linked_list_is_refused`.
+   - In `test_works_after_pip_install`, the second command becomes `factory install .`.
+   - In `test_the_install_writes_a_list_with_checksums`, the list that is made again has every entry except `factory.toml`, because the command didn't write that file this time.
+   - Replace `test_other_settings_are_a_clash_too` and `test_an_older_settings_file_is_not_rewritten` with tests that the file is kept.
+   - In `test_needs_either_a_test_command_or_update`, keep only `--test` with `--update` (exit code 2). No option at all is now a normal error with exit code 1.
+5. `docs/install.md`:
+   - **Section 1:** say that a project with its own `factory.toml`, such as one from `factory new`, uses `factory install path/to/project` without `--test` and `--name`. Show `factory new my-app`, `git init my-app`, `factory install my-app`. Explain that a valid file is kept exactly, an invalid one is refused with its reasons, and both options are refused when the file is there.
+   - **Section 1, files in the way:** remove the sentence that an edited or older `factory.toml` counts as other content. Say that a folder or broken link with that name is refused. Say that a missing file is written again, and that a missing `factory.toml` needs `--test` again. For a kept file, point to `factory doctor path/to/project`, which finds missing protected paths.
+   - **"If your project has no list":** the install is run again without options if `factory.toml` is there. Remove "also an edited or older `factory.toml`" from the files to rename.
+   - Existing tests need these to stay: the `--test "npm test"` command on its own line, "nothing is changed at all", the bold "No run has been tested" sentence, and the contents of "Update the files". The words "Also add" must not appear in section 1.
+6. `docs/commands.md`: in "Connecting a project", say that `--test` is left out when the project has a `factory.toml`, and that a valid one is kept. At the end of "Starting a new project", show `git init my-app` and `factory install my-app` as the way to connect it.
+7. `README.md`: in the table row of phase 11, say that the install also works in a project that has its own `factory.toml`. Leave its status as "Built, not tried".
+8. Run `ruff check . && pytest`, and `factory docs` for the links and commands in the guides.
+
+Tests:
+- `new`, `git init` and `install` work one after the other: for both kinds, run the three commands in a temporary folder, then `factory check`. All exit with 0, `factory.toml` has the same bytes, and the Python project still has its `setup`.
+- A valid file is kept exactly: a file with comments, a `setup`, CRLF line endings and an old time set with `os.utime` has the same bytes and `st_mtime_ns` afterwards. The output says it was kept, and the "Wrote" block doesn't list it. Its count is right.
+- An invalid file is refused with every reason: for broken TOML, a file that isn't UTF-8 and one with several wrong settings, every error line of `factory check` is also in the error of `install`. The exit code is 1, and `tree(repo)` and the times are unchanged.
+- Other files with other content are refused: with a valid `factory.toml` and two different files, both are listed and nothing changes. With an invalid `factory.toml` too, its reasons and the files are listed together. The present clash test stays.
+- `--test` is only needed without a `factory.toml`: with no option, and with only `--name`, the error names `--test`, the exit code is 1 and nothing changes. `--test " "` is still refused.
+- Both options are refused when the file is there: test `--test`, `--name` and both together, with values that match the file and with others, also an empty value. The error names exactly the options that were given, and nothing changes.
+- A folder or broken link is refused: test each with and without `--test`. The error says it is not a file, nothing changes, and the target of the link (outside the repo) still doesn't exist.
+- Installing again: a second install without options leaves all bytes and times the same and says so, also after `factory.toml` was edited. A deleted form is written again and is the only file listed. A deleted `factory.toml` is written again with `--test`.
+- `--update` after an install that kept the file: with `newer(...)`, the changed builder file is replaced and a new file is added. An edited file is left alone, and `factory.toml` keeps its bytes and time. A second update says everything is up to date. The present update tests pass unchanged.
+- `docs/install.md` describes this: a docs test checks that section 1 has the command without `--test` and the three commands for a new project. It also checks that the sentences "counts as other content too" and "also an edited or older" are gone.
+- Tests cover all of this: `ruff check . && pytest` passes.
+
+Choices made:
+- A link to a real, valid `factory.toml` counts as an existing file, as in `factory check`. It is only read.
+- All problems are shown at once, with the ones about `factory.toml` first.
+- Without `--test` and without a file, the exit code is now 1 and not 2, because only the project's folder shows whether the option is needed.
+- A kept `factory.toml` gets no entry in `.claude/factory-files.json`, because that list is for files that the command wrote.
+- An older `factory.toml` with fewer protected paths is kept too. The guide points to `factory doctor`, and the install itself doesn't warn.
+- `factory new` still doesn't run git or the install.

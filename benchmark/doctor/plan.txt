@@ -1,0 +1,70 @@
+PLAN
+Size: normal
+Files: ["src/software_factory/doctor.py", "src/software_factory/programs.py", "src/software_factory/cli.py", "README.md", "tests/test_doctor.py", "tests/test_programs.py"]
+Approach: `doctor.py` runs seven independent checks and always returns seven results. `programs.py` reads the test command as bash would, without running it, and lists the programs that are certainly missing. `shlex` loses the difference between quoted and plain text, so use a small hand-written reader. Whenever it isn't sure, it reports nothing for that word and the line says that a part can't be checked. No protected file (`git.py`, `settings.py`, `schedule.py` and others) needs a change: catch their exceptions in `doctor.py`.
+
+Steps:
+
+1. `src/software_factory/doctor.py`: add `Result(ok: bool, text: str)` and `check(root: Path) -> list[Result]`. It returns one result for each check, in this order. No check may raise or skip another one.
+   - **Shared start for the four git checks.** If `root` isn't a folder, or git isn't installed (`git.run` raises `FileNotFoundError`; catch `OSError`), each of the four gives its own error with that reason and the fix. Check `root.is_dir()` first, because a missing folder raises the same exception. Never print the text of a `GitError` or any git output, because it can contain origin's address.
+   - **Top of a repo.** Run `git rev-parse --is-inside-work-tree --show-prefix`. At the top it prints `true` and an empty line. Don't compare paths, which breaks on links and unusual names.
+     - With a prefix, say that the top is a folder higher up and to run it there.
+     - If git fails and `root/.git` exists, say that git can't read this repo and that `git status` there shows why.
+     - Otherwise suggest `git init`, or cloning the project.
+   - **Origin.** `git config --get-all remote.origin.url` must succeed with non-empty output. Throw the output away. Fix: `git remote add origin https://github.com/OWNER/REPO.git`. If a remote exists without an address, `git remote set-url origin ...` is the fix.
+   - **origin/main.** `git rev-parse --verify --quiet "refs/remotes/origin/main^{commit}"`. Fix: `git fetch origin`, or `git push -u origin main` if main isn't on GitHub yet. Don't fetch or use the network.
+   - **factory.toml.** Use `settings.load`. Join all problems of a `SettingsError` with `; ` and add the fix: `factory init --test "..."` if the file is missing, otherwise correct the file. Also catch `OSError`, for example when it is a folder or can't be read.
+   - **Name and email.** Run `git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT`, and the same with `GIT_COMMITTER_IDENT`. Both must succeed. This accepts every place git reads them from, including `GIT_AUTHOR_NAME`, but not a guess from the computer's name. That option ignores the `EMAIL` variable, which git does accept, so if `EMAIL` is set and `git config user.email` finds nothing, also pass `-c user.email=<EMAIL>`. Fix: the two `git config --global user.name "..."` and `user.email "..."` commands.
+   - **Programs.** Call `programs.check(settings.test, root)`. If `factory.toml` isn't valid, this line is an error that says the test command can't be checked until the file is fixed. If programs are missing, one line names all of them, each with its reason. The fix is to install them, or to run the project's setup command first if `settings.setup` is set, and to activate its virtual environment if it has one. If all are there, say so, and add "some parts can't be checked without running them" when that applies.
+   - **schedule.toml.** If nothing exists at that path, ok: "no schedule.toml, so nothing runs on a schedule". Use `os.path.lexists`, so a broken link isn't taken for no file. Otherwise use `schedule.load`, with the same handling of `SettingsError` and `OSError`.
+
+2. `src/software_factory/programs.py`: `check(command: str, root: Path) -> Found`, with `missing: list[str]` (name and reason, no duplicates, in order) and `unsure: bool`. Split it into a reader that yields commands and a part that looks them up.
+   - **Words and quotes.** Handle single and double quotes, backslashes, and a backslash before a line break. A `#` starts a comment only at the start of a word. Quoted text is never split into commands, but a quoted word where a program belongs, such as `"./my script.sh"`, is a program.
+   - **Where a new command starts.** After `&&`, `||`, `;`, `;;`, `|`, `|&`, `&`, a new line, `(`, `{`, `!`, `time`, `if`, `then`, `elif`, `else`, `while`, `until` and `do`. After a closing `)`, `}`, `fi`, `done` or `esac`, only an operator starts one.
+   - **Not commands.** The words of `for x in ...` and `select`, the subject and patterns of `case`, everything in `[[ ]]` and `(( ))`, array values such as `a=(x y)`, and the text of a here-document.
+   - **Files for input and output.** Skip the target of `>`, `>>`, `<`, `<<<`, `>|`, `&>`, `2>` and `2>&1`, also when it comes before the program. The `&` in `&>` and `>&` doesn't end a command.
+   - **Variables.** Skip any number of `NAME=value` and `NAME+=value` before the program.
+   - **Commands inside commands.** Read what is in `$( )`, backticks, `<( )` and `>( )` as commands too, also within double quotes, because the shell runs it. Not within single quotes. `$(( ))` and `${ }` are not commands.
+   - **Programs that start another one.** After `env` (and its variables), `command`, `exec`, `nohup` and `timeout <time>`, the next word is a program too. If an option comes first, stop there without an error. `command -v x` doesn't run `x`.
+   - **Built in.** Keep a fixed list of bash's built-ins and reserved words (from `compgen -b` and `compgen -k`), because the computer may not have bash. Functions that the command defines (`name() {` or `function name`) and `alias` names also count as there.
+   - **Looking it up.** A name with `/` is looked up from `root`, not from the current folder; a leading `~/` is the home folder. It must be a file that can be run. Say whether it is not there, is a folder, or isn't allowed to run (`chmod +x`). Look other names up with `shutil.which` and the `PATH`, after making relative and empty `PATH` entries relative to `root`.
+   - **Unsure, so no error:**
+     - a program word that contains `$`, a backtick, `*`, `?`, `[` or a `{a,b}` list
+     - everything after `.`, `source`, `cd`, `pushd`, `popd`, `eval`, or a word that sets `PATH=` (also `export PATH=` and `PATH=x tool` itself). A change inside `( )` or `$( )` ends at its closing bracket, so in `(cd web && npm test) && nosuch`, `nosuch` is still reported
+     - a name that an earlier part asks about with `command -v`, `which`, `type`, `hash`, `test` or `[`, as in `if command -v pnpm; then pnpm test; else npm test; fi`
+     - a missing or non-runnable path with `/`, if an earlier part may have made it: any earlier program outside a short list that creates no programs (the built-ins, `cat`, `ls`, `grep`, `find`, `sleep`, `ruff`, `pytest`, `mypy`, `flake8`, `black`, `eslint`), or an earlier output file with the same name. A program called only with `--version` or `--help` creates nothing. This covers `make && ./app`, `python -m venv .venv && .venv/bin/pytest` and `chmod +x run.sh && ./run.sh`, while `pytest && ./gone.sh` is an error
+     - a missing plain name, if an earlier program outside that list installs something: one of its words contains `install`, `setup` or `bootstrap`, or is exactly `ci`, `i`, `add`, `sync`, `develop` or `link`; or it is a shell that reads from a pipe (`curl ... | sh`); or one of its words is a path that ends in that name. So `pip install x && x` is fine, and `npm test && nosuch` is an error
+     - the rest of a command that the reader can't follow, such as a quote that is never closed
+   - "Earlier" means earlier in the text. The programs before the uncertain part are still checked.
+
+3. `src/software_factory/cli.py`: import `doctor`, register `add_root(add("doctor", _doctor, "check that a project is set up right"))` next to `check`, and add `_doctor`. It prints `ok: ...` lines with `_print_safely` and returns the texts of the failed ones, which `main` already prints as `error: ...` to standard error with exit code 1. Pass every text through `_on_one_line`, so a strange name or path can't make a second line.
+
+4. `README.md`, section "Connecting a project", after `factory check`: show `factory doctor path/to/project`, and say what it checks, that it changes nothing and doesn't run the tests, that it exits with 1 if something is wrong, and that some parts of a test command can't be checked without running them.
+
+5. `tests/test_programs.py` and `tests/test_doctor.py`: see below. Use the `repo` and `online` fixtures from `tests/conftest.py`, and push main to the stand-in GitHub to get `origin/main`. Isolate git from the computer's own settings with `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM`, and remove the `GIT_AUTHOR_*`, `GIT_COMMITTER_*` and `EMAIL` variables. For the program tests, point `PATH` at a temporary folder with a few small runnable files, so results don't depend on what is installed.
+
+Tests:
+- One line per check, right stream, says what is wrong and how to fix it: run `main(["doctor", path])` on a fully set up project. All seven lines are `ok:` on standard output, standard error is empty and the exit code is 0. For each check, break only that one: exactly one `error:` line on standard error that contains the fix, six `ok:` lines, exit code 1. Also run it without a path, from inside the project.
+- Git and settings checks: a subfolder of a repo, no repo, a link to the repo (passes), no origin (shows `git remote add`), no `origin/main`, a missing, invalid and unreadable (a folder) `factory.toml`, no name, no email, and a name and email that come only from variables (passes).
+- `schedule.toml`: valid, invalid with two problems on one line, and missing (an `ok:` line that says nothing runs on a schedule).
+- All checks run, equally many lines, exit code 1: an empty folder, a folder that doesn't exist, a file instead of a folder, and an empty `PATH` so that git is missing. Each gives seven lines in total. An invalid `factory.toml` still leaves the others checked.
+- Every program counts: a parametrized test with `nosuch` after `&&`, `||`, `;`, `|`, `&`, a new line, in `( )`, `{ }` and `$( )`, after `if`, `then`, `else`, `do` and `!`, after `CI=1`, `A=1 B="x y"` and `env CI=1`, and after `>out.txt`. Two missing programs are both named, on one line.
+- Project scripts: `./run.sh` that is runnable, missing, not runnable, and a folder. Run it from another current folder, to prove that the project's folder is used.
+- Quotes, comments, output files and built-ins aren't programs: `echo "a && nosuch"`, `echo 'x; nosuch'`, `true # && nosuch`, `true > nosuch 2>&1`, `true &> nosuch`, a here-document, `[[ a && b ]]`, a `for` list, `case` patterns, `a=(x y)`, a function that the command defines, and `cd`, `export`, `test`, `[` and `set -e`. None is an error.
+- What can't be checked isn't an error: each "unsure" case in step 2, with its opposite next to it. For example, `. venv/bin/activate && nosuch` passes and `nosuch && . venv/bin/activate` fails; `make && ./app` passes and `pytest && ./gone.sh` fails.
+- The address is never shown: use an address with a made-up password in it as origin, with and without `origin/main`, and in a repo whose git settings are broken. Neither the password nor the address is in either stream.
+- Changes nothing and doesn't run the test command: use a test command that would create a file. Compare the names, contents and times of all files, `.git` included, before and after.
+- The README shows the command: a test like `test_readme_shows_the_command` in `tests/test_init.py`, for `factory doctor` in the "Connecting a project" section.
+- This repo's own test command, `ruff check . && pytest`, and those of `factory new` (both kinds) give no error when their programs are on the `PATH`.
+- Finish with `ruff check .` and `pytest`.
+
+Choices made:
+- There are seven lines, and name and email share one. The `ok:` lines come first, because `main` prints errors at the end.
+- The command is read as bash, which is what the agents use.
+- After `cd sub`, nothing more is checked, as the task says, even programs that would be found from any folder.
+- A missing program after `||` is an error, because the task counts it, unless the command first asks whether that program is there.
+- Whether an earlier part creates a program can only be guessed, so the lists in step 2 decide. They lean towards no false alarm for files in the project, and towards reporting for plain names.
+- It doesn't look inside scripts, check a script's first line, or check Python modules (`python -m x`), npm scripts or the file in `bash run.sh`.
+- `origin/main` is checked as this computer last saw it, without going online.
+- A name or email that git would only guess counts as missing.
+- `/run-task` doesn't start using the command, because `.claude/**` is protected.

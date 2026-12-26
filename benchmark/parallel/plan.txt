@@ -1,0 +1,53 @@
+PLAN
+Size: normal
+Files: ["src/software_factory/together.py", "src/software_factory/cli.py", "tests/test_together.py", "README.md"]
+Approach: Add a pure module `together.py` (parse input, compare patterns, choose the group, make the text) and a thin `factory together` command in `cli.py`. Whether two patterns can match the same file is decided by walking both patterns in step, not by trying sample file names, because only that is exact for files that don't exist yet. `settings.py` holds the pattern rules but is protected, so leave it alone, copy its tokens exactly, and let the tests compare the new code with `Settings.protects`.
+
+Steps:
+1. `src/software_factory/together.py`, input: `parse(raw: bytes | str)` returns the tasks, or raises `TogetherError(problems)`, built like `SettingsError`.
+   - Decode bytes as strict UTF-8 yourself. `json.loads` on bytes is more lenient. Catch `ValueError` (it covers bad JSON, bad UTF-8 and numbers with thousands of digits) and `RecursionError` (deep nesting).
+   - Collect all problems, one per line, each naming the task by its position in the list: not a list, an entry that isn't an object, missing key, unknown key, bad number (`type(n) is not int or n < 1`), number used twice, `files` not a list of texts, and a file that is blank, starts with `/` or contains `..`.
+   - Also refuse a key that is repeated inside one object. JSON silently keeps the last one, which would lose files. Use an `object_pairs_hook` that remembers repeats, so the other problems are still listed.
+   - `"files": []` is valid.
+2. `together.py`, preparing a file or pattern for comparison (keep the original text for output):
+   - Clean it as `Settings.protects` cleans a path: `\` becomes `/`, and empty and `.` segments go. If it ended in `/` or `/.`, add `/**`, because it means a folder. If nothing is left (`.` or `./`), use `**`.
+   - Split it into tokens with the same regex as `settings._matches`: `**/` is an optional "anything, then `/`", `**` is anything, `*` is any run without `/`, and `?` is one character other than `/`.
+   - Compare literal characters by the key `c.lower()[0].upper()`. I checked it against every cased character in Python 3.13, and it groups them exactly as `re.IGNORECASE` does. Plain `lower()` or `casefold()` on the text does not (`ſ` and `s`, `ı` and `i`, `ß` and `ss`). Keep a list or tuple of keys, not a joined string, because one key can be several characters.
+3. `together.py`, clash of two patterns: turn each token list into a small state machine and search the pairs of states breadth-first, with a visited set.
+   - Try these characters at each step: the literals of both patterns, `/`, `.`, and one that stands for any other character.
+   - Also track the current path segment (empty, `.`, `..`, or other). Allow `/` and the end only after "other", so a match that exists only for an impossible name such as `a//b` or `.` doesn't count.
+   - Don't use a regex built from user patterns here. Many `**` make it extremely slow.
+   - For speed, first compare the literal beginnings before the first wildcard. If neither is the start of the other, there is no clash. Two entries without wildcards clash only if their keys are equal. Cache results.
+4. `together.py`, choosing the group: sort tasks by number and each task's files as text, so input order can't matter. Build a bitmask of clashes per task. A task with no files clashes with every other task.
+   - `size(mask)`, memoized, gives the largest group: take a task with at most one clash left straight away, otherwise branch on the task with the most clashes (without it, or with it and without its neighbors).
+   - Then go through the tasks from the lowest number and keep one if the best size can still be reached with it. This gives the required winner among equal sizes.
+5. `together.py`, output text: first line `Together: 12, 14`. Then one line per pair of a waiting task and a group member it clashes with, sorted by both numbers:
+   - `15 waits for 12: docs/a.md` if both have the same text
+   - `15 waits for 12: docs/a.md overlaps docs/**` if they differ, with the waiting task's entry first
+   - `15 waits for 12: 15 lists no files` (or `12 lists no files`) if one has none
+   - Show the first clash in sorted order. Replace every character for which `str.isprintable()` is false with its `ascii()` escape, in output and in error messages. This covers line breaks, terminal codes, text-direction marks and lone surrogates. `_on_one_line` in `cli.py` covers only line breaks.
+6. `src/software_factory/cli.py`: import the module, register `together` with a help text, catch `TogetherError` in `main` next to `PlanError`, and add `_together`. It reads `getattr(sys.stdin, "buffer", sys.stdin).read()`, so bad UTF-8 is noticed and the `StringIO` used in the existing tests still works. Build the whole text before printing it with `_print_safely`, so a refusal leaves standard output empty.
+7. `README.md`: in "Running the queue", add a bullet for `factory together` with an example input and its output. Say that patterns work as in `protected_paths`, that a task without files is never grouped, and that the command only prints and the queue doesn't use it yet. In the status table, change phase 8 from "Not started" to "In progress".
+8. Run `ruff check . && pytest`, then `factory docs`.
+
+Tests (all in `tests/test_together.py`):
+- Reads JSON on stdin: run `main(["together"])` with the task's own example and check the exact output and exit code 0.
+- Patterns mean the same as in `protected_paths`: for many small patterns and clean paths over a tiny alphabet, a pattern clashes with a literal path exactly when `Settings.protects(path)` is true. Include capitals, `ſ`/`s`, `ı`/`i`, `İ`/`i`, the Kelvin sign/`k`, `ß`/`ss`, and `***/`. One test compares the character key with `re.IGNORECASE` for all cased characters.
+- Two patterns clash if any file could match both: a table with `src/*.py` and `src/a*` (yes), `*.py` and `src/**` (no), `**/a.py` and `src/**` (yes), `a?` and `a/*` (no), `?` and `*.` (no, only `.` would match). Also compare small patterns with a brute-force search over all short valid paths: every shared path found must be reported as a clash, and each reported clash must have a shared path when the search is long enough for those patterns. Check that the result is the same both ways round.
+- Never misses a clash: `./src/a.py`, `src//a.py` and `src\a.py` each clash with `src/a.py`; `src/` clashes with `src/a.py`; `.` clashes with everything.
+- Largest group, ties and input order: compare with brute force over all subsets for random sets of up to 8 tasks, shuffled. Add a named case where 1 and 9 win over 2 and 3, and one where the largest group leaves out the lowest number.
+- Waiting lines: a task that clashes with two group members gets two lines, in number order. A task that clashes only with another waiting task doesn't name that one.
+- A task with no files: never grouped with another, alone in the group if it is the only task or wins the tie, and its waiting line gives the reason.
+- Exact and fast with 30 tasks: random clashes, ten separate triangles and one long ring of 30, plus 30 tasks with 20 files each and patterns with many `**`. Check known sizes for the triangles (10) and the ring (15), with a generous limit of 5 seconds each.
+- Refusals: one case for each kind in step 1, including `1.0`, `true`, `0`, a repeated key, bad UTF-8 bytes (through `io.TextIOWrapper(io.BytesIO(...))`), a very long number and deep nesting. Each gives exit code 1, a clear error and empty standard output. One input with several mistakes lists them all, one per line.
+- Odd file names: names with `\n`, `\r`, U+2028, an ESC code, a right-to-left mark and a lone surrogate, in the output and in an unknown key of an error. The number of lines stays the same, and no raw control character appears. Also test an ASCII-only output, as `test_summary.py` does.
+- README shows the command: the README contains `factory together`, and its example gives the output shown there.
+- It only prints, and no packages: seen in review. `pyproject.toml`, the queue and the skills are not in the list of files.
+
+Choices made:
+- An empty list `[]` prints `Together: none` with exit code 0.
+- "Contains `..`" is taken literally, so names such as `a..b` or `[...slug].js` are refused too. That is safe, because nothing gets grouped by mistake.
+- `./`, doubled slashes, backslashes and a trailing `/` match nothing as a `protected_paths` pattern. Here they are read as the path they clearly mean, so that no clash is missed. A bare `src` still means only a file with that name.
+- When every task clashes with every other, the lowest number stands alone, even if it lists no files.
+- A file that is repeated within one task is allowed.
+- A UTF-8 byte order mark at the start is refused as invalid JSON.
