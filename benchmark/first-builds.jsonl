@@ -1,2 +1,3 @@
 {"date": "2026-12-26", "factory": "288c91c", "task": "docs-links", "passed": 44, "total": 44, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
 {"date": "2026-12-26", "factory": "288c91c", "task": "parallel", "passed": 43, "total": 43, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
+{"date": "2026-12-26", "factory": "288c91c", "task": "coverage", "passed": 38, "total": 38, "tests_pass": true, "rules_kept": true, "failed": [], "solved": true}
