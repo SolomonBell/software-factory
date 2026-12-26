@@ -311,6 +311,54 @@ def test_files_that_always_stay_off(capsys, site, project, has_ignore, is_repo):
     assert len(site.paths()) == len(set(site.paths()))
 
 
+@pytest.mark.parametrize("git_is", ["a folder", "a file", "missing"])
+def test_files_in_a_repo_inside_the_project(capsys, site, project, git_is):
+    ignored = "private/\n!private/lib/a.md\n/vendor/lib/tests/\n*.txt\n!open.txt\n"
+    repos = ("private/lib", "private/lib/deep", "vendor/lib", ".claude/worktrees/w")
+    hidden = [
+        "private/lib/key.pem",
+        "private/lib/a.md",  # Its folder is ignored, so ! can't bring it back.
+        "private/lib/deep/key.pem",
+        "vendor/lib/tests/data.json",
+        "vendor/lib/src/notes.txt",
+        ".claude/worktrees/w/app.js",
+    ]
+    fine = ["vendor/lib/src/app.js", "vendor/lib/open.txt", "sub/vendor/lib/tests/a"]
+    write(project, dict.fromkeys(hidden + fine, "x") | {".vercelignore": ignored})
+    # The repo's own rules must not count, and git must run nothing that it names.
+    write(project, {f"{repo}/.gitignore": "!*\n" for repo in repos})
+    hidden += [f"{repo}/.gitignore" for repo in repos if repo != "vendor/lib"]
+    for repo in repos:
+        if git_is == "a folder":
+            config = f"[core]\n\tfsmonitor = touch {project}/ran\n"
+            subprocess.run(["git", "init", "--quiet", project / repo], check=True)
+            write(project, {f"{repo}/.git/config": config})
+            hidden += [f"{repo}/.git/HEAD", f"{repo}/.git/config"]
+        elif git_is == "a file":  # As in a submodule or a worktree.
+            write(project, {f"{repo}/.git": "gitdir: /nowhere"})
+            hidden.append(f"{repo}/.git")
+    site.serve(project, hidden=("factory.toml",))
+    before = snapshot(project)
+    for name in hidden:
+        site.answers[f"/{name}"] = (200, {}, b"x")
+
+    found = errors(capsys, site.address, project)
+
+    assert sorted(found) == sorted(f"{name} {SHOWN}" for name in hidden)
+    assert not {f"/{name}" for name in fine} & set(site.paths())
+    assert snapshot(project) == before
+
+
+def test_tracked_files_count_in_a_git_hook(capsys, site, project, monkeypatch):
+    for command in (["init", "--quiet"], ["add", "."]):
+        subprocess.run(["git", *command], cwd=project, check=True)
+    monkeypatch.setenv("GIT_DIR", str(project / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(project / ".git/index"))
+    site.serve(project)
+    site.answers["/README.md"] = (200, {}, b"x")
+    assert errors(capsys, site.address, project) == [f"README.md {SHOWN}"]
+
+
 def test_files_that_only_vercelignore_hides_are_fine_without_it(capsys, site, project):
     (project / ".vercelignore").unlink()
     site.serve(project, hidden=("factory.toml",))

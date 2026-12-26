@@ -26,6 +26,7 @@ MOST = 300  # Files that must stay off the website, because node_modules/ is lar
 EXAMPLE = "https://my-app.vercel.app"
 IGNORE = ".vercelignore"
 OWN_FILES = (
+    ".git",  # Also of a repo inside the project.
     "/.claude/",
     f"/{settings.FILENAME}",
     f"/{schedule.FILENAME}",
@@ -33,13 +34,12 @@ OWN_FILES = (
     f"/{install.CHECKS}",
     *(f"/{install.FORMS}/{name}" for name in ("idea.yml", "pause.yml", "task.yml")),
 )
+# What is asked for in the .git folder of a repo, because it can hold very many files.
+GIT_FILES = ("HEAD", "config", "index", "logs/HEAD")
 # These are always asked for, also if the folder doesn't have them.
 ALWAYS = (
     ".git/",
-    ".git/HEAD",
-    ".git/config",
-    ".git/index",
-    ".git/logs/HEAD",
+    *(f".git/{name}" for name in GIT_FILES),
     settings.FILENAME,
     schedule.FILENAME,
     install.LIST,
@@ -422,35 +422,65 @@ def _is_local(root: Path, name: str, body: bytes) -> bool:
 
 
 def _hidden(root: Path) -> _Hidden:
-    names = _matching(root, *(f"--exclude={path}" for path in OWN_FILES))
+    files = _files(root)
+    names = _matching(files, "\n".join(OWN_FILES).encode())
     if (root / IGNORE).is_file():
-        names += _matching(root, f"--exclude-from={IGNORE}")
+        names += _matching(files, _ignore(root))
         names += _gone(root)
     others = _spread([name for name in dict.fromkeys(names) if name not in ALWAYS])
     every = [*ALWAYS, *others]
     return _Hidden(every[:MOST], len(every))
 
 
-def _matching(root: Path, *patterns: str) -> list[str]:
+def _files(root: Path) -> list[str]:
+    """Every file in the project, also in a repo inside it, which git would skip."""
+    found = []
+    for folder, folders, names in os.walk(root):
+        here = Path(folder)
+        links = [name for name in folders if (here / name).is_symlink()]
+        paths = [here / name for name in names + links]
+        if ".git" in folders:
+            folders.remove(".git")
+            paths += [here / ".git" / name for name in GIT_FILES]
+        found += [path for path in paths if path.is_symlink() or path.exists()]
+    names = [os.fsencode(path.relative_to(root).as_posix()) for path in found]
+    return sorted(name.decode(errors="replace") for name in names)
+
+
+def _matching(files: list[str], patterns: bytes) -> list[str]:
     """The files that these patterns name. Git reads them like a .gitignore.
 
-    An empty repo in a temporary folder keeps git from leaving out tracked files, and
-    from writing to the project.
+    Git gets only the names, in an empty repo in a temporary folder. So it never looks
+    into the project, where a repo's own settings and rules would count too.
     """
+    always = f"factory-check-{uuid.uuid4().hex}"  # Git fails if it finds no match.
+    asked = "".join(f"./{name}\0" for name in [*files, always])
     try:
-        with TemporaryDirectory() as empty:
-            folder = f"--git-dir={empty}"
-            git.run(Path(empty), folder, "init", "--quiet", "--bare")
-            options = ("ls-files", "-z", "--others", "--ignored", *patterns)
-            found = git.run(root, folder, "--work-tree=.", *options)
+        with TemporaryDirectory() as temporary:
+            empty, rules = Path(temporary, "empty"), Path(temporary, "rules")
+            empty.mkdir()
+            rules.write_bytes(patterns + f"\n{always}\n".encode())
+            folder = f"--git-dir={temporary}/git"
+            git.run(empty, folder, "init", "--quiet", "--bare", "--template=")
+            options = (folder, "--work-tree=.", "-c", f"core.excludesFile={rules}")
+            command = ("check-ignore", "--no-index", "-z", "--stdin")
+            found = git.run(empty, *options, *command, input=asked)
     except FileNotFoundError:
         raise OnlineError("this command needs git, so install it first") from None
-    return [name for name in found.split("\0") if name]
+    names = [name.removeprefix("./") for name in found.split("\0")]
+    return [name for name in names if name and name != always]
+
+
+def _ignore(root: Path) -> bytes:
+    try:
+        return (root / IGNORE).read_bytes()
+    except OSError as error:
+        raise OnlineError(f"can't read {root / IGNORE}: {error.strerror}") from None
 
 
 def _gone(root: Path) -> list[str]:
     """What .vercelignore names but the folder lacks, as it may still be online."""
-    text = (root / IGNORE).read_bytes().decode(errors="replace")
+    text = _ignore(root).decode(errors="replace")
     lines = [line.strip().lstrip("/") for line in text.splitlines()]
     plain = [line for line in lines if line and not re.search(r"^[#!]|[*?\[\\]", line)]
     return [name for name in plain if not os.path.exists(root / name)]

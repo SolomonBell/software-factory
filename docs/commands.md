@@ -430,8 +430,9 @@ error: tests/page.test.mjs can be opened by anyone, but must stay off the websit
   in `index.html` and in the HTML, CSS and JavaScript files that it loads. Only the
   kind of line ending may differ.
 - **What must stay off the website** must not open: what `.vercelignore` names, `.git/`,
-  and the factory's own files, such as `factory.toml` and everything in `.claude/`. Some
-  websites show the same page for every address. That doesn't count as showing a file.
+  and the factory's own files, such as `factory.toml` and everything in `.claude/`. This
+  includes files in a repo inside the project, such as a submodule. Some websites show
+  the same page for every address. That doesn't count as showing a file.
 
 The command only reads. It asks for one address after the other and sends nothing else
 about the project. It never follows a link to another website, and it stops when the
@@ -439,6 +440,8 @@ website doesn't answer within 10 seconds, or takes longer than 30 seconds for on
 
 What it can't see:
 
+- All of a `.git/` folder. It asks only for a few files that are always the same, such as
+  `.git/config`.
 - Files that a script asks for while it runs, or that a web app manifest names. It
   only knows scripts from `<script>` tags and from imports with a fixed address.
 - Files from other websites. It doesn't ask for those.
