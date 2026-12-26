@@ -52,13 +52,15 @@ waiting.
    one test that catches the problem and nothing else. Skip this if a test in the
    project already caught it. Run the new test on main yourself. It must fail there
    and pass on the branch.
-6. **Check, push and review** as in steps 5 to 7 of `/run-task`. Tell the `reviewer`
+6. **Check, push and review** as in steps 5 to 7 of `/run-task`. The branch for
+   `factory unchanged` is `claude/factory-undo-P`, here and before step 8. Tell the
+   `reviewer`
    that the task is to undo P and add the test, and that the removed code is meant
    to go. If `factory changes` fails, P changed protected files. Only the owner may
    undo those, so you can't propose it.
 
-   If the builder is stuck, or two rounds of review end without approval, you can't
-   propose the undo either. Don't use the way to stop from `/run-task`.
+   If the builder is stuck, two rounds of review end without approval, or the work changed
+   during a review, you can't propose the undo either. Don't use the way to stop from `/run-task`.
 7. **Offer the way back.** Open an issue called `Try again: TITLE OF P`, unless there
    is one. Give it the Goal, Done means and Do not touch of the original task, and
    add the problem to "Done means". Don't add the `ready` label: the owner decides

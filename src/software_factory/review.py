@@ -1,4 +1,4 @@
-"""Makes sure that a review can't change the work it judges.
+"""Finds out if the work changed while it was reviewed.
 
 The reviewer gets a copy without a connection to GitHub. Afterwards the work must still
 be the commit that the copy was made from. A reviewer can run commands, so nothing here
