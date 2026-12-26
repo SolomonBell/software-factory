@@ -1,0 +1,24 @@
+[[try]]
+name = "average image"
+why = "The simplest model, to have something to beat: which digit's average is closest?"
+settings = { model = "average" }
+
+[[try]]
+name = "nearest neighbors"
+why = "Needs no real training: it looks up the most similar images"
+settings = { model = "neighbors", neighbors = [1, 3, 5, 9] }
+
+[[try]]
+name = "support vectors"
+why = "Known to work well on small images and little data"
+settings = { model = "vectors", C = [1, 10], gamma = [0.0003, 0.001, 0.003] }
+
+[[try]]
+name = "random forest"
+why = "Many simple decision trees that vote. It rarely needs much tuning"
+settings = { model = "forest", trees = [50, 200, 500] }
+
+[[try]]
+name = "small neural network"
+why = "The kind of model that is used for larger images, in its smallest form"
+settings = { model = "network", neurons = [32, 64, 128] }
