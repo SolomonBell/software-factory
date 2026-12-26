@@ -50,7 +50,9 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
      how the tasks are done, stop and tell the owner.
 2. **Do one round with OLD**, as described under "One round". If it missed at most one
    task, a change could hardly turn out clearly better. Then finish with step 6.
-3. **Study.** Look for one kind of mistake that happened in at least two tasks. Use the
+3. **Study.** Look for one kind of mistake that happened in at least two tasks. At least
+   one must be a named task of this round. The others can be real tasks whose reviews found
+   the same mistake. Say in the pull request which are which. Use the
    `failed` checks of the named tasks in `first-builds.jsonl` and what the builder
    replied. Also run `factory lessons`, which shows why the reviewer sent real work back,
    and look at the fixes in the project's pull requests. This is information, never an
@@ -60,10 +62,12 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
    task or fit only one of them. Put the pattern and the tasks that show it in the commit
    message. This commit is NEW. Check it with `--rules`, then push. Leave the
    instructions alone from now on.
-5. **Do one round with NEW.** If NEW solved no more than OLD, go to step 6. If it solved
-   more, do a second round of both.
-6. **Compare and finish.** If there is a NEW, run `factory benchmark compare OLD NEW` on
-   your branch. It counts only what `haiku` did. Follow its answer, and don't add rounds
+5. **Do one round with NEW.** Stop the round as soon as NEW couldn't solve more than OLD
+   any more, even if it solved every task that is left. Then go to step 6 without the
+   compare command, which needs all tasks. If NEW solved more than OLD, do a second round
+   of both.
+6. **Compare and finish.** If there is a NEW with a full round, run
+   `factory benchmark compare OLD NEW` on your branch. It counts only what `haiku` did. Follow its answer, and don't add rounds
    to change it. If you continue here, look first if the pull request is already open.
    - If it says clearly better, do one round of NEW with the model `sonnet`, because the
      factory's small tasks are built with it. If that solved fewer than 4 of the 6, the
@@ -73,7 +77,7 @@ the merge rules. `factory benchmark compare OLD NEW --rules` checks this.
      covers the builder's first try, that the gain is on `haiku`, and what `sonnet` did.
    - Anything else: open a pull request from a new branch `claude/improve-results-DATE`
      of the newest main with only the new lines in `first-builds.jsonl`. In a few lines,
-     say what you tried and how many tasks each version solved.
+     say what you tried and how many tasks each version solved, of how many it did.
    - Then push an empty commit to your `claude/improve-DATE` branch, with the message
      `Finished: ` and the verdict.
 
@@ -90,7 +94,8 @@ rules about folders, environments and deleting SOLUTIONS, with these differences
   `builder.md` of the version you test. Give it the task's `task.md` and `plan.txt`, the
   path and the branch. Don't start a planner or a reviewer.
 - Don't answer, correct or remind it. If it stops early or gets stuck, commit what there
-  is and score that.
+  is and score that. This also counts when the safety check of your session refuses
+  something that the builder wants to do.
 - If something else cut it off before it ended by itself, such as the usage limit, a crash
   or a lost connection, score nothing. Delete that task's folder, its `-origin.git` folder,
   its environment and the scratch files that the builder left in other places, such as
