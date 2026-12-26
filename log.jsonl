@@ -618,3 +618,4 @@
 {"at": "2026-12-26T23:49:24.739956+00:00", "run": "20261226-1957-99e9", "event": "publish", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T23:49:29.241567+00:00", "run": "20261226-1957-99e9", "event": "review", "task": 4, "project": "SolomonBell/testidea"}
 {"at": "2026-12-26T23:51:44.418896+00:00", "run": "20261226-1957-99e9", "event": "changes", "task": 4, "project": "SolomonBell/testidea", "why": ["tests: A new test failed when the project's files have Windows line endings.", "extra: A test helper had an option that nothing used."]}
+{"at": "2026-12-26T23:51:47.717026+00:00", "run": "20261226-1957-99e9", "event": "build", "task": 4, "project": "SolomonBell/testidea", "model": "opus"}
