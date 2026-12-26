@@ -47,8 +47,8 @@ yours, and that private files such as the tests can't be opened. What to do with
   address. The longer address of a single deployment asks for a Vercel login, which is right.
 
 [Commands](commands.md#checking-a-website-after-its-launch) explains what it checks and
-what it can't see. `/launch-app` doesn't use this command by itself yet, and it hasn't
-been tried on a real website yet.
+what it can't see. `/launch-app` uses this command too. It hasn't been tried on a
+real website yet.
 
 ## Good to know
 

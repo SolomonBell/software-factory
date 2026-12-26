@@ -80,7 +80,7 @@ their pull requests start from the same `main` and usually change the README, so
 that are merged later can need a small fix.
 
 **Two hours of silence.** A run that hits the usage limit is cut off and can't say
-so. After two hours without a log entry, another run may take over. No single step
+so. Claude can wake it after the limit's reset, and then it goes on with its task. After two hours without a log entry, another run may take over. No single step
 should take that long. If another run has taken over and the old run wakes up, its
 next `factory record` fails, which tells it to stop.
 
