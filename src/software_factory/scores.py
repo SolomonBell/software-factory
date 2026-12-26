@@ -13,7 +13,9 @@ from pathlib import Path
 
 from software_factory import git
 from software_factory.benchmark import FOLDER, BenchmarkError, Task, tasks
-from software_factory.improve import HELD_BACK, RESULTS
+from software_factory.improve import HELD_BACK
+
+RESULTS = f"{FOLDER}/results.jsonl"
 
 
 @dataclass(frozen=True)

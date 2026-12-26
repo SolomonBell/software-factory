@@ -1,0 +1,57 @@
+PLAN
+Size: normal
+Files: ["src/software_factory/markdown.py", "src/software_factory/docs.py", "src/software_factory/cli.py", "tests/test_markdown.py", "tests/test_docs.py", "README.md"]
+Approach: Add `factory docs [root]` in two new modules. `markdown.py` reads one Markdown text into links, anchors and code, each with its line number. `docs.py` compares those with the files on disk and with the real argparse parser, so the list of commands can never go stale. Read blocks first and inline text second, as GitHub does. Regexes over the whole file get nested code, comments and line numbers wrong. Standard library only.
+
+Steps:
+1. `src/software_factory/markdown.py`, block pass. Walk the lines and track the containers (`>` quotes, list items by content column). Keep each piece's original line numbers. Split only on `\n`.
+   - Skip YAML front matter at line 1. Its closing `---` must not make an underlined heading.
+   - Fences: backticks or `~~~`, indented up to 3 spaces within their container. They close only with the same character, at least as long, with nothing after it, or when the container ends. The info text of a backtick fence can't contain a backtick. Keep the language and the lines.
+   - Indented code: 4 or more columns beyond the container. It can't interrupt a paragraph. A nested list or a continued list paragraph is not code.
+   - Comments can span blank lines. A comment marker inside code is just code, and a fence inside a comment is just comment. Go on reading right after `-->`, on the same line too.
+   - Other HTML blocks end as in CommonMark: most at a blank line, but `<pre>`, `<script>`, `<style>` and `<textarea>` at their closing tag. Markdown inside them is not read, but their tags are.
+   - Headings: `#` to `######` with a space after them, and underlined ones (`===` or `---`, also with several lines of text), in quotes and lists too. A `---` after a blank line is a rule, not a heading.
+2. `src/software_factory/markdown.py`, inline pass over each paragraph, heading and table row, not line by line.
+   - Go from left to right. Handle backslash escapes, code spans (a run of N backticks closes only with exactly N, also over a line break), comments and HTML tags before brackets.
+   - `[text](target)` and images: allow nested brackets (`[![a](b)](c)`), balanced or escaped parentheses in the target, `<...>` targets with spaces, line breaks between the parts, and titles in `"..."`, `'...'` or `(...)` with escaped quotes. Text that is not a valid link, such as a bare target with a space, is not a link.
+   - `[name]: target`: only where a paragraph could start, with target and title also on the next lines. `[^1]: text` is a footnote, not a link.
+   - HTML tags: read `href`, `src`, `id` and `name`, with double, single or no quotes, in any letter case, over several lines. Don't match `data-src`.
+   - Decode backslash escapes (Markdown only) and HTML entities in targets. Report the line where the target itself starts.
+   - Anchors: take the rendered heading text (link text, code content, no emphasis marks or tags, entities decoded). Lowercase it, drop everything except letters, marks, digits, connector punctuation such as `_`, hyphens and spaces, then turn each space into `-`. Don't merge double hyphens. Keep `_` inside words. Repeats get `-1`, `-2` in document order. `<h1>` to `<h6>` count as headings too. Add each `id` and `name` exactly as written.
+3. `src/software_factory/docs.py`, files and links.
+   - Get names with `git.run(root, "ls-files", "-z")`. Keep `.md` and `.markdown` in any letter case, drop duplicates (merge conflicts list a file several times), and skip what is no longer a file. Read as `utf-8-sig` with `errors="replace"`.
+   - Leave alone every target with a scheme (`https:`, `mailto:` and so on) or that starts with `//`. Split off `#...` and `?...` before decoding `%20`, so `%23` stays part of a file name.
+   - A leading `/` starts at `git rev-parse --show-toplevel`, also if a subfolder was given. Other targets start at the file's own folder. An empty path means the same file. Folders count as existing.
+   - Check a heading only if the target is a Markdown file. Accept `#`, `#top` and the `user-content-` prefix. Cache the anchors of each file.
+   - Return the problems sorted by file and line, such as `docs/a.md:12: no file guide.md` and `docs/a.md:12: no heading #setup in guide.md`.
+4. `src/software_factory/docs.py`, commands. Take the argparse parser as an argument, so that there is no circular import.
+   - Read inline code, and code blocks that are indented, have no language, or have `sh`, `bash`, `shell`, `zsh`, `console`, `shell-session` or `shellsession` (any letter case, first word of the info text).
+   - Write a small splitter that knows quotes, `\` at a line end, comments and the bodies of here documents. Quotes can span lines, as in the README's `gh api` example. Commands begin at a line start and after `&&`, `||`, `;`, `|`, `&`, `(`, `$(` and `{`. Skip a leading `$ `, `sudo` with its flags, and `NAME=value`. Don't reuse `doctor._commands`: it stops at unusual syntax, which would miss mistakes here.
+   - If a block has lines that start with `$ `, the other lines are output and are not checked, except lines continued with `\`.
+   - The program word must be exactly `factory`. Walk down the parser's subcommands and step over options, together with their value if they take one, as in `factory benchmark --root X list`. Report the first word that is not a subcommand, such as `docs/a.md:7: no command factory benchmark lst`. Stop at the first ordinary argument.
+   - Not a wrong command: `factory` alone, options such as `--version`, placeholders (`<name>`, `[x]`, `...`, `$X`, or all capitals such as `TASK`), and words that don't start with a letter. The last one matters: the protected `benchmark/version/task.md` has the output `factory 0.1.0` in inline code, and it can't be edited.
+5. `src/software_factory/cli.py`: import `docs`, register it with `add_root(add("docs", ...))` next to `doctor`, and add `_docs(args)`. It passes `_parser()` to the check and puts each problem through `_on_one_line`. If there are none, it prints `no broken links or commands found`. `main` already prints the problems to standard error and sets the exit code.
+6. `README.md`: add a short section "Checking the docs" after "Keeping secrets out", with `factory docs` in an `sh` block. Say what it finds, that websites are not checked and that it changes nothing.
+7. Run `factory docs` on this repo. Every current link and command looks right, so treat a complaint as a bug in the new code first. `.claude/**` and `benchmark/**` are protected. If a real mistake is there, stop and say so.
+
+Tests:
+Use the `repo` fixture and `commit` from `tests/conftest.py`, and run `cli.main(["docs", ...])` in `tests/test_docs.py`. Test parsing details in `tests/test_markdown.py` with parametrized cases. Give each "is ignored" case a broken link right after it that must be found, so a parser that stops early can't pass.
+- Checks every tracked Markdown file: `.md`, `.MD` and `.markdown` are read; untracked and `.txt` files are not; a deleted tracked file is skipped; it works in the current folder, a given folder, a subfolder, and with spaces and accents in names.
+- Lists missing files and headings with file and line: compare the whole of standard error, also for a link that begins on an earlier line than its target.
+- What counts as a link: one case for each form, title style, escaped quote, `%20`, `<...>`, leading `/`, nested image, parentheses in a target, definition over two lines, and tag over several lines. Footnotes and `data-src` are not links.
+- Headings follow GitHub's rules: punctuation, accents, `_`, double hyphens, underlined, repeated, with links, code or emphasis, `<h2>`, `id` and `name`. A comment in a code block, front matter and `#text` without a space are not headings.
+- Wrong commands: first and second word, inline and in each kind of block, after `$ `, `sudo`, `CI=1`, `&&`, `;` and `|`, and after an option with a value. No complaint for prose, comments, quoted text, `python` or `text` blocks, placeholders, `factory --version` and `factory 0.1.0`. One test takes every command from `_parser()` and expects no complaint.
+- Ignored places: websites, both fences, a longer fence around a shorter one, fences in lists and quotes, indented code, inline code with two backticks, and comments over several lines, each followed by a broken link that is found, also on the same line as `-->`.
+- Output and exit code: problems give 1, one line each and nothing else on standard error; a clean repo gives 0, exactly one line on standard output and an empty standard error.
+- README and this repo: a test runs the command on the repo's own root and expects 0, and another finds `factory docs` in the README. GitHub's test run then keeps the docs right without a change to the protected workflow.
+- It only reports: file contents and `git status --porcelain` are the same before and after.
+
+Choices made:
+- Problem lines keep the `error: ` prefix that every other command has: `error: docs/a.md:12: ...`. Paths are relative to the folder that was checked.
+- "Exists" means on disk now, so a link to a new file that is not committed yet is fine.
+- Links that lead outside the repo, such as `../../issues`, are left alone, because GitHub resolves them to its own pages.
+- Letter case must match in file names and headings, as on GitHub. Compare names with the folder's listing, so a Mac gives the same answer.
+- Markdown inside an HTML block without a blank line is not checked, because GitHub shows it as plain text.
+- `[text][name]` with a missing definition is not reported, because the task doesn't list it.
+- Options and arguments of commands are not checked, only the command words.
+- The code and tests are about as big as the dashboard's, so this stays one pull request. Links and commands sit in separate functions, so they can be reviewed one after the other.

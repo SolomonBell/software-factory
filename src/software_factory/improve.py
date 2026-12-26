@@ -1,4 +1,4 @@
-"""Decides if a change to the agents' instructions made the factory better.
+"""Decides if a change to the builder's instructions made its work better.
 
 The factory may suggest changes to its own instructions. This code, which it may not
 change, says what such a change may touch and when a score is clearly better.
@@ -13,8 +13,10 @@ from pathlib import Path
 
 from software_factory import benchmark, git
 
-RESULTS = f"{benchmark.FOLDER}/results.jsonl"
-AGENTS = re.compile(r"\.claude/agents/[^/]+\.md")
+# What the builder's first try is worth, before the reviewer finds its mistakes. The
+# scores of the whole factory are in another file, because they mean something else.
+RESULTS = f"{benchmark.FOLDER}/first-builds.jsonl"
+BUILDER = ".claude/agents/builder.md"
 HELD_BACK = "held back"
 
 # Agents don't work the same way twice, so a small gain can be luck. This is the
@@ -87,24 +89,20 @@ def check(root: Path, old: str, new: str) -> list[str]:
     # The results of the runs are saved on the same branch.
     changed = [name for name in names.split("\0") if name and name != RESULTS]
     problems = [
-        f"only the agents' instructions may change, not {name}"
-        for name in changed
-        if not AGENTS.fullmatch(name)
+        f"only {BUILDER} may change, not {name}" for name in changed if name != BUILDER
     ]
-    agents = [name for name in changed if AGENTS.fullmatch(name)]
-    if len(agents) != 1:
-        problems.append(f"exactly one agent must change, not {len(agents)}")
-    for name in agents:
-        before, after = _show(root, start, name), _show(root, new, name)
-        if _heading(before) != _heading(after):
-            problems.append(f"{name}: its name, description and tools must stay")
-        kept = _sentences(after)
-        # Any sentence can be a safety rule, so a change may only add to them.
-        problems += [
-            f"{name}: this is gone or changed: {sentence}"
-            for sentence in _sentences(before)
-            if sentence not in kept
-        ]
+    if BUILDER not in changed:
+        problems.append(f"{BUILDER} is still the same")
+    before, after = _show(root, start, BUILDER), _show(root, new, BUILDER)
+    if _heading(before) != _heading(after):
+        problems.append(f"{BUILDER}: its name, description and tools must stay")
+    kept = _sentences(after)
+    # Any sentence can be a safety rule, so a change may only add to them.
+    problems += [
+        f"{BUILDER}: this is gone or changed: {sentence}"
+        for sentence in _sentences(before)
+        if sentence not in kept
+    ]
     return problems + _later_problems(root, start, new)
 
 

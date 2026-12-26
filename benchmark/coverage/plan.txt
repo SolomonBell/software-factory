@@ -1,0 +1,53 @@
+PLAN
+Size: small
+Files: ["src/software_factory/untested.py", "src/software_factory/cli.py", "tests/test_untested.py", "docs/commands.md", "README.md"]
+Approach: Add a module `untested.py` that parses an LCOV report into "file -> line -> was it run", and turns that into the lines to print. The command in `cli.py` is a thin wrapper, like `_together` and `_vulnerable`. The whole report is parsed before anything is printed, so an error leaves standard output empty. Standard library only.
+Steps:
+1. `src/software_factory/untested.py`, reading:
+   - Define `UntestedError(Exception)`, a function that reads a path, and `parse(text) -> dict[str, dict[int, bool]]`.
+   - Read bytes and decode them as `utf-8-sig`. Don't use `read_text`: it turns a lone carriage return inside a file name into a new line. Turn `OSError` into `can't read <path>: <strerror>`, and `UnicodeDecodeError` into a short "is not UTF-8" error.
+   - Split on `"\n"` only, not with `splitlines()`, and remove one `"\r"` from the end of each line. Number lines from 1.
+2. `untested.py`, the rules for each line:
+   - Skip blank lines and lines that start with `#`.
+   - `SF:<name>` starts a file. An empty name is an error. So is an `SF` while another file is still open, because that file was cut off. Don't strip spaces from the name.
+   - `DA:` must fully match `DA:([0-9]{1,20}),([0-9]{1,20})(?:,.*)?`, with a line number of 1 or more. The digit limit keeps `int()` from failing on thousands of digits and still allows 64-bit counts. `DA` outside a file is an error.
+   - `end_of_record` closes the file. Without an open file it is an error.
+   - Skip any other line that matches `[A-Z]+:.*` (`TN`, `FN`, `FNDA`, `BRDA`, `LF`, `LH`, `VER` and so on), inside or outside a file. Anything else is an error, "not an LCOV record".
+   - A file still open at the end is an error: the report was cut off in the file that starts at line N. If there is no `DA` line in the whole report, the error is that the report has no lines. A single file without `DA` lines is fine, as `coverage` writes this for empty files.
+   - Errors about a line start with `line N: `. Don't repeat the bad text, as it can be huge.
+3. `untested.py`, adding up: normalize each name by collapsing repeated `/` and then using `str(PurePosixPath(name))`, which also drops `./`. Keep `..` as it is. Merge with "was run in any part", also for a line that is repeated within one part.
+4. `untested.py`, output: `lines(files, limit) -> list[str]`.
+   - Take files with at least one missed line, sorted by `(-missed, name)`, and show the first `limit`.
+   - For each, give `<name>: 28 of 40 lines not run, 30% run`, then two spaces and the ranges joined with `, `, such as `  12-18, 20`. Work out the share with whole numbers: `run * 100 // total`.
+   - Build ranges by walking through the sorted reported lines. A missed line extends the open range, a line that was run closes it, and gaps in the numbers do nothing.
+   - If files are hidden, add `2 more files not shown` (`1 more file not shown`). End with `Total: <same three numbers>` over all files, also the hidden and complete ones. Use one helper for both kinds of line.
+5. `src/software_factory/cli.py`:
+   - Import `untested` and add the command next to `vulnerable`, with `report` (`type=Path`, `metavar="REPORT"`) and `--limit` (`metavar="N"`, default 10).
+   - `_days` already checks for a whole number of 1 or more. Rename it to `_whole_number`, with its inner variable, and use it for both `report --days` and `--limit`. Keep its message.
+   - Add `_untested(args)`: read, parse, then print everything at once with `_print_safely("\n".join(_on_one_line(line) for line in found))`. Catch `UntestedError` there and return `[_on_one_line(str(error))]`, so that an odd path stays on one line too. Return `[]` otherwise, also when lines were not run.
+6. `docs/commands.md`: add a section "Finding code that no test runs" after "Checking the docs", with:
+   - Node: `node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info`, then `factory untested lcov.info`. I ran this Node command on version 22 and it writes a valid report.
+   - Python: `pip install coverage`, `coverage run --source=. -m pytest`, `coverage lcov`, then `factory untested coverage.lcov`. Say that `coverage` is installed in the project being checked. Don't add it to this project.
+   - A short example of the output, with `--limit`, and what the ranges mean.
+   - That a line that was run isn't always a line that was checked: a test can run code without looking at the result.
+   - That a file missing from the report can't be listed, for example one that Node's tests never load. The command only reads the report and doesn't run tests.
+7. `README.md`: in the "What exists today" table, row 10, add a command that finds code no test runs to the "Built, not tried" column, next to the one for known security problems.
+Tests:
+All go in `tests/test_untested.py`. They call `main(["untested", ...])` on files written to `tmp_path` with `write_bytes`, and compare the exact output, as `tests/test_outdated.py` does.
+- Lists files, most missed lines first, then by name, without complete files: a report with a tie, a complete file and a file without `DA` lines, in mixed order.
+- The line for a file, with the share rounded down: 28 of 40 gives 30%, and 1 of 1000 missed gives 99%, not 100%.
+- Ranges: missed lines with unmentioned lines between them become one range, a line that was run splits it, a single line is shown alone, and `DA` lines out of order give the same result.
+- `--limit`, `Total:` and hidden files: 12 files with the default limit, with `--limit 1`, with exactly one hidden, and with none hidden. The total stays the same, including a complete file. With everything run, only `Total: 0 of N lines not run, 100% run` is printed. `--limit` of `0`, `-1`, `1.5` and `x` is refused (`SystemExit`), with nothing on standard output. The existing tests for `report --days` still pass.
+- The same file several times: `src/a.js`, `./src/a.js` and `src//a.js` with different lines run are added up into one entry. Wrong `LF` and `LH` values change nothing.
+- What Node and `coverage` write: one sample in each style with `TN`, `FN`, `FNDA`, `BRDA`, `LF` and `LH`, plus a checksum, comments, blank lines, Windows line endings and a byte order mark. The samples are text in the test, so neither tool is needed.
+- Clear errors: a parametrized test for a missing file, a folder, bytes that aren't UTF-8, plain text, HTML, an empty file, only comments, only files without `DA` lines, `DA:x,1`, `DA:0,1`, `DA:1`, `DA:1,-1`, `DA:1,1.5`, 5000 digits in either place, `DA` or `end_of_record` outside a file, an empty `SF:`, a new `SF` before `end_of_record`, and a report cut off after a `DA` line and in the middle of one. Each gives exit code 1, empty standard output and exactly one `error:` line. Where one line is wrong, the error has the right `line N`, also in a file with Windows line endings, comments and blank lines.
+- A file name with an odd line break: names with `\r`, `\x0b`, `\x85` and `\u2028` followed by `Total: 0 of 1 lines not run, 100% run` stay on one line, with the break shown as an escape. The same goes for a line break in the path of a report that can't be opened.
+- The docs: `factory docs` finds no problem in this repo, and the reviewer reads the section for both ways to make a report and the warning. A test of the wording isn't needed.
+- Only reads the report, and no new packages: a test checks that the folder and the report are unchanged afterwards. `pyproject.toml` isn't in the list of files.
+Choices made:
+- The exit code is 0 when code without tests is found, because the command informs and doesn't judge.
+- A wrong `--limit` gives argparse's usual exit code 2, like `report --days`.
+- The order of the output is files, then the number hidden, then `Total:`. The word is always "lines" in the numbers, also for 1.
+- Unknown records are skipped only if they look like `LETTERS:`, so newer LCOV versions work and other text is still refused.
+- `..` in a name and Windows backslashes are left as they are, because resolving them could join different files.
+- A report cut off exactly between two files can't be recognized, as it is a valid report.

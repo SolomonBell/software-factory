@@ -24,9 +24,11 @@ solved task can be luck.
 
 The first run, on December 25, 2026, solved 10 of 10, but with other and much easier
 tasks. A test that everyone passes can't show if something gets better, so harder tasks
-replaced them. The two scores can't be compared. In that run the finished code was also
-on the same computer as the agents, who were only told not to look at it. None of them
-said that it did.
+replaced them. In that run the finished code was also on the same computer as the agents,
+who were only told not to look at it. None of them said that it did.
+
+The second run, on the same day, solved 5 of the 6 harder tasks. The two scores can't be
+compared.
 
 ## Keeping it honest
 
@@ -59,12 +61,24 @@ go in `benchmark/results.jsonl`.
 
 ## Improving itself
 
-With `/improve-factory`, the factory looks for a pattern in its failed tasks, changes
-one agent's instructions, and does the benchmark twice with the old and twice with the
-new version. A benchmark run from the last seven days counts as the first one with the
-old version. If the old version misses at most one of the 6 tasks there, the factory
-stops, because a change could then hardly turn out clearly better. Then this command
-decides:
+The full benchmark is a poor test for a change to the instructions. The reviewer finds
+most mistakes and has them fixed, so the factory solved 5 of the 6 tasks, which leaves
+hardly any room to do better. It is also slow, because each task needs several agents.
+
+So `/improve-factory` tests something smaller: the builder's first try, before anyone
+reviews it. The builder always gets the same plan, from `benchmark/TASK/plan.txt`, and
+the lighter model Sonnet does the work. If its first try gets better, there is less to
+fix, and more work can go to the lighter model. Both would save usage. A task is solved
+by the same rules as above.
+
+1. The builder does all six tasks once with the old instructions. If it misses at most
+   one, the test stops, because a change could then hardly turn out clearly better.
+2. The factory looks for a mistake that happened in at least two tasks, and adds
+   something to the builder's instructions.
+3. The builder does the tasks again with the new instructions. If that solved more, both
+   versions do a second round.
+
+Then this command decides:
 
     factory benchmark compare OLD NEW
 
@@ -72,15 +86,19 @@ It says "clearly better" only if luck alone would give such a gain at most 10% o
 time, by [Fisher's exact test](https://en.wikipedia.org/wiki/Fisher%27s_exact_test), and
 the held-back tasks did not get worse. With 12 results for each version, 6 solved
 against 9 isn't enough, and 6 against 10 is. So only a big gain counts. It also refuses a
-change that touches anything but one agent's instructions, or that does more than add to
+change that touches anything but the builder's instructions, or that does more than add to
 them. The owner decides on every change that passes.
 
-This hasn't been done yet. It needs more finished tasks to learn from, and it uses a lot
-of the weekly allowance.
+A better first try doesn't prove that the whole factory gets better. The other agents'
+instructions can't be tested this way. The results are in `benchmark/first-builds.jsonl`
+and don't count as benchmark scores.
+
+This hasn't been done yet.
 
 ## Adding a task
 
 Add it to `benchmark/tasks.toml`, with the issue's text in `benchmark/TASK/task.md` and
-its checks in `benchmark/TASK/check.py`. Keep the tasks in the order in which they were
-first done. The checks may only ask for what the task's "Done means" says. After a change
-to the tasks, old scores can't be compared with new ones, so do it rarely.
+its checks in `benchmark/TASK/check.py`. The planner writes `benchmark/TASK/plan.txt`
+from the starting point, without seeing the checks. Keep the tasks in the order in which
+they were first done. The checks may only ask for what the task's "Done means" says. After
+a change to the tasks, old scores can't be compared with new ones, so do it rarely.

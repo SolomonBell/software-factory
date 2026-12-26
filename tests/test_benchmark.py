@@ -214,6 +214,8 @@ def test_the_factorys_own_benchmark_is_complete_and_protected(capsys):
     assert sum(task.held_back for task in found.values()) == 2
     for name in found:
         assert (REPO / "benchmark" / name / "check.py").exists()
+        plan = (REPO / "benchmark" / name / "plan.txt").read_text()
+        assert plan.startswith("PLAN\nSize: ")
         assert "## Done means" in (REPO / "benchmark" / name / "task.md").read_text()
     rules = tomllib.loads((REPO / "factory.toml").read_text())["rules"]
     assert "benchmark/**" in rules["protected_paths"]
