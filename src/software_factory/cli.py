@@ -25,6 +25,7 @@ from software_factory import (
     lessons,
     markdown,
     new,
+    online,
     outdated,
     pictures,
     plan,
@@ -69,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = error.problems
     except (
         benchmark.BenchmarkError,
+        online.OnlineError,
         outdated.OutdatedError,
         review.ReviewError,
         pulls.PullsError,
@@ -183,6 +185,14 @@ def _parser() -> argparse.ArgumentParser:
     add_root(
         add("outdated", _outdated, "compare a Python project's packages with PyPI")
     )
+
+    website = add(
+        "online",
+        _online,
+        "check a website after its launch, against the project's files",
+    )
+    website.add_argument("url", metavar="URL", help="the website's address")
+    add_root(website)
 
     lacking = add("untested", _untested, "list the lines that no test ran")
     lacking.add_argument(
@@ -629,6 +639,13 @@ def _plan(args) -> list[str]:
 
 def _outdated(args) -> list[str]:
     lines, problems = outdated.check(args.root)
+    for line in lines:
+        _print_safely(_on_one_line(line))
+    return [_on_one_line(problem) for problem in problems]
+
+
+def _online(args) -> list[str]:
+    lines, problems = online.check(args.url, args.root)
     for line in lines:
         _print_safely(_on_one_line(line))
     return [_on_one_line(problem) for problem in problems]

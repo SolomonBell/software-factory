@@ -397,6 +397,58 @@ gets an error line, and the others are still shown. The command changes and
 installs nothing. It sends only the names of the packages to
 [PyPI](https://pypi.org), which is free and needs no account.
 
+## Checking a website after its launch
+
+This compares a website with the project's files, for a web page that is put online as
+it is, without a build step. First get the version that is online: switch to `main` and
+pull. Then give the website's address and the project's folder. Leave out the folder to
+use the current one:
+
+```sh
+factory online https://my-app.vercel.app path/to/project
+```
+
+If everything is right, it prints three lines like these:
+
+```text
+the page opens without a login
+online and the same as in the project: index.html, style.css, greet.js, app.js
+asked for 13 files and folders that must stay off the website, and none can be opened
+```
+
+Anything wrong gets a line that starts with `error:`, and the command ends with an error
+code. For example:
+
+```text
+error: app.js differs from the one in the project
+error: tests/page.test.mjs can be opened by anyone, but must stay off the website
+```
+
+- **The page** must open without a login and be the project's `index.html`. If it is
+  something else, such as a login page, the command says so and stops there.
+- **The files that the page loads** must be online with the same content. It finds them
+  in `index.html` and in the HTML, CSS and JavaScript files that it loads. Only the
+  kind of line ending may differ.
+- **What must stay off the website** must not open: what `.vercelignore` names, `.git/`,
+  and the factory's own files, such as `factory.toml` and everything in `.claude/`. Some
+  websites show the same page for every address. That doesn't count as showing a file.
+
+The command only reads. It asks for one address after the other and sends nothing else
+about the project. It never follows a link to another website, and it stops when the
+website doesn't answer within 10 seconds, or takes longer than 30 seconds for one answer.
+
+What it can't see:
+
+- Files that a script asks for while it runs, or that a web app manifest names. It
+  only knows scripts from `<script>` tags and from imports with a fixed address.
+- Files from other websites. It doesn't ask for those.
+- More than 300 files and folders that must stay off. If there are more, it says how many
+  it asked for.
+- If the page works. It compares files and doesn't use the page.
+
+It needs git, which reads `.vercelignore`. It hasn't been tried on a real website yet,
+only with a small server on one computer.
+
 ## Finding code that no test runs
 
 Many test tools can write a coverage report: a file that says, for each line of the

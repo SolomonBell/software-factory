@@ -45,7 +45,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 3. Runs by itself | Schedule, task list, run log | The normal night hours, continuing after Claude's usage limit cut a run off, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried once, with TestIdea: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
-| 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only) | |
+| 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only). `factory online`, which compares a website with the project's files after a launch. It hasn't been tried on a real website yet, only with a small server on one computer | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, the next runs save which model built each task. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
@@ -114,6 +114,8 @@ which task is next, if it is time to work, if a protected file was touched, if a
 password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
 One of them, `factory doctor`, finds what is wrong with a project's setup, such as
 factory files that were never pushed. It hasn't found a real problem in another project yet.
+Another, `factory online`, checks after a launch that a website has the same files as the
+project and doesn't show private ones. It hasn't been tried on a real website yet.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may
