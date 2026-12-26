@@ -8,9 +8,9 @@ otherwise be left over.
 The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
-December 25, 2026, it had built 28 tasks for this repo in five runs of about an hour or
-less. Whole apps, launches and other projects are built but not tried for real yet, as
-the table below shows.
+December 25, 2026, it had built 28 tasks for this repo in five runs, which took between
+10 and 80 minutes each. Whole apps, launches and other projects are built but not tried
+for real yet, as the table below shows.
 
 ## How a task moves through it
 
@@ -116,7 +116,9 @@ password slipped in. [Commands](docs/commands.md) explains the ones you may want
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may
 build at once. Through January 17, 2027, it works around the clock. After that, it works
-from 2 to 7 AM Pacific time.
+from 2 to 7 AM Pacific time. It then starts at most two tasks a night, except on the last
+two nights before Claude's weekly limit resets, early on Friday and Saturday. Those have
+no limit.
 
 **The run log** remembers what every run did. It is a file on its own branch,
 `claude/factory-log`. It also makes sure that only one run works at a time. When a review sends work back, it
@@ -168,9 +170,17 @@ Code and type `/run-task 12` with your issue number, or `/run-queue now` for all
 with the label `suggestion`. Add `ready` to accept one, or close it to say no. Nothing is
 built until you accept it.
 
+**Answer when a task comes back.** If the factory needs you, it writes a comment on the
+issue and adds the label `needs-owner`. Answer in a comment on the same issue. Keep the
+label `ready` and remove `needs-owner`. The next scheduled run then goes on with it.
+Until you remove the label, no run starts the task.
+
 **Look at the result.** Read the pull request, and merge it if you're happy. If you
-don't want it, close both the pull request and its issue, or a later run may build it
-again.
+don't want it, close both the pull request and its issue. If a run of the queue opened the
+pull request and you close only that, the queue doesn't build the task again by itself.
+For another try, write in a comment on the issue what should be different. Keep the issue
+open with the label `ready`, and type `/run-task 12` in Claude Code with your issue
+number. It is told to go on from the earlier work.
 
 **Pause it.** Open an issue with the **Pause the factory** form. You can give a date,
 such as the end of exams, or close the issue to go on.
