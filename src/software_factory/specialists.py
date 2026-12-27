@@ -18,6 +18,8 @@ PACKAGE = Path(__file__).parent
 # More would be a pile of rules instead of a specialist.
 MOST = 2
 READERS = ("builder", "reviewer")
+# Works although something in the project is wrong, because it is another folder.
+LIST = "Outside of the project's folder, `factory specialists` lists the factory's own"
 SHARED = "shared"  # The folder with the rules for all of them.
 NAME = r"[a-z]+(?:-[a-z]+)*"
 ORDER = (
@@ -104,7 +106,7 @@ def _refuse_odd_files(path: Path) -> None:
         if not is_page and not (file.is_dir() and len(name.parts) == 1):
             raise SpecialistError(
                 f"{name.as_posix()} is in the wrong place or has the wrong name. A "
-                "specialist is NAME.md, and a skill is NAME/SKILL.md"
+                "specialist is NAME.md, and a skill is NAME/NAME-OF-THE-SKILL.md"
             )
 
 
@@ -120,10 +122,15 @@ def _read(file: Path) -> Specialist:
     match = FORM.fullmatch(_text(file))
     if not match:
         raise SpecialistError(
-            f"{file.name} needs a name and a use, then ## Build and ## Review"
+            f"{file.name} needs --- lines around a name and a use, then ## Build and "
+            "## Review, each with an empty line above and below. If it is a skill, "
+            "move it into the folder of its specialist"
         )
     if match["name"] != file.stem:
-        raise SpecialistError(f"{file.name} calls itself {match['name']}")
+        raise SpecialistError(
+            f"{file.name} calls itself {match['name']}. The name in the file and the "
+            "file's name must be the same"
+        )
     return Specialist(**match.groupdict())
 
 
@@ -135,10 +142,17 @@ def with_skills(found: dict[str, Specialist], path: Path) -> dict[str, Specialis
         if owner == SHARED:
             continue
         if owner not in found:
-            raise SpecialistError(f"{owner}/{file.name} belongs to no specialist")
+            raise SpecialistError(
+                f"{owner}/{file.name} belongs to no specialist. Its folder must "
+                f"have the name of one. {LIST}"
+            )
         match = SKILL_FORM.fullmatch(_text(file))
         if not match:
-            raise SpecialistError(f"{owner}/{file.name} needs a use, then its text")
+            raise SpecialistError(
+                f"{owner}/{file.name} needs a line with ---, a line such as "
+                "`use: A column holds dates.`, another line with ---, an empty line and "
+                "then its text"
+            )
         one = found[owner]
         others = [skill for skill in one.skills if skill[0] != file.stem]
         skills = sorted([*others, (file.stem, match["use"], file.resolve())])
@@ -195,6 +209,5 @@ def check_names(names: list[str]) -> None:
 def _refuse_unknown(found: dict[str, Specialist], names: list[str]) -> None:
     if unknown := [name for name in names if name not in found]:
         raise SpecialistError(
-            f"there is no specialist called {', '.join(unknown)}. "
-            "`factory specialists` lists them"
+            f"there is no specialist called {', '.join(unknown)}. {LIST}"
         )

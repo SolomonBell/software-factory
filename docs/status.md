@@ -144,8 +144,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
   the reviewer uses their checks. A project can [change
-  them](your-specialists.md) or add its own, which only tests have
-  tried. For machine learning, there are also [tools that search for
+  them](your-specialists.md) or add its own. An agent that knew only the guide did that in a
+  made-up shop's project. A builder and a reviewer then cleaned the shop's order table and
+  followed its owner's rule, skill and check. No real project has used this yet. For machine learning, there are also [tools that search for
   the best model](experiments.md): they try many settings, record every result and compare the
   best ones, close ones also repeat by repeat, and the first one with a simple guess that you
   can mark. You pick the winner. They were tried twice on real public data, with [handwritten
