@@ -20,8 +20,9 @@ They were never tried with a real project or on a graphics card.
 3. **Train.** One command does all trainings on the list. It runs on any computer with the
    project, such as a MacBook, and doesn't need Claude while it works.
 4. **Look and repeat.** Claude adds new tries near the best ones, but only inside the plan.
-5. **Compare.** The best three are tested on data that was kept aside. You get one page
-   with their scores, speed, size and mistakes.
+5. **Compare.** The best three are tested on data that was kept aside, and also the simple guess
+   if one is marked. You get one page with their scores, speed, size and mistakes. It also says
+   how much better the best model is than the simple guess.
 
 No search can try everything. So the page also says what was never tried.
 
@@ -35,7 +36,7 @@ Each experiment has a folder, such as `experiments/height`:
 | `tries.toml` | The list of what to try | Claude, inside the plan |
 | `results.jsonl` | One line for each training, also failed ones | The program |
 | `comparison.md` | The page that helps you decide | The program |
-| `models/` | The trained models. They stay on the computer that made them, and only the best three are kept | The program |
+| `models/` | The trained models. They stay on the computer that made them, and only the best three and the simple guess are kept | The program |
 
 A plan looks like this:
 
@@ -63,6 +64,7 @@ And the list of tries. A list of values means that each one is tried:
 name = "simple"
 why = "The simplest model, to have something to beat"
 settings = { model = "line" }
+simple = true                 # optional: the simple guess, see below
 
 [[try]]
 name = "forests"
@@ -70,13 +72,29 @@ why = "They can learn steps"
 settings = { model = "forest", trees = [10, 50, 200] }
 ```
 
+**The simple guess** is a very simple model that the others have to beat, such as one that always
+says the average. If a big model is hardly better than that, it isn't worth much. Mark it with
+`simple = true`, and then:
+
+- the page always shows it with its real place, also if it isn't among the best ten
+- `final` tests it too, in addition to the best three. If it is one of the best three, nothing is
+  tested twice
+- the page says in one sentence how much better or worse the first model is
+
+Only one entry can have the mark, and it must stand for one choice of settings, so without a list
+of several values. All its trainings must have worked before `final` starts.
+
+**Set the mark before `final`.** Once the final test has started, no other model can join it. If
+you mark a choice after that, nothing is tested again. The page then compares only the first
+scores, and says why. Without a mark, nothing of this happens.
+
 ## The commands
 
 ```sh
 factory experiment plan experiments/height      # check the plan, show what will be tried and guess the time
 factory experiment run experiments/height       # do every training that has no result yet
 factory experiment compare experiments/height   # show the best models side by side
-factory experiment final experiments/height     # test the best three on the kept-aside data
+factory experiment final experiments/height     # test the best three and the simple guess on the kept-aside data
 ```
 
 - **You can stop `run` at any time** with Ctrl-C. Start it again and it goes on. Only the
@@ -89,8 +107,9 @@ factory experiment final experiments/height     # test the best three on the kep
 - **After `final` has started, `run` refuses more training.** Otherwise the search could
   slowly fit the kept-aside data, and its score would no longer be fair. To search on, you
   need new data that is kept aside.
-- **If a deleted model becomes one of the best three,** for example because you ask for more
-  repeats, `run` trains it again.
+- **If a deleted model is needed again,** `run` trains it again. This happens if it becomes one of
+  the best three, for example because you ask for more repeats, or if you mark it as the simple
+  guess later.
 - **When the data changes, everything is trained again,** because old scores can't be
   compared with new ones. The old results stay in the file, and their hours still count.
 
@@ -136,6 +155,10 @@ hours of the plan are used.
 
 ## How to read the page
 
+- **"Compared with the simple guess":** how much better or worse the first model of the table is
+  than the choice with `simple = true`. If both had the final test, this uses the scores on
+  kept-aside data. Otherwise it uses the first scores, which look better than they are. A small
+  difference can be luck. After the final test, the first model can even be worse.
 - **Mistakes:** the page shows each mistake once for each model, and in how many repeats it was
   found. "3 read as 8, in 5 of 5 repeats (2 to 4 times each)" means that every repeat named it,
   and how often it happened in one repeat. A repeat names at most ten mistakes, so the others may
