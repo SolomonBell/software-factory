@@ -860,3 +860,4 @@
 {"at": "2026-12-27T11:27:37.996791+00:00", "run": "20261227-0127-350a", "event": "review", "task": 182}
 {"at": "2026-12-27T11:27:47.405094+00:00", "run": "20261227-0127-350a", "event": "start", "task": 184}
 {"at": "2026-12-27T11:28:01.584811+00:00", "run": "20261227-0127-350a", "event": "plan", "task": 184}
+{"at": "2026-12-27T11:49:30.163451+00:00", "run": "20261227-0127-350a", "event": "changes", "task": 182, "why": ["tests: many tests stop with an error for a normal user, because a copy is made over read-only files", "tests: waiting for a stopped program can hang for ever if that program never starts", "wrong: three tests that install the factory still need the internet, also before this change"]}
