@@ -14,7 +14,7 @@ use: Secrets or settings stand in the code, and should come from outside.
 6. Put the real file into `.gitignore`, and check with `git check-ignore`. If Git knows the file
    already, ignoring doesn't help, and it needs `git rm --cached` too. **That deletes the file in
    every other copy** at the next pull, also on a server, and here when you change branches. So the
-   owner's steps begin with: save the file outside the project in each copy, pull, and put it back.
+   owner's steps begin with: move the file out of the project in each copy, pull, and put it back.
    What was in it stays in the history and has to be replaced.
 7. In a web page, nothing is secret. What is built into its files can be read by everyone, also
    from an environment variable. A call that needs a key has to go through a server.
