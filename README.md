@@ -390,7 +390,7 @@ agents are told to do this. No program checks it.
 | [`tests`](tests) | The tests of that program |
 | [`docs`](docs) | The guides below |
 | [`benchmark`](benchmark) | The tasks and results of the factory's own exam |
-| [`examples`](examples) | A complete search for a machine learning model, on public data |
+| [`examples`](examples) | Two complete searches for a machine learning model, on public data |
 | [`.github`](.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](schedule.toml) | When the factory may work |
