@@ -1,8 +1,10 @@
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,8 @@ import pytest
 REPO = Path(__file__).parents[1]
 GUIDE = REPO / "docs" / "commands.md"
 SCRIPTS = "Scripts" if os.name == "nt" else "bin"
+PATIENCE = 30  # Seconds. Only a test that fails waits this long.
+STARTED = b"started\n"  # What a program writes in a pipe first.
 
 
 @pytest.fixture(scope="session")
@@ -22,6 +26,8 @@ def copy_of(tmp_path_factory):
     made = {}
 
     def copy(make, target):
+        # Git's files are read-only, so only root could copy over an older copy.
+        assert not any(target.iterdir()), f"{target} is not empty"
         if make not in made:
             folder = tmp_path_factory.mktemp("original")
             make(folder)
@@ -117,19 +123,63 @@ def commit(root, name, text):
     git(root, "commit", "--quiet", "-m", f"Change {name}")
 
 
-def once_started(monkeypatch, path):
+class Pipe:
+    """A named pipe. It shows when a program starts, and when all that hold it are gone.
+
+    It never waits for ever, also if the program ends before it opens the pipe.
+    """
+
+    def __init__(self, path):
+        os.mkfifo(path)
+        self.path = path
+        self.file = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+
+    def wait_for_start(self):
+        limit = time.monotonic() + PATIENCE
+        text = b""
+        # Python can write the word and the end of its line one after the other.
+        while len(text) < len(STARTED) and (left := limit - time.monotonic()) > 0:
+            if select.select([self.file], [], [], left)[0]:
+                part = os.read(self.file, len(STARTED) - len(text))
+                text += part
+                if not part:  # Nobody has the pipe open at the moment.
+                    time.sleep(0.01)
+        assert text, f"no program wrote in the pipe within {PATIENCE} seconds"
+        assert text == STARTED
+
+    def rest(self):
+        """What is still written until every program that could write is gone."""
+        limit = time.monotonic() + PATIENCE
+        text = b""
+        while True:
+            left = max(0, limit - time.monotonic())
+            ready = select.select([self.file], [], [], left)[0]
+            assert ready, f"a program still held the pipe after {PATIENCE} seconds"
+            part = os.read(self.file, 1000)
+            if not part:
+                return text.decode()
+            text += part
+
+
+@pytest.fixture
+def pipe(tmp_path_factory):
+    pipe = Pipe(tmp_path_factory.mktemp("pipe") / "pipe")
+    yield pipe
+    os.close(pipe.file)
+
+
+def once_started(monkeypatch, pipe):
     """Lets the time limit of the next program begin when it writes in this pipe."""
-    opened = []
+    started = []
     real = subprocess.Popen.wait
 
     def wait(process, timeout=None):
-        if timeout is not None and not opened:
-            opened.append(path.open())
-            assert opened[0].readline() == "started\n"
+        if timeout is not None and not started:
+            started.append(process)
+            pipe.wait_for_start()
         return real(process, timeout)
 
     monkeypatch.setattr(subprocess.Popen, "wait", wait)
-    return opened
 
 
 def make_venv(path):

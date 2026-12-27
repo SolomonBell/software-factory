@@ -102,26 +102,28 @@ def make_trained(repo):
     assert factory(repo, "run") == 0
 
 
-@pytest.fixture
-def project(copy_of, tmp_path):
-    return copy_of(make_project, tmp_path)
-
-
 def make_two_equal(repo):
     make_project(repo)
     equal(repo, 0, 1, 1, 3)
 
 
 @pytest.fixture
-def two_equal(project, copy_of):
-    """The project after two trainings of each choice, with two that are equal."""
-    return copy_of(make_two_equal, project)
+def project(request, copy_of, tmp_path):
+    """The project, or what `trained` or `two_equal` says if the test asks for one."""
+    starts = {"trained": make_trained, "two_equal": make_two_equal}
+    asked = [starts[name] for name in request.fixturenames if name in starts]
+    [make] = asked or [make_project]
+    return copy_of(make, tmp_path)
 
 
 @pytest.fixture
-def trained(project, copy_of):
-    """The project after its first run."""
-    return copy_of(make_trained, project)
+def trained(project):
+    """Lets the project start as it is after its first run."""
+
+
+@pytest.fixture
+def two_equal(project):
+    """Lets the project start with two trainings of each choice, and two are equal."""
 
 
 def change(project, name, old, new):
@@ -318,20 +320,20 @@ def test_one_slow_training_fails_and_the_others_go_on(project):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no process groups")
-def test_nothing_goes_on_working_after_a_training_was_stopped(project, monkeypatch):
-    os.mkfifo(project / "pipe")
+def test_nothing_goes_on_working_after_a_training_was_stopped(
+    project, monkeypatch, pipe
+):
     # The training opens the pipe first, so the child has it from the start.
     child = "import time; print('started', flush=True); time.sleep(4); print('late')"
     start = (
         f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {child!r}],"
-        " stdout=open('pipe', 'w'))"
+        f" stdout=open({str(pipe.path)!r}, 'w'))"
     )
     commit(project, "train.py", f"{start}\nimport time; time.sleep(60)")
     change(project, "height/plan.toml", "hours = 1", "hours = 0.00001")
-    opened = once_started(monkeypatch, project / "pipe")
+    once_started(monkeypatch, pipe)
     assert factory(project, "run") == 0
-    with opened[0] as pipe:
-        assert pipe.read() == ""
+    assert pipe.rest() == ""
 
 
 def test_code_that_is_not_committed_is_refused(project, capsys):
@@ -615,10 +617,9 @@ def _interrupted_at(number, real):
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no such signals")
 @pytest.mark.parametrize("sign", ["SIGTERM", "SIGHUP", "SIGINT"])
-def test_ending_the_program_also_ends_the_training(project, sign):
-    os.mkfifo(project / "pipe")
+def test_ending_the_program_also_ends_the_training(project, sign, pipe):
     late = (
-        "\nimport time\nwith open('pipe', 'w', buffering=1) as pipe:\n"
+        f"\nimport time\nwith open({str(pipe.path)!r}, 'w', buffering=1) as pipe:\n"
         "    print('started', file=pipe)\n    time.sleep(3)\n"
         "    print('late', file=pipe)\n"
     )
@@ -629,12 +630,14 @@ def test_ending_the_program_also_ends_the_training(project, sign):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
-    with (project / "pipe").open() as pipe:
-        assert pipe.readline() == "started\n"
+    try:
+        pipe.wait_for_start()
         process.send_signal(getattr(signal, sign))
         # The pipe ends once every program that could write in it is gone.
-        assert pipe.read() == ""
-    _, err = process.communicate(timeout=30)
+        assert pipe.rest() == ""
+        _, err = process.communicate(timeout=30)
+    finally:
+        process.kill()
     assert process.returncode == 1
     assert err.decode().strip() == "error: stopped. Use the same command to go on"
 

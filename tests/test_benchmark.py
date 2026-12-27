@@ -217,35 +217,28 @@ def test_a_skipped_check_gives_no_score(factory, work, capsys):
     assert "No Node" in capsys.readouterr().err
 
 
-def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch):
+def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch, pipe):
     monkeypatch.setattr(benchmark, "MINUTES", 0.001)
-    os.mkfifo(tmp_path / "pipe")
-    opened = once_started(monkeypatch, tmp_path / "pipe")
-    command = "(echo started; sleep 2; echo late) > pipe; true"
+    once_started(monkeypatch, pipe)
+    command = f"(echo started; sleep 2; echo late) > '{pipe.path}'; true"
     assert not benchmark._shell(command, tmp_path, os.environ)
-    with opened[0] as pipe:
-        assert pipe.read() == ""
+    assert pipe.rest() == ""
 
 
-def test_ctrl_c_also_stops_what_a_command_started(tmp_path, monkeypatch):
-    os.mkfifo(tmp_path / "pipe")
-    opened = []
-
+def test_ctrl_c_also_stops_what_a_command_started(tmp_path, monkeypatch, pipe):
     with monkeypatch.context() as patch:
 
         def interrupted(process, timeout=None):
             patch.undo()
-            opened.append((tmp_path / "pipe").open())
-            assert opened[0].readline() == "started\n"
+            pipe.wait_for_start()
             raise KeyboardInterrupt
 
         patch.setattr(benchmark.subprocess.Popen, "wait", interrupted)
-        command = "(echo started; sleep 2; echo late) > pipe; true"
+        command = f"(echo started; sleep 2; echo late) > '{pipe.path}'; true"
         with pytest.raises(KeyboardInterrupt):
             benchmark._shell(command, tmp_path, os.environ)
     # The pipe ends once every program that could write in it is gone.
-    with opened[0] as pipe:
-        assert pipe.read() == ""
+    assert pipe.rest() == ""
 
 
 def test_checks_that_cannot_run_are_an_error(factory, work, capsys):
