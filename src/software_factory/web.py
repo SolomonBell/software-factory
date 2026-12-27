@@ -286,7 +286,6 @@ node_modules/
 .DS_Store
 """
 
-
 VERCELIGNORE = """\
 .claude/
 .github/

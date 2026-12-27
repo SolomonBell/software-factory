@@ -81,6 +81,17 @@ def test_a_build_shows_its_model(history):
     ]
 
 
+def test_a_build_shows_its_specialists(history):
+    names = ("chart-maker", "data-cleaner")
+    built = Entry(NOW, "a", "build", 12, model="opus", specialists=names)
+    assert "build (opus, chart-maker, data-cleaner)\n" in history(built)[1]
+
+
+def test_a_build_without_a_model_still_shows_its_specialists(history):
+    built = Entry(NOW, "a", "build", 12, specialists=("data-cleaner",))
+    assert "build (data-cleaner)\n" in history(built)[1]
+
+
 def test_a_blank_line_separates_different_runs(history):
     _, out, _ = history(
         entry(0, "a", "start", 12),

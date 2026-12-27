@@ -179,8 +179,8 @@ factory history 12
 ```
 
 A blank line means that another run went on with the task. If a review sent the work back, its
-reasons are below that step. A build shows its Claude model if the log has it, such as
-`build (sonnet)`.
+reasons are below that step. A build shows its Claude model and its specialists if the
+log has them, such as `build (opus, data-cleaner)`.
 
 ### `factory lessons`
 

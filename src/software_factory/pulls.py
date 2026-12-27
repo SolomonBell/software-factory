@@ -64,7 +64,7 @@ def _factorys(items: list, where: str) -> list[Pull]:
         if wrong:
             raise PullsError(f"{where}, item {position}: {wrong}")
         # A pull request can be on two pages of GitHub's list. The last one wins.
-        if (queue._branch(item) or "").startswith(PREFIX):
+        if (queue.branch_of(item) or "").startswith(PREFIX):
             found[item["number"]] = Pull(item["state"] == "open", _merged_at(item))
     return list(found.values())
 
