@@ -55,7 +55,8 @@ opens when a task needs them. You can [change them for a project or add your
 own](docs/your-specialists.md).
 
 By December 27, 2026, fifteen have done a real task. For example, the data cleaner cleaned
-[a table of penguins](examples/penguins/README.md), the security hole fixer made TestIdea run only
+[a table of penguins](examples/penguins/README.md), which has [a one-page
+report](examples/penguins/report.md), the security hole fixer made TestIdea run only
 its own files, and the database designer and the SQL writer planned
 [a small library](examples/library/README.md) and answered questions with it. The algorithm solver
 planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
