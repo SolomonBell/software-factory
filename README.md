@@ -48,11 +48,12 @@ A specialist is a page of know-how for one narrow kind of work: what usually goe
 and how to check it. The planner picks up to two for a task. The builder follows the first half
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
-Three are built: a **data cleaner**, a **table model builder**, which predicts something from rows
-and columns, and a **security hole fixer**. There will be [29 more](docs/specialists.md#planned),
-each just as narrow, such as a chart maker, a phone layout fixer and an algorithm solver.
+Eight are written: data cleaner, table model builder, chart maker, security hole fixer, phone
+layout fixer, accessibility fixer, test writer and code simplifier. There will be [24
+more](docs/specialists.md#planned), each just as narrow, such as a database designer or a speed
+fixer. None was used in a finished task yet.
 
-[Specialists](docs/specialists.md) says what each finished one is for and how to add your own.
+[Specialists](docs/specialists.md) says what each one is for and how to add your own.
 
 ## What exists today
 
@@ -73,7 +74,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | | Three specialists, and a search for the best machine learning model | 29 more specialists |
+| 13. Specialists | | Eight specialists, and a search for the best machine learning model | 24 more specialists |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

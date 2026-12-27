@@ -9,23 +9,28 @@ better.
 
 ## The list
 
-| Specialist | What it is for |
-| --- | --- |
-| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table |
-| [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price |
-| [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection |
+| Specialist | What it is for | Used in a real task |
+| --- | --- | --- |
+| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Not yet |
+| [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Not yet |
+| [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | Not yet |
+| [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | Not yet |
+| [Accessibility fixer](../.claude/specialists/accessibility-fixer.md) | Makes a page usable with a keyboard or a screen reader, and with enough contrast | Not yet |
+| [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Not yet |
+| [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
+| [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
 
 ## Planned
 
-These 29 come next, in small groups:
+These 24 come next, in small groups:
 
 | Kind of work | Specialists |
 | --- | --- |
-| Data | Data collector, feature maker, chart maker, SQL writer |
+| Data | Data collector, feature maker, SQL writer |
 | Machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
 | Security | Login builder, secret keeper, package updater |
-| Apps | Page builder, phone layout fixer, accessibility fixer, API builder, database designer, service connector |
-| Better code | Test writer, bug hunter, speed fixer, code simplifier |
+| Apps | Page builder, API builder, database designer, service connector |
+| Better code | Bug hunter, speed fixer |
 | Computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
 | Writing | README writer, report writer |
 
