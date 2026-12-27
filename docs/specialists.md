@@ -84,8 +84,8 @@ use: A column holds dates.
 1. The first step
 ```
 
-Twenty-one of the 32 have skills so far. Their names have a folder in
-[`.claude/specialists`](../.claude/specialists). The others come next.
+Every one of the 32 has skills. Their names have a folder in
+[`.claude/specialists`](../.claude/specialists).
 
 ## Does a longer page help?
 

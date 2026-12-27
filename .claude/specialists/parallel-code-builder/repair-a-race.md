@@ -1,0 +1,23 @@
+---
+use: A program that does several things at once gives wrong results, hangs or crashes sometimes.
+---
+
+1. Draw what the two do step by step next to each other, and look for the order that gives the
+   wrong result.
+2. Make that order happen every time, in a test: let one wait at the bad place until the other is
+   done, with a barrier or an event. A pause in place of that is only luck.
+3. Use the tool that finds races, if the language has one: `-race` in Go, `-fsanitize=thread` in C,
+   C++ and Rust.
+4. Wrong results: something shared is read and written in several steps. Best is not to share it.
+   Otherwise one lock around the whole of "read, decide, write", and the same lock wherever it is
+   touched.
+5. It hangs: let the program show where each worker stands, such as with `py-spy dump` or
+   `faulthandler` in Python, or a debugger. Two that wait for each other need one fixed order of
+   the locks. One that waits for a message that never comes needs an end mark for each worker, or a
+   time limit.
+6. Between processes or computers, a lock in memory protects nothing. Use the database, or a file
+   that only one can create.
+7. In async code, each `await` is a place where others go on. What you checked before it may not be
+   true any more afterwards.
+8. Repeat the test at least 1,000 times, or for some minutes, on a busy computer. Say how often the
+   old one failed under the same conditions.
