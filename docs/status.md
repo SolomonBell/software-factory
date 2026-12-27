@@ -77,9 +77,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 ### 9. Many projects
 
 - **Working:** One run that takes tasks from every project on [a list](projects.md). There are
-  two on it: this repo and TestIdea. Several runs have worked on both since December 26, 2026. The dashboard can show
-  every project on one page, and one message can sum up all of them. Finished tasks take one
-  line for each project in it
+  two on it: this repo and TestIdea. Several runs have worked on both since December 26,
+  2026. The dashboard can show every project on one page, and one message can sum up all of
+  them. Finished tasks take one line for each project in it
 
 ### 10. Checking agents
 
