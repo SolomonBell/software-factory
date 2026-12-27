@@ -5,8 +5,8 @@ use: The task gets data from outside the project, such as from a public API, a w
 
 ## Build
 
-- Read the source's license, terms and `robots.txt` first. If they forbid the use, or if you have
-  to log in or pay, stop and say so. Prefer an official download or API to reading web pages.
+- Read the source's license, terms and `robots.txt` first. If they forbid the use, or if it costs
+  money, stop and say so. Prefer an official download or API to reading web pages.
 - Never collect private details about people unless the owner asked for exactly that.
 - Send a key only to the service that it belongs to, in a header if possible, and never on to
   another address after a redirect. It comes from the environment, and never lands in the code, the
@@ -32,7 +32,7 @@ use: The task gets data from outside the project, such as from a public API, a w
 Stop and say so, instead of guessing, when:
 
 - the terms forbid it, or they are unclear and the data would be passed on
-- it needs an account, a key or money that the task doesn't give you
+- it costs money, or it needs an account or a key that the task doesn't give you
 - the source blocks the program. Never get around that, for example with another name or many
   addresses
 

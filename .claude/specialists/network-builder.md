@@ -42,8 +42,8 @@ stranger could do, and that it was tried only on this computer, if that is so.
 - Send a message one byte at a time, two messages in one piece, and half a message and then
   nothing.
 - Announce a length of 0, -1, and 4 billion.
-- Connect 200 callers on this computer, let some stay silent, and see that the others get their
-  answers in time.
+- Connect 200 callers on this computer, with the limit for one address raised for this test. Let
+  some stay silent, and see that the others get their answers in time.
 - Pull one side away in the middle of a message, 100 times. Then count open files and memory.
 - Send random bytes, and a text whose encoding is broken.
 - Compare the written protocol with the real bytes for one whole conversation.

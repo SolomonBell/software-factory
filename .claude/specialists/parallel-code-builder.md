@@ -32,7 +32,8 @@ use: The task makes a program do several things at the same moment, or repairs o
 
 Stop and say so, instead of guessing, when:
 
-- the result depends on the order of the work, and the task doesn't say which order is right
+- the result depends on the order of the work, there is no simple version whose order counts, and
+  the task doesn't say which order is right
 
 Say in the report what is shared and which lock protects it, the time next to the simple version
 with the number of workers and processors, how often you repeated the test, and what happens after

@@ -12,8 +12,9 @@ use: People or things wait for something, such as at a counter, a machine or a s
 4. Known case first: one counter, exponential arrivals (rate a) and service (rate b, with a < b).
    In the long run, the average wait before the service is a / (b × (b - a)). The program must come
    close to it, and closer with more people.
-5. If more come than can be served, the line grows forever, and there is no average for the long
-   run. Show how it grows instead.
+5. If more come than can be served, and all stay and there is room for all, the line grows forever,
+   and there is no average for the long run. Show how it grows instead. If people leave or the room
+   is limited, there is an average. Give the share that left or was turned away next to it.
 6. A day that begins empty and ends: simulate whole days, and take each day as one result. The
    people of one day aren't independent of each other.
 7. Report the average, the wait that 9 of 10 stay below, the longest line, and how busy the

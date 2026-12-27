@@ -4,9 +4,10 @@ use: It isn't clear which method fits.
 
 1. Write the problem without its story: what are the things, what may be chosen, what is forbidden,
    what should be smallest or largest.
-2. Look at the largest size, because it says what is allowed. In a fast language: up to about 20
-   all subsets, 500 three loops, 5,000 two loops, a million with sorting. In Python, count on about
-   10 to 50 times less.
+2. Look at the largest size, because it says what is allowed within about a second. In a fast
+   language: up to about 20 all subsets, 500 three loops, 5,000 two loops, a million with sorting.
+   In plain Python: about 16 to 18 all subsets, 200 three loops, 2,000 two loops, some 100,000 with
+   sorting and a loop.
 3. Look for the pattern:
    - steps from one state to the next with costs: shortest path. All costs equal: breadth first.
      Costs of 0 or more: Dijkstra. Negative: Bellman-Ford

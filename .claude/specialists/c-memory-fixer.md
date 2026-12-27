@@ -5,16 +5,17 @@ use: The task repairs memory mistakes in C or C++, such as a crash from wrong us
 
 ## Build
 
-- Build the program with `-g -O1 -Wall -Wextra -fsanitize=address,undefined` first, and make the
-  mistake happen. Use Valgrind if that doesn't work, on a second build without `-fsanitize`. On the
-  first build it finds nothing, even if there is a mistake. Values that were never set need
-  Valgrind, or `-fsanitize=memory` in Clang, in a build of its own.
+- Build the program with `-g -O1 -U_FORTIFY_SOURCE -Wall -Wextra -fsanitize=address,undefined`
+  first, and make the mistake happen. Use Valgrind if that doesn't work, on a second build without
+  `-fsanitize`. On the first build it finds nothing, even if there is a mistake. Values that were
+  never set need Valgrind, or `-fsanitize=memory` in Clang, in a build of its own.
 - Read the first message only, and fix that. Later ones often follow from it. The crash is often
   far away from the mistake.
 - Say for each piece of memory who owns it and who frees it, once, and write it at the function
   that gives it out.
-- Every way out of a function frees what it got, also after an error in the middle. One common end
-  with `goto` is fine in C. In C++, use `std::vector`, `std::string` and `std::unique_ptr` instead.
+- Every way out of a function frees what it got, also after an error in the middle. What it hands
+  to its caller or stores stays. One common end with `goto` is fine in C. In C++, use
+  `std::vector`, `std::string` and `std::unique_ptr` instead.
 - A text needs one byte more than `strlen` says, for the end mark. A letter such as é takes more
   than one byte. `strncpy` may leave out the end mark, and `snprintf` tells you if it cut something
   off.

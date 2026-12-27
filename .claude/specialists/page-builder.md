@@ -30,8 +30,9 @@ use: The task builds a new web page or a new screen that people see and use. Not
 Stop and say so, instead of guessing, when:
 
 - it isn't clear what a visitor should be able to do here, and the project gives no hint
-- the page needs data or a function that doesn't exist yet, and the task doesn't say that you may
-  build it
+- the task demands that something works, and that needs data or a function that doesn't exist and
+  that you may not build. Otherwise finish the page with example data, mark it clearly as such, and
+  name what is missing
 
 Say in the report which states you built and saw, at which widths and in which browser, what the
 owner has to supply, such as texts or pictures, and what isn't connected to real data yet.

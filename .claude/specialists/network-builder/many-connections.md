@@ -14,7 +14,9 @@ use: A server talks to many others at the same time, such as a chat.
    For long silence, send a small sign of life now and then, because a connection can be dead
    without anybody noticing.
 6. Limit all connections, those from one address, and how many messages each may send in a second.
+   Make these limits settings.
 7. An error in one connection is written into the log, and ends only this one.
 8. To stop: take no new ones, tell the others, wait a few seconds, and then close.
-9. Try 200 connections on this computer: some silent, some slow in reading, some that vanish. Look
+9. Try 200 connections on this computer: some silent, some slow in reading, some that vanish. They
+   all come from one address, so raise that limit for this test, and test the limit by itself. Look
    at the memory and the open files afterwards. They must go back to where they were.

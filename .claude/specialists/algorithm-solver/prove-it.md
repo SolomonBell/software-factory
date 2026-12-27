@@ -14,5 +14,7 @@ use: The answer has to be right, and it isn't enough that the examples work.
    star, everything connected, the largest numbers.
 6. For large sizes, use questions whose answer you know because you built them around it, and let
    the checker look at the rest.
-7. Give the same question in another order, or with other names. The cost must stay the same.
+7. Give the same question in another order or with other names, if these mean nothing in the
+   question. The cost must stay the same. In a question about a list, such as its best span, the
+   order does count.
 8. Measure the time at three sizes, each twice as large, and compare with what you promised.
