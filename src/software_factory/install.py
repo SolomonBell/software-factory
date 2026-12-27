@@ -59,7 +59,7 @@ What you still have to do (docs/install.md in the factory's repo explains each s
   3. Look through the new files, then commit them and push them to main.
   4. On GitHub, add the labels ready, needs-owner, pause, idea, suggestion.
   5. On GitHub, require pull requests and the check called factory for main.
-  6. Try one task. Then create the scheduled task on claude.ai, with usage credits off."""
+  6. Try one task. Then create the claude.ai scheduled task, with usage credits off."""
 
 LEFT_TO_DO = """\
 What you still have to do on GitHub and claude.ai, because this command can't do it
