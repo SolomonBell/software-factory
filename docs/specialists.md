@@ -91,28 +91,31 @@ files. The other 31 specialists come next.
 
 The data cleaner was one short page. Before the others also got skills and more rules, we compared
 the old page with the new one on December 27, 2026. An agent that saw neither made up two messy
-tables, with 43 kinds of problems in all, and a hidden list of the right answers. Four builders
-cleaned them with the old page and four with the new one. All eight ran on the same Claude model.
+tables, with 43 kinds of problems in all, and a hidden list of the right answers. For each version
+of the page, four builders each cleaned one of the tables. All of them ran on the same Claude model.
 
-| | Old page | New page | New page, improved |
+| | Old page | First new page | Final page |
 | --- | --- | --- | --- |
 | Builders | 4 | 4 | 4 |
 | Kinds of problems solved, on average | 99.7 percent | 99.9 percent | 100 percent |
-| Odd new values that the finished program coped with | 0 of 20 | 10 of 20 | 20 of 20 |
+| Surprises that the finished program coped with | 12 of 40 | 27 of 40 | 40 of 40 |
+| Lines of code, all four programs together | 1,009 | 1,553 | 2,553 |
 
-- **The tables were no harder with the old page.** Claude already cleans a table well, so the new
-  page made no real difference there.
-- **The next file is where it helps.** We put a value that nobody could foresee into a copy of each
-  table, such as "ask Tom" as a price. All the programs from the old page stopped with an error.
-  None of the programs wrote a wrong value in silence.
+- **On the tables themselves, it made no real difference.** Claude already cleans a table well.
+- **The next file is where it helps.** We changed one value at a time in a copy of each table, such as
+  "ask Tom" as a price, a day that doesn't exist, or a new city. To cope means that the program
+  finishes, harms no other row and doesn't write a wrong value.
 - **One clear rule did more than many hints.** With the first new page, it depended on the builder. So
-  we added a rule that says what has to happen with such a value, and four other builders tried it.
-- **It has a price.** The programs from the improved page are about twice as long as those from the
-  old one.
+  we added a rule that says what has to happen with a surprise.
+- **The review was needed.** One program with that rule finished every time, but a single impossible date
+  made it empty 246 right ones in other rows. The first test had looked only at the changed value.
+  So the rule for dates was corrected, and four other builders tried the final page.
+- **It has a price.** The programs have more than twice as many lines as those from the old page.
 
-This is a small test, with two made-up tables and two builders for each table and page. The improved
-page was tried with the same odd values that showed what was missing. So it says something about this
-page, and not about specialists in general.
+This is a small test, with two made-up tables and two builders for each table and page. Half of the
+surprises were known when the page was corrected. The others were new, and the final page's
+programs coped with all of those too. It says something about this page, and not about
+specialists in general.
 
 ## Changing them for one project
 

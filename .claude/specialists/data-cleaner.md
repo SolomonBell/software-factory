@@ -18,10 +18,11 @@ Rules:
 - A rare number isn't wrong. Remove only what is impossible, and say why it is.
 - The order of the steps matters: gaps and formats first, then duplicates, then impossible
   values. Two rows can turn out to be the same only after their formats are.
-- Write the program for the next file too, which has values that you haven't seen. One that
-  it can't read becomes an empty value and a line in the report with the row, the column and
-  the text. It must not end the program. This goes for every column, so test each with an odd
-  text and an impossible date or number.
+- Write the program for the next file too, which has values that you haven't seen. None of
+  them may end the program or change another row. Test each column with one:
+  - Where a value must fit a form or a closed list, such as a date, a number or a status, one
+    that doesn't fit becomes empty, with a line in the report: row, column and text.
+  - Where anything can stand, such as a name or a city, a new value stays.
 - A missing column does end the program, with a message that names the column. An extra one
   is ignored and reported.
 - Cleaning the clean file again must change nothing.
@@ -49,8 +50,10 @@ Hand over a short report, written by the program itself:
 - Check that the raw file is the same as before.
 - Try a file with only a header, a missing column, an extra column, a comma inside quotes,
   accents, and Windows line endings.
-- In a copy of the raw file, put a nonsense text in each column, one at a time. The program
-  must finish, leave that value empty and name it with its row.
+- In a copy of the raw file, change one value at a time: an impossible date, a text in place of
+  a number, a kind that isn't in the list, a new name. The program must finish. Only a value that
+  can't be right becomes empty, and the report names it with its row. Compare the whole clean
+  table with the one from before: no other row may change.
 - Run the cleaning on its own output. Nothing may change.
 - Look for values that quietly became something else: a zip code without its zero, a day
   swapped with a month, a text turned into a gap.
