@@ -339,36 +339,13 @@ def run_schedule(args) -> list[str]:
 
 
 def run_projects(args) -> list[str]:
-    if args.part == "next":
-        return _next_project(Path(args.root or "."))
-    if args.root is not None:
-        args.error(f"unrecognized arguments: {args.root}")
-    root = Path(args.part or ".")
-    if not root.is_dir():
-        return [f"no such folder: {root}"]
-    found = projects.load(root)
+    if not args.root.is_dir():
+        return [f"no such folder: {args.root}"]
+    found = projects.load(args.root)
     if found is None:
         print("No projects.toml, so the factory works on this project only.")
     else:
         print(projects.text(found))
-    return []
-
-
-def _next_project(root: Path) -> list[str]:
-    if not root.is_dir():
-        return [f"no such folder: {root}"]
-    found = projects.load(root)
-    if found is None:
-        name = projects.FILENAME
-        return [f"no {name} in {root}, so there is no list to choose from"]
-    try:
-        text = sys.stdin.read()
-    except UnicodeDecodeError as error:
-        problem = f"the input is not UTF-8: {error}"
-        raise settings.SettingsError([problem]) from None
-    work = projects.parse_work(text, found)
-    picked = projects.pick(found, work)
-    print(picked.name if picked else f"Stop: {projects.why_none(found, work)}")
     return []
 
 

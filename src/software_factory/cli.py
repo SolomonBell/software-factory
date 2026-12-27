@@ -225,21 +225,13 @@ def _add_work(add: Add) -> None:
         )
     )
 
-    several = add(
-        "projects",
-        commands.run_projects,
-        "list the projects in the order of work, or with next, pick one",
+    _add_root(
+        add(
+            "projects",
+            commands.run_projects,
+            "list the projects in the order of work",
+        )
     )
-    # Not subparsers: the folder must also work without a word in front of it.
-    several.add_argument(
-        "part",
-        nargs="?",
-        metavar="next",
-        help="pick a project, given waiting tasks as JSON on stdin; "
-        "a folder may also stand here, alone",
-    )
-    several.add_argument("root", nargs="?", metavar="folder", help="default: .")
-    several.set_defaults(error=several.error)
 
     add(
         "together",

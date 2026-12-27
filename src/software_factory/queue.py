@@ -158,9 +158,10 @@ def pick_project(
         here = runlog.of(entries, name)
         last = max((entry.at for entry in here if entry.task), default=None)
         is_new = not since_last_result(here, chosen.task)
-        priority, *rest = projects.urgency(project, last)
-        # Unfinished work comes first among projects with the same priority.
-        found.append(((priority, is_new, *rest), project, chosen))
+        # With the same priority, unfinished work comes first, then a project that was
+        # never worked on, so None is never compared with a time.
+        order = (project.priority, is_new, last is not None, last or 0)
+        found.append((order, project, chosen))
     if not found:
         raise Stop(_why_nowhere(reasons))
     _, project, chosen = min(found, key=lambda item: item[0])
