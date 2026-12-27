@@ -148,8 +148,9 @@ or `.gitignore`.
    only the `software-factory` repo, with **Contents** set to **Read-only**. In your
    project on GitHub, save it under **Settings > Secrets and variables > Actions** with the
    name `FACTORY_TOKEN`. Never put it in a file. Once that repo is public, you don't need it.
-2. **Commit and push.** First add a `schedule.toml` with your hours, as in part 1 of
-   [Set up the schedule](schedule.md#1-choose-the-hours). Then look at what is new:
+2. **Choose the hours.** Add a `schedule.toml` to your project, as in part 1 of
+   [Set up the schedule](schedule.md#1-choose-the-hours).
+3. **Commit and push.** Look at what is new:
 
    ```sh
    cd path/to/project
@@ -177,17 +178,7 @@ or `.gitignore`.
    git push -u origin main
    ```
 
-3. **Add the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
-   **Issues > Labels**. An issue starts only when you add `ready`. The factory adds
-   `needs-owner` when it needs you. An open issue with `pause` stops new tasks. `idea` is
-   for [a whole small app](ideas.md). `suggestion` marks a task from `/find-work`, which also
-   waits for `ready`. The idea and pause forms add their own label, but only if it exists.
-4. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset (a
-   set of rules) for the default branch. Require a pull request with 0 approvals, and the
-   status check `factory`, which GitHub runs on each pull request.
-   [Merge rules](merge-rules.md) explains the 0. GitHub doesn't enforce rulesets in private
-   repos on its free plan. Don't pay for this. Instead, merge only when the check is green.
-5. **Choose the hours.** You did this in step 2. Now check everything:
+   Now check everything:
 
    ```sh
    factory doctor path/to/project
@@ -195,6 +186,16 @@ or `.gitignore`.
 
    Each line should start with `ok`. If it only can't find `pytest` or another test program,
    that is fine when the project's own virtual environment has it.
+4. **Add the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
+   **Issues > Labels**. An issue starts only when you add `ready`. The factory adds
+   `needs-owner` when it needs you. An open issue with `pause` stops new tasks. `idea` is
+   for [a whole small app](ideas.md). `suggestion` marks a task from `/find-work`, which also
+   waits for `ready`. The idea and pause forms add their own label, but only if it exists.
+5. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset (a
+   set of rules) for the default branch. Require a pull request with 0 approvals, and the
+   status check `factory`, which GitHub runs on each pull request.
+   [Merge rules](merge-rules.md) explains the 0. GitHub doesn't enforce rulesets in private
+   repos on its free plan. Don't pay for this. Instead, merge only when the check is green.
 6. **Create the scheduled task.** First do [part 3](#3-try-one-task), to watch one
    task. Then create it at
    [claude.ai/code/routines](https://claude.ai/code/routines), as in

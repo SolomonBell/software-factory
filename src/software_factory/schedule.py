@@ -4,7 +4,7 @@ import tomllib
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 from software_factory.settings import SettingsError
 
@@ -100,7 +100,13 @@ def parse(data: dict) -> Schedule:
     try:
         timezone = ZoneInfo(data["timezone"])
     except (OSError, TypeError, ValueError, LookupError):
-        problems.append('timezone must be a name such as "America/New_York"')
+        if available_timezones():
+            problems.append('timezone must be a name such as "America/New_York"')
+        else:  # Usual on Windows, where Python brings none.
+            problems.append(
+                "this computer has no list of time zones for Python, so timezone "
+                "can't be read; run: pip install tzdata"
+            )
 
     clocks = {}
     for key in ("start", "end", "weekly_reset_time"):

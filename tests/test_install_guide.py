@@ -107,9 +107,9 @@ def test_the_placeholder_is_explained_before_its_first_command():
 
 def test_the_hours_are_added_before_main_is_protected():
     setup = part("2. Finish the setup")
-    assert "**Commit and push.**" in step(setup, 2)
     assert "`schedule.toml`" in step(setup, 2)
-    assert "**Protect `main`.**" in step(setup, 4)
+    assert "**Commit and push.**" in step(setup, 3)
+    assert "**Protect `main`.**" in step(setup, 5)
 
 
 def test_one_task_is_tried_before_the_schedule_is_on():
