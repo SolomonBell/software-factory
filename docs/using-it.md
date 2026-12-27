@@ -126,7 +126,7 @@ Claude Code:
 | [`/run-queue`](../.claude/skills/run-queue/SKILL.md) | Builds every ready issue, up to three at a time |
 | [`/run-idea`](../.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
 | [`/find-work`](../.claude/skills/find-work/SKILL.md) | Lets the checkers and the idea finder look, and suggests up to five tasks |
-| [`/take-pictures`](../.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
+| [`/take-pictures`](../.claude/skills/take-pictures/SKILL.md) | Takes pictures of a visible change, in the sizes of a phone and a computer |
 | [`/undo-change`](../.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](../.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
 | [`/run-experiments`](../.claude/skills/run-experiments/SKILL.md) | Plans and runs a search for the best machine learning model, and compares the best ones |

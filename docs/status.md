@@ -116,7 +116,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   digits](../examples/digits/README.md) and [the alcohol of a
   wine](../examples/wine/README.md), but not on a graphics card. The mark for the simple guess
   came later and was only tried in tests
-- **Not built:** [29 more specialists](../README.md#the-specialists), such as for charts,
+- **Not built:** [29 more specialists](specialists.md#planned), such as for charts,
   databases, phone layouts and slow code. Machine learning on a real project
 
 ## What comes next
@@ -165,7 +165,8 @@ The factory built an [idea](ideas.md) twice, both times with TestIdea:
 
 In this test, Claude also did the owner's part, with the owner's permission. It made up
 both ideas, approved both plans, tried both versions in a browser and merged them. So it
-isn't proven yet how well this works with someone's own idea.
+isn't proven yet how well this works with someone's own idea. TestIdea is made up, so nobody
+should rely on it. Its code is in another repo, which is private.
 
 ## One real task, step by step
 

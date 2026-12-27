@@ -2,13 +2,14 @@
 
 You write a task on GitHub, and a team of Claude agents plans it, builds it, tests it and
 reviews it. You get finished work with an explanation, and decide if it goes in. It works by
-itself, on a schedule, with Claude usage that would otherwise be left over.
+itself, on a schedule, with Claude usage that would otherwise be left over. If GitHub is new to
+you, [these words](docs/using-it.md#words-to-know) help.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
 **So far,** by December 26, 2026, it has built 52 small tasks for this repo and one whole app from
 a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
-the factory.
+the factory. Nobody should rely on it, and its code is in a private repo.
 
 <img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
 
@@ -47,16 +48,9 @@ A specialist is a page of know-how for one narrow kind of work: what usually goe
 and how to check it. The planner picks up to two for a task. The builder follows the first half
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
-| | Specialists |
-| --- | --- |
-| **Built, not used yet** | Data cleaner, table model builder, security hole fixer |
-| Planned: data | Data collector, feature maker, chart maker, SQL writer |
-| Planned: machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
-| Planned: security | Login builder, secret keeper, package updater |
-| Planned: apps | Page builder, phone layout fixer, accessibility fixer, API builder, database designer, service connector |
-| Planned: better code | Test writer, bug hunter, speed fixer, code simplifier |
-| Planned: computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
-| Planned: writing | README writer, report writer |
+Three are built: a **data cleaner**, a **table model builder**, which predicts something from rows
+and columns, and a **security hole fixer**. There will be [29 more](docs/specialists.md#planned),
+each just as narrow, such as a chart maker, a phone layout fixer and an algorithm solver.
 
 [Specialists](docs/specialists.md) says what each finished one is for and how to add your own.
 
@@ -86,9 +80,9 @@ comes next.
 
 ## What keeps it safe
 
-- **Nothing goes into `main` without the owner's OK.** A run may never merge. For now, the owner
-  lets Claude merge finished work from the project's outline, outside the runs, once the tests and
-  the reviewer pass it.
+- **A run never puts its own work into the project.** That takes a separate step afterwards. It
+  is the owner's choice. For now, the owner has handed it to Claude for work from the project's
+  outline that the tests and the reviewer passed.
 - **Agents can't quietly change their own rules.** A check fails if a task touches the agents'
   instructions, the schedule or the checks that GitHub runs.
 - **It never spends money.** It uses a Claude subscription and otherwise only free things.
@@ -107,6 +101,7 @@ works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
 - **See how much Claude usage is left.** It works until it is cut off.
 - **Improve itself, as far as is known.** No change that it made to its own instructions has
   raised its score yet.
+- **Try an app on a real phone.** It uses a browser on a computer, set to a phone's size.
 - **Work for a team.** It takes tasks only from the one owner of the repo.
 
 [Decisions and failures](docs/decisions.md) has an honest list of what went wrong.
@@ -114,15 +109,15 @@ works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
 ## Try the program
 
 The [license](LICENSE) lets you read the code, but not copy, change or use it without written
-permission from Solomon Bell. The owner starts like this, with Python 3.11 or newer on a Mac or
-Linux:
+permission from Solomon Bell. The owner starts like this, in a copy made with `git clone`, with
+Python 3.11 or newer on a Mac or Linux:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-factory report    # what the factory built, from its log
 pytest            # the tests
+factory report    # what the factory built. It reads the log from GitHub
 ```
 
 [Using the factory](docs/using-it.md) explains the daily use, such as giving it a task or pausing

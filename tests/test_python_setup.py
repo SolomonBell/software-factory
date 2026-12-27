@@ -8,7 +8,7 @@ import pytest
 
 REPO = Path(__file__).parent.parent
 SECTIONS = {
-    "README.md": "## Working on the factory itself\n",
+    "docs/using-it.md": "## Working on the factory itself\n",
     "docs/install.md": "## 1. Run the command\n",
 }
 
@@ -37,9 +37,19 @@ def test_the_environment_comes_before_the_first_pip_install(name):
         assert system in "\n".join(before)
 
 
-def test_the_readme_installs_nothing_before_that_section():
-    above = read("README.md").split(SECTIONS["README.md"])[0]
+def test_the_guide_installs_nothing_before_that_section():
+    name = "docs/using-it.md"
+    above = read(name).split(SECTIONS[name])[0]
     assert not [line for line in above.splitlines() if line.startswith("pip install")]
+
+
+def test_the_readme_sets_up_the_environment_first():
+    lines = read("README.md").splitlines()
+    install = next(i for i, line in enumerate(lines) if line.startswith("pip install"))
+    assert lines[install - 2 : install] == [
+        "python3 -m venv .venv",
+        "source .venv/bin/activate",
+    ]
 
 
 @pytest.mark.parametrize("name", SECTIONS)
