@@ -10,7 +10,7 @@ import itertools
 import json
 import math
 import tomllib
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 PLAN = "plan.toml"
@@ -85,6 +85,7 @@ class Try:
     name: str
     why: str
     settings: dict[str, Value]
+    simple: bool = False  # The simple guess that the others have to beat.
 
     @property
     def id(self) -> str:
@@ -178,6 +179,16 @@ def load_tries(folder: Path, plan: Plan) -> list[Try]:
         raise ExperimentError(f"{TRIES} must be a list of [[try]] and nothing else")
     tries: dict[str, Try] = {}
     problems = []
+    marked = [
+        str(number)
+        for number, entry in enumerate(entries, start=1)
+        if isinstance(entry, dict) and entry.get("simple") is True
+    ]
+    if len(marked) > 1:
+        problems.append(
+            f"{TRIES}: only one try can be the simple guess, but these are marked: "
+            f"{', '.join(marked)}"
+        )
     for number, entry in enumerate(entries, start=1):
         if found := _problems(entry, plan):
             problems += [f"{TRIES}, try {number}: {problem}" for problem in found]
@@ -187,14 +198,29 @@ def load_tries(folder: Path, plan: Plan) -> list[Try]:
         lists = [_as_list(entry["settings"][name]) for name in names]
         if len(tries) + math.prod(map(len, lists)) > MOST:
             raise ExperimentError(f"{TRIES} has more than {MOST:,} settings to try")
+        ids = set()
         for values in itertools.product(*lists):
             one = Try(
                 entry["name"], entry["why"], dict(zip(names, values, strict=True))
             )
             tries.setdefault(one.id, one)
+            ids.add(one.id)
+        if not entry.get("simple"):
+            continue
+        if len(ids) > 1:
+            problems.append(
+                f"{TRIES}, try {number}: the simple guess must be one choice of "
+                f"settings, not {len(ids)}"
+            )
+        # An entry before this one may have the same settings, without the mark.
+        tries |= {id: replace(tries[id], simple=True) for id in ids}
     if problems:
         raise ExperimentError(*problems)
     return list(tries.values())
+
+
+def simple_guess(tries: list[Try]) -> Try | None:
+    return next((one for one in tries if one.simple), None)
 
 
 def load_results(folder: Path) -> list[Result]:
@@ -334,6 +360,8 @@ def overview(plan: Plan, tries: list[Try]) -> str:
     ]
     if plan.minutes:
         lines.append(f"One training may take at most {plan.minutes:g} minutes")
+    if simple := simple_guess(tries):
+        lines.append(f"Simple guess to beat: {describe(simple.settings)}")
     lines += ["", "What may be tried:"]
     lines += [f"  {name}: {allowed}" for name, allowed in plan.space.items()]
     lines += ["", "What is on the list:"]
@@ -346,13 +374,16 @@ def overview(plan: Plan, tries: list[Try]) -> str:
 
 
 def _problems(entry: object, plan: Plan) -> list[str]:
-    if not isinstance(entry, dict) or entry.keys() != {"name", "why", "settings"}:
-        return ["must have name, why and settings, and nothing else"]
+    needed = {"name", "why", "settings"}
+    if not isinstance(entry, dict) or entry.keys() - {"simple"} != needed:
+        return ["must have name, why and settings. Only simple may be added"]
     problems = [
         f"{name} must be one line of text"
         for name in ("name", "why")
         if not (_is_text(entry[name]) and len(entry[name].splitlines()) == 1)
     ]
+    if not isinstance(entry.get("simple", False), bool):
+        problems.append("simple must be true or false")
     settings = entry["settings"]
     if not isinstance(settings, dict) or not settings:
         return [*problems, "settings must have at least one setting"]

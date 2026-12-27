@@ -1,7 +1,7 @@
 """Turns the run log into a table that people can read."""
 
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import pairwise
@@ -14,6 +14,7 @@ HEADER = [
     "| --- | --- | --- | --- | --- |",
 ]
 UNFINISHED = "unfinished"
+NEEDS_OWNER = "needs-owner"  # One of runlog.RESULTS.
 # The steps whose time is shown by itself. All other working time is "other".
 TIMED_STEPS = ("plan", "build", "check", "review")
 # The log doesn't say when a run was stopped. A silence before a restart that is shorter
@@ -50,6 +51,7 @@ def text(entries: list[Entry]) -> str:
     totals = [
         *_step_line(by_task),
         *_wait_line(entries),
+        *_owner_line(by_task),
         *_totals(by_task),
         *_pace_lines(entries),
     ]
@@ -77,8 +79,8 @@ def group_by_task(entries: list[Entry]) -> dict[int, list[Entry]]:
 def step_times(by_task: dict[int, list[Entry]]) -> dict[str, timedelta]:
     """The working time of all tasks, split into the steps and "other".
 
-    A step lasts until the next entry of the same task in the same run, unless that is
-    a restart. So the parts add up to the working time.
+    A step lasts until the next entry of the same task in the same run, unless there
+    is a wait before that one. So the parts add up to the working time.
     """
     times = dict.fromkeys((*TIMED_STEPS, "other"), timedelta())
     for entries in by_task.values():
@@ -89,8 +91,8 @@ def step_times(by_task: dict[int, list[Entry]]) -> dict[str, timedelta]:
 
 
 def _worked(entries: list[Entry]) -> Iterator[tuple[Entry, Entry]]:
-    """The neighbours of one task that have no wait for a restart between them."""
-    return (pair for pair in _neighbours(entries) if not _restarted(*pair))
+    """The neighbours of one task that have no wait between them."""
+    return (pair for pair in _neighbours(entries) if not _waited(*pair))
 
 
 def _neighbours(entries: list[Entry]) -> Iterator[tuple[Entry, Entry]]:
@@ -104,6 +106,16 @@ def _by_run(entries: list[Entry]) -> dict[str, list[Entry]]:
     for entry in entries:
         runs[entry.run].append(entry)
     return runs
+
+
+def _waited(before: Entry, entry: Entry) -> bool:
+    """Whether the time between two neighbours of one task is a wait, not work."""
+    return _restarted(before, entry) or _answered(before, entry)
+
+
+def _answered(before: Entry, entry: Entry) -> bool:
+    """Whether a run went on here with a task that had gone back to the owner."""
+    return entry.event == runlog.START and before.event == NEEDS_OWNER
 
 
 def _restarted(before: Entry, entry: Entry) -> bool:
@@ -122,23 +134,54 @@ def _waits(run: list[Entry]) -> tuple[int, timedelta]:
     whole run was silent for long right before it, no task was, even if another task
     then went on without a restart.
     """
-    pairs = [p for task in group_by_task(run).values() for p in _neighbours(task)]
-    gaps = [(e.at, after.at) for e, after in pairs if _restarted(e, after)]
-    silent = _long_silences(run, [end for _, end in gaps])
-    worked = [(e.at, after.at) for e, after in pairs if not _restarted(e, after)]
-    taken = [part for span in worked for part in _free(*span, silent)]
+    gaps = _gaps(run, _restarted)
+    taken = _worked_spans(run)
     stops, waited = 0, timedelta()
     went_on = None  # When the last counted stop ended.
     for start, end in sorted(gaps, key=lambda gap: gap[1]):
         idle = _free(start, end, taken)
         taken.append((start, end))  # So that no time counts twice.
-        waited += sum((until - since for since, until in idle), timedelta())
+        waited += _length(idle)
         new = [u - s for s, u in idle if went_on is None or s >= went_on]
         together = went_on is not None and start < went_on
         if new and (not together or max(new) >= SHORT_PAUSE):
             stops += 1
             went_on = end
     return stops, waited
+
+
+def _idle(run: list[Entry]) -> timedelta:
+    """How long one run only waited, for a restart or for the owner.
+
+    Time in which a task was worked on is left out, and waits that overlap count once.
+    """
+    taken = _worked_spans(run)
+    idle = timedelta()
+    for start, end in _gaps(run, _waited):
+        idle += _length(_free(start, end, taken))
+        taken.append((start, end))  # So that no time counts twice.
+    return idle
+
+
+def _gaps(run: list[Entry], is_gap: Callable[[Entry, Entry], bool]) -> list[Span]:
+    """The time between all neighbours of a task in one run for which is_gap is true."""
+    pairs = [p for task in group_by_task(run).values() for p in _neighbours(task)]
+    return [(e.at, after.at) for e, after in pairs if is_gap(e, after)]
+
+
+def _worked_spans(run: list[Entry]) -> list[Span]:
+    """When one run worked on its tasks, without the long silences before restarts.
+
+    A silence before the owner's answer stays in, because another task's step can take
+    long without an entry.
+    """
+    silent = _long_silences(run, [end for _, end in _gaps(run, _restarted)])
+    worked = _gaps(run, lambda e, after: not _waited(e, after))
+    return [part for span in worked for part in _free(*span, silent)]
+
+
+def _length(spans: list[Span]) -> timedelta:
+    return sum((end - start for start, end in spans), timedelta())
 
 
 def _long_silences(run: list[Entry], restarts: list[datetime]) -> list[Span]:
@@ -169,11 +212,29 @@ def _wait_line(entries: list[Entry]) -> list[str]:
     if not whole:
         return []
     stops = sum(count for count, _ in waits)
-    times = "1 time" if stops == 1 else f"{stops} times"
     return [
-        f"Runs that stopped and went on by themselves: {times}, "
+        f"Runs that stopped and went on by themselves: {_times(stops)}, "
         f"waiting {whole} min in all. This wait isn't working time."
     ]
+
+
+def _owner_line(by_task: dict[int, list[Entry]]) -> list[str]:
+    """The line about tasks that waited for the owner within a run, if any did.
+
+    It adds up each task's whole wait, also if another task was worked on meanwhile.
+    """
+    waits = [gap for entries in by_task.values() for gap in _gaps(entries, _answered)]
+    whole = minutes(_length(waits))
+    if not whole:
+        return []
+    return [
+        f"Tasks waited for the owner within a run: {_times(len(waits))}, "
+        f"{whole} min in all. This wait isn't working time."
+    ]
+
+
+def _times(count: int) -> str:
+    return "1 time" if count == 1 else f"{count} times"
 
 
 def _step_line(by_task: dict[int, list[Entry]]) -> list[str]:
@@ -230,7 +291,7 @@ def _pace_lines(entries: list[Entry]) -> list[str]:
     """How many tasks fit in an hour of a run, going by the runs that finished one.
 
     Each run's time counts once, however many tasks it built at the same time. The
-    waits of a run that was stopped and went on don't count.
+    time in which a run only waited, for a restart or for the owner, doesn't count.
     """
     count = tasks = 0
     total = waited = timedelta()
@@ -241,7 +302,7 @@ def _pace_lines(entries: list[Entry]) -> list[str]:
             count += 1
             tasks += finished
             times = [entry.at for entry in run]
-            _, wait = _waits(run)
+            wait = _idle(run)
             total += max(times) - min(times) - wait
             waited += wait
     if not count:
@@ -375,7 +436,8 @@ def minutes(time: timedelta) -> int:
 def working_time(entries: list[Entry]) -> timedelta:
     """The time that runs worked on one task.
 
-    The wait between two runs doesn't count, and neither does the wait before a restart.
+    The wait between two runs doesn't count. Within a run, neither do the wait before a
+    restart and the wait for the owner's answer.
     """
     return sum((after.at - e.at for e, after in _worked(entries)), timedelta())
 

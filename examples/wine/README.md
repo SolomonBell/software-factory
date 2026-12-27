@@ -99,13 +99,17 @@ trainings. Only the times differ. Two things weren't tried:
 ## What was awkward in the tools
 
 These are weak spots of the factory's experiment tools that came up here. Two of them are
-fixed now, one is partly fixed and three are still open.
+fixed now, two are fixed only for new searches, one is partly fixed and one is still open.
 
-- **Still open: the simple guess isn't on the comparison page.** Its table shows only the best ten choices, and
-  the simple guess came last of 27. So the page doesn't show how much better the models are than
-  a simple guess.
-- **Still open: the simple guess has no final test.** Only the best three get one. So nothing shows how far off
-  it is on the kept-aside wines, and 0.45 has nothing to be compared with.
+- **Fixed for new searches: the simple guess isn't on the comparison page.** Its table shows the
+  best ten choices, and the simple guess came last of 27. The tools can now
+  [mark a simple guess](../../docs/experiments.md#the-files), and then the page always shows it and
+  says how much better the first model is. But this search was finished without a mark, so its page
+  still doesn't show that.
+- **Fixed for new searches: the simple guess has no final test.** Only the best three got one. A
+  marked simple guess is now tested too. But this final test was done without a mark and isn't
+  repeated. So nothing shows how far off the simple guess is on the kept-aside wines, and 0.45 has
+  nothing to be compared with.
 - **Fixed: "too close to call" was the only check.** It only looks if the ranges of scores overlap,
   which is true for 25 of the other 26 choices. But all choices were scored on the same five parts
   of the wines. Now the page also says in how many of the five repeats the first choice was better,

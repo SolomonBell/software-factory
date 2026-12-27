@@ -1,14 +1,16 @@
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 from conftest import commit, git
 
-from software_factory import training
+from software_factory import experiment, training
 from software_factory.cli import main
 
 PLAN = f"""
@@ -1238,3 +1240,375 @@ def test_the_guess_changes_no_file_and_no_order(project, capsys):
     assert factory(project, "run") == 0
     order = [(one["settings"].get("depth"), one["seed"]) for one in results(project)]
     assert order == [(None, 0), (None, 1), (3, 0), (3, 1), (1, 0), (1, 1)]
+
+
+SIMPLE = 'settings = { model = "line" }'
+MARK = "\nsimple = true"
+
+
+def mark(project, settings=SIMPLE):
+    change(project, "height/tries.toml", settings, settings + MARK)
+
+
+def long_list(project, better="higher"):
+    """Twelve choices that work. The simple guess is the worst of them."""
+    change(project, "height/plan.toml", "to = 9", "to = 99")
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", str(list(range(5, 16))))
+    if better == "lower":
+        change(project, "height/plan.toml", '"higher"', '"lower"')
+        change(project, "train.py", "0.5 + depth / 10", "9 - depth / 10")
+
+
+def rows(page):
+    """The place, the model, the score and the final score of each row."""
+    lines = [line for line in page.splitlines() if line.startswith("| ")][2:]
+    cells = [line.strip("| ").split(" | ") for line in lines]
+    return [(int(one[0]), one[1], one[3], one[4]) for one in cells]
+
+
+def about_the_simple_guess(page):
+    marks = (
+        "**Compared with the simple",
+        "**No other choice did",
+        "**The simple guess",
+    )
+    return [line for line in page.splitlines() if line.startswith(marks)]
+
+
+def depths_in_the_final_test(project, status="done"):
+    return [
+        one["settings"].get("depth", 0)
+        for one in results(project)
+        if (one["kind"], one["status"]) == ("test", status)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        (
+            "[1, 2, 3, 4] }",
+            f"1 }}{MARK}",
+            "only one try can be the simple guess, but these are marked: 1, 2",
+        ),
+        (
+            '"tree", depth = [1, 2, 3, 4] }',
+            f'"line" }}{MARK}',
+            "only one try can be the simple guess, but these are marked: 1, 2",
+        ),
+        (MARK, "\nsimple = 'yes'", "try 1: simple must be true or false"),
+        (MARK, "\nsimple = 1", "try 1: simple must be true or false"),
+        (MARK, f"{MARK}\neasy = true", "Only simple may be added"),
+        (
+            '{ model = "line" }',
+            '{ model = ["line", "tree"], depth = [7, 8] }',
+            "try 1: the simple guess must be one choice of settings, not 4",
+        ),
+    ],
+)
+def test_a_wrong_mark_is_refused(project, capsys, old, new, problem):
+    mark(project)
+    change(project, "height/tries.toml", old, new)
+    assert factory(project, "run") == 1
+    assert problem in capsys.readouterr().err
+    assert not (project / "height/results.jsonl").exists()
+
+
+def test_the_plan_names_the_simple_guess(project, capsys):
+    change(project, "height/tries.toml", SIMPLE, f"{SIMPLE}\nsimple = false")
+    assert factory(project, "plan") == 0
+    assert "Simple guess" not in capsys.readouterr().out
+    change(project, "height/tries.toml", "simple = false", "simple = true")
+    # A list with one value is still one choice.
+    change(project, "height/tries.toml", '"line"', '["line"]')
+    assert factory(project, "plan") == 0
+    assert "Simple guess to beat: model line\n" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_a_mark_counts_also_if_another_entry_has_the_same_settings(
+    project, capsys, first
+):
+    text = (project / "height/tries.toml").read_text()
+    marked = text.replace(SIMPLE, SIMPLE + MARK)
+    commit(project, "height/tries.toml", marked + text if first else text + marked)
+    assert factory(project, "plan") == 0
+    out = capsys.readouterr().out
+    assert "To try: 5 choices" in out
+    assert "Simple guess to beat: model line\n" in out
+
+
+@pytest.mark.parametrize("better", ["higher", "lower"])
+def test_a_simple_guess_far_down_is_shown_and_tested_too(project, capsys, better):
+    long_list(project, better)
+    mark(project)
+    if better == "lower":
+        change(project, "test.py", "size / 10", "9 - size / 10")
+    assert factory(project, "run") == 0
+    page = compare(project, capsys)
+    simple, best = id_of(project, 0), id_of(project, 15)
+    found = rows(page)
+    assert [place for place, *_ in found] == [*range(1, 11), 12]
+    assert found[-1][1] == f"simple (`{simple}`), the simple guess"
+    assert page.count(", the simple guess |") == 1
+    assert "\n1 more did worse than the first 10 and aren't shown.\n" in page
+    low, high = ("0.5", "2") if better == "higher" else ("9", "7.5")
+    assert about_the_simple_guess(page) == [
+        f"**Compared with the simple guess:** in the first scores, the first model "
+        f"(`{best}`) has {high} and the simple guess (`{simple}`) has {low}, so the "
+        "first model is better by 1.5."
+    ]
+    # Its model must still be there, although others are far better.
+    assert (project / f"height/models/{simple}-0/model.txt").exists()
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [15, 14, 13, 0]
+    assert depths_in_the_final_test(project, "started") == [15, 14, 13, 0]
+    page = compare(project, capsys)
+    low, high = ("0.1", "1.6") if better == "higher" else ("8.9", "7.4")
+    assert rows(page)[-1][3] == low
+    assert about_the_simple_guess(page) == [
+        f"**Compared with the simple guess:** on the kept-aside data, the first model "
+        f"(`{best}`) has {high} and the simple guess (`{simple}`) has {low}, so the "
+        "first model is better by 1.5."
+    ]
+    # A tested model stays on the page, also without the mark.
+    change(project, "height/tries.toml", MARK, "")
+    page = compare(project, capsys)
+    assert rows(page)[-1][0::3] == (12, low)
+    assert about_the_simple_guess(page) == []
+
+
+def test_every_repeat_of_the_simple_guess_is_tested(project):
+    long_list(project)
+    mark(project)
+    change(project, "height/plan.toml", "hours = 1", "hours = 1\nrepeats = 2")
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [15, 15, 14, 14, 13, 13, 0, 0]
+
+
+def test_with_eleven_choices_none_is_hidden(project, capsys):
+    long_list(project)
+    mark(project)
+    change(project, "height/tries.toml", "[5, ", "[")
+    assert factory(project, "run") == 0
+    page = compare(project, capsys)
+    assert [place for place, *_ in rows(page)] == list(range(1, 12))
+    assert "aren't shown" not in page
+
+
+def test_a_simple_guess_among_the_best_ten_is_shown_once(project, capsys):
+    # Thirteen choices. The marked one has depth 13, and three are better.
+    long_list(project)
+    change(project, "height/tries.toml", ", 13, 14, 15]", "]")
+    text = (project / "height/tries.toml").read_text()
+    tree = SIMPLE.replace('"line"', '"tree", depth = 13')
+    more = SIMPLE.replace('"line"', '"tree", depth = [14, 15, 16]')
+    entry = '\n[[try]]\nname = "{}"\nwhy = "why"\n{}\n'
+    added = entry.format("chosen", tree + MARK) + entry.format("more", more)
+    commit(project, "height/tries.toml", text + added)
+    assert factory(project, "run") == 0
+    page = compare(project, capsys)
+    assert [place for place, *_ in rows(page)] == list(range(1, 11))
+    assert [place for place, name, *_ in rows(page) if "simple guess" in name] == [4]
+    assert "\n3 more did worse and aren't shown.\n" in page
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [16, 15, 14, 13]
+
+
+def test_a_simple_guess_among_the_best_three_is_tested_once(project, capsys):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2]")
+    mark(project)
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [2, 1, 0]
+    assert [place for place, *_ in rows(compare(project, capsys))] == [1, 2, 3]
+
+
+def test_a_simple_guess_that_is_first_is_said_to_be_unbeaten(project, capsys):
+    change(project, "height/plan.toml", '"higher"', '"lower"')
+    mark(project)
+    assert factory(project, "run") == 0
+    simple = id_of(project, 0)
+    assert about_the_simple_guess(compare(project, capsys)) == [
+        "**No other choice did better in training than the simple guess** "
+        f"(`{simple}`)."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("written", "end"),
+    [
+        (
+            "1 - size / 10",
+            "has 0.6 and {} has 0.9, so the first model is worse by 0.3.",
+        ),
+        ("0.7", "has 0.7 and {} has 0.7, so the first model is just as good."),
+        # Both look like 0.7, but they aren't the same.
+        (
+            "0.7 + size / 1e6",
+            "has 0.7 and {} has 0.7, so the first model is better by 3e-06.",
+        ),
+    ],
+)
+def test_the_page_says_if_the_simple_guess_wins_the_final_test(
+    project, capsys, written, end
+):
+    mark(project)
+    change(project, "test.py", "size / 10", written)
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    [line] = about_the_simple_guess(compare(project, capsys))
+    assert "on the kept-aside data" in line
+    assert line.endswith(end.format(f"the simple guess (`{id_of(project, 0)}`)"))
+
+
+def test_an_unfinished_final_test_leaves_the_first_scores(project, capsys, monkeypatch):
+    mark(project)
+    assert factory(project, "run") == 0
+    real = training._shell
+    monkeypatch.setattr(training, "_shell", _interrupted_at(4, real))
+    assert factory(project, "final") == 1
+    page = compare(project, capsys)
+    assert "3 of 4 models have all their results" in page
+    [line] = about_the_simple_guess(page)
+    assert "in the first scores" in line
+    assert line.endswith("so the first model is better by 0.3.")
+    monkeypatch.setattr(training, "_shell", real)
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [3, 2, 1, 0]
+
+
+def test_a_choice_that_is_marked_later_is_trained_again_for_the_final_test(
+    project, capsys
+):
+    assert factory(project, "run") == 0
+    simple = id_of(project, 0)
+    assert not (project / f"height/models/{simple}-0").exists()
+    mark(project)
+    capsys.readouterr()
+    assert factory(project, "final") == 1
+    err = capsys.readouterr().err
+    assert f"the models of {simple} are not on this computer" in err
+    assert factory(project, "run") == 0
+    assert len(results(project)) == 6
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [3, 2, 1, 0]
+
+
+def test_a_simple_guess_that_failed_stops_the_final_test_before_it_starts(
+    project, capsys
+):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3]")
+    simple = SIMPLE.replace('"line"', '"tree", depth = 4')
+    change(project, "height/tries.toml", SIMPLE, simple + MARK)
+    assert factory(project, "run") == 0
+    [line] = about_the_simple_guess(compare(project, capsys))
+    assert "has no score" in line
+    assert "can't be compared" in line
+    assert factory(project, "final") == 1
+    err = capsys.readouterr().err
+    assert "run --again, or take the mark simple = true away" in err
+    assert depths_in_the_final_test(project, "started") == []
+    change(project, "train.py", "depth == 4", "depth == 40")
+    assert factory(project, "run", "--again") == 0
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [4, 3, 2]
+
+
+LATE = "The final test started without the simple guess"
+
+
+def test_a_mark_after_the_final_test_tests_nothing_and_is_explained(project, capsys):
+    assert factory(project, "run") == 0
+    assert factory(project, "final") == 0
+    before = results(project)
+    capsys.readouterr()
+    assert factory(project, "final") == 0
+    assert LATE not in capsys.readouterr().out
+    mark(project)
+    assert factory(project, "final") == 0
+    assert LATE in capsys.readouterr().out
+    assert results(project) == before
+    [line] = about_the_simple_guess(compare(project, capsys))
+    assert "in the first scores" in line
+    assert f"{LATE}, so it can't be tested any more." in line
+
+
+def test_a_mark_during_the_final_test_does_not_join_it(project, capsys, monkeypatch):
+    assert factory(project, "run") == 0
+    real = training._shell
+    monkeypatch.setattr(training, "_shell", _interrupted_at(2, real))
+    assert factory(project, "final") == 1
+    monkeypatch.setattr(training, "_shell", real)
+    mark(project)
+    capsys.readouterr()
+    assert factory(project, "final") == 0
+    assert LATE in capsys.readouterr().out
+    assert depths_in_the_final_test(project) == [3, 2, 1]
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+
+
+def test_the_list_in_the_docs_marks_one_simple_guess(tmp_path):
+    docs = Path(__file__).parents[1] / "docs" / "experiments.md"
+    blocks = re.findall(r"```toml\n(.*?)```", docs.read_text("utf-8"), re.DOTALL)
+    for name, text in zip(("plan.toml", "tries.toml"), blocks, strict=True):
+        (tmp_path / name).write_text(text)
+    tries = experiment.load_tries(tmp_path, experiment.load_plan(tmp_path))
+    assert [one.name for one in tries if one.simple] == ["simple"]
+
+
+def only_the_simple_guess_saves(project, detail):
+    old = '"details": {"answers per second": 100}'
+    new = f'"details": {{}} if depth else {{"{detail}": seed}}'
+    change(project, "train.py", old, new)
+
+
+def test_a_simple_guess_below_the_best_ten_fits_the_repeat_by_repeat_part(
+    project, capsys
+):
+    only_the_simple_guess_saves(project, "largest error")
+    change(project, "height/plan.toml", "to = 9", "to = 99")
+    mark(project)
+    # Depth 1 is the best one, and all others are close to it. Depth 0 is the last one.
+    trees = [(0.9 - depth / 1000, 0.1) for depth in range(1, 13)]
+    scored(project, (0.8, 0.1), *trees)
+    page = compare(project, capsys)
+    assert [place for place, *_ in rows(page)] == [*range(1, 11), 13]
+    # Only the row of the simple guess has this column.
+    assert f'The numbers under "largest error" {AVERAGES}.' in page
+    assert " and 2 more overlap" in page
+    assert repeat_by_repeat(project, page) == [
+        f"- `1` was better than `{depth}` in 1 of 2 repeats, and 1 was equal"
+        for depth in range(2, 12)
+    ]
+    assert len(about_the_simple_guess(page)) == 1
+    assert factory(project, "final") == 0
+    page = compare(project, capsys)
+    tested = [place for place, *_, final in rows(page) if final != "not tested"]
+    assert tested == [1, 2, 3, 13]
+    assert "The final test isn't finished" not in page
+    assert page.count(SAME_DATA) == 1
+
+
+def test_a_simple_guess_among_the_close_ones_gets_one_line(project, capsys):
+    only_the_simple_guess_saves(project, "largest error")
+    mark(project)
+    scored(project, (0.8, 0.6), (0.9, 0.55), (0.7, 0.6))
+    page = compare(project, capsys)
+    assert repeat_by_repeat(project, page) == [
+        "- `1` was better than `0` in 1 of 2 repeats",
+        "- `1` was better than `2` in 1 of 2 repeats",
+    ]
+    assert page.count(f'"largest error" {AVERAGES}.') == 1
+    assert len(about_the_simple_guess(page)) == 1
+
+
+def test_a_simple_guess_in_first_place_is_compared_with_the_others(project, capsys):
+    mark(project)
+    scored(project, (0.9, 0.6), (0.8, 0.65))
+    page = compare(project, capsys)
+    assert repeat_by_repeat(project, page) == [
+        "- `0` was better than `1` in 1 of 2 repeats"
+    ]
+    assert "**No other choice did better in training than the simple guess**" in page

@@ -5,6 +5,7 @@ is only luck, and what was never tried.
 """
 
 import json
+import math
 import re
 
 from software_factory import experiment
@@ -42,16 +43,24 @@ def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
         for id in order
         if len(tests := _tests(results, id, data)) == plan.repeats
     }
+    finalists = {id for id, _ in chosen}
+    simple = experiment.simple_guess(tries)
+    # What had the final test stays on the page, also if the mark is taken away later.
+    always = finalists | ({simple.id} if simple else set())
+    shown = [
+        id for place, id in enumerate(order, start=1) if place <= SHOWN or id in always
+    ]
     better = "Higher" if plan.higher_is_better else "Lower"
     parts = [
         f"# Which model is best?\n\n{_text(plan.goal)}",
         f"The score is {_text(plan.score)}. {better} is better. "
         "**You pick the winner.** This page only compares.",
-        _table(groups, order[:SHOWN], tested),
-        _averages(plan, groups, order[:SHOWN]),
+        _table(groups, order, shown, tested, simple),
+        _averages(plan, groups, shown),
+        _simple(plan, groups, order, tested, finalists, simple),
         _luck(plan, groups, order),
         _probably_same(groups, order, tested, final_started=bool(chosen)),
-        _kept_aside(tested, len({id for id, _ in chosen})),
+        _kept_aside(tested, len(finalists)),
         _mistakes(groups, order[:FINALISTS], tested),
         _what_was_done(plan, tries, results, groups, data),
         _what_was_not(plan, results, data),
@@ -87,17 +96,22 @@ def _tests(results: list[Result], id: str, data: str) -> list[Result]:
 
 
 def _table(
-    groups: dict[str, list[Result]], shown: list[str], tested: dict[str, list[Result]]
+    groups: dict[str, list[Result]],
+    order: list[str],
+    shown: list[str],
+    tested: dict[str, list[Result]],
+    simple: Try | None,
 ) -> str:
     names = _detail_names(groups, shown)
     head = ["", "Model", "Settings", "Score", "On kept-aside data", "Training", "Size"]
     rows = [head + [_text(name) for name in names], ["---"] * (len(head) + len(names))]
-    for place, id in enumerate(shown, start=1):
+    for id in shown:
         group = groups[id]
+        note = ", the simple guess" if simple and id == simple.id else ""
         rows.append(
             [
-                str(place),
-                f"{_text(group[0].name)} (`{id}`)",
+                str(order.index(id) + 1),
+                f"{_text(group[0].name)} (`{id}`){note}",
                 _text(experiment.describe(group[0].settings)),
                 _scores(group),
                 _scores(tested[id]) if id in tested else "not tested",
@@ -108,7 +122,56 @@ def _table(
         )
     table = "\n".join(f"| {' | '.join(row)} |" for row in rows)
     more = len(groups) - len(shown)
-    return f"{table}\n\n{more} more did worse and aren't shown." if more else table
+    if not more:
+        return table
+    # Next to a row from further down, "worse" alone would be wrong.
+    than = f" than the first {SHOWN}" if len(shown) > SHOWN else ""
+    return f"{table}\n\n{more} more did worse{than} and aren't shown."
+
+
+def _simple(
+    plan: Plan,
+    groups: dict[str, list[Result]],
+    order: list[str],
+    tested: dict[str, list[Result]],
+    finalists: set[str],
+    simple: Try | None,
+) -> str:
+    """How the first model compares with the simple guess, if one is marked."""
+    if not simple:
+        return ""
+    late = (
+        " The final test started without the simple guess, so it can't be tested any "
+        "more."
+        if finalists and simple.id not in finalists
+        else ""
+    )
+    if simple.id not in groups:
+        return (
+            f"**The simple guess (`{simple.id}`) has no score,** because not all of "
+            "its trainings are finished. So it isn't in the table and can't be "
+            f"compared.{late}"
+        )
+    first = order[0]
+    if first == simple.id:
+        return (
+            "**No other choice did better in training than the simple guess** "
+            f"(`{first}`).{late}"
+        )
+    both = first in tested and simple.id in tested
+    scores = tested if both else groups
+    where = "on the kept-aside data" if both else "in the first scores"
+    one, other = (experiment.mean(scores[id]) for id in (first, simple.id))
+    if math.isclose(one, other):
+        verdict = "is just as good"
+    else:
+        better = (one > other) == plan.higher_is_better
+        verdict = f"is {'better' if better else 'worse'} by {abs(one - other):.4g}"
+    return (
+        f"**Compared with the simple guess:** {where}, the first "
+        f"model (`{first}`) has {one:.4g} and the simple guess (`{simple.id}`) has "
+        f"{other:.4g}, so the first model {verdict}.{late}"
+    )
 
 
 def _detail_names(groups: dict[str, list[Result]], shown: list[str]) -> list[str]:
