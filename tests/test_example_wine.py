@@ -196,7 +196,7 @@ def test_the_readme_says_what_was_awkward():
 
 def test_the_example_is_linked():
     assert f"(../{LINK})" in (ROOT / "docs" / "experiments.md").read_text("utf-8")
-    rows = (ROOT / "README.md").read_text("utf-8").splitlines()
-    [row] = [one for one in rows if one.startswith("| 13.")]
-    assert f"({LINK})" in row
+    status = (ROOT / "docs" / "status.md").read_text("utf-8")
+    [part] = [one for one in status.split("\n#") if one.startswith("## 13.")]
+    assert f"(../{LINK})" in part
     assert "(experiment/comparison.md)" in readme()

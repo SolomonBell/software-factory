@@ -82,7 +82,7 @@ no other run takes it:
 3. In that project, unfinished work goes first, then the oldest issue.
 
 The schedule, the nightly limit and "one run at a time" count for all projects together. A
-[pause](../README.md#using-it) in this repo stops everything, and one in another project
+[pause](using-it.md#using-it) in this repo stops everything, and one in another project
 stops only that project. If a project can't be read, the run leaves it out and goes on with
 the others.
 
