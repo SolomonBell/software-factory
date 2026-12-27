@@ -111,9 +111,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   their checks. There are three: for cleaning data, for models that predict from tables, and
   for closing security holes. No task has used one yet. For machine learning, there are also
   [tools that search for the best model](experiments.md): they try many settings, record every
-  result and compare the best ones, also with a simple guess that you can mark, and you pick
-  the winner. They were tried twice on real public data, with [handwritten
-  digits](../examples/digits/README.md) and [the alcohol of a
+  result and compare the best ones, close ones also repeat by repeat, and the first one with a
+  simple guess that you can mark. You pick the winner. They were tried twice on real public
+  data, with [handwritten digits](../examples/digits/README.md) and [the alcohol of a
   wine](../examples/wine/README.md), but not on a graphics card. The mark for the simple guess
   came later and was only tried in tests
 - **Not built:** [29 more specialists](specialists.md#planned), such as for charts,

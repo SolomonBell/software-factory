@@ -19,9 +19,26 @@ The score is average error in percentage points of alcohol. Lower is better. **Y
 
 17 more did worse and aren't shown.
 
+The numbers under "answers per second" and "largest error" are averages over the repeats in training. A single repeat can be higher or lower.
+
 **Too close to call:** the scores of `9120082d58`, `df90c81ef8`, `af24ec71df`, `2075617525`, `214e832ffb`, `742fb1b517`, `a6a4716e79`, `485a95eaff`, `c0b0304364`, `8ca238cc34` and 15 more overlap with those of the first model. The order between them can be luck.
 
-The score on kept-aside data is the one to trust. It comes from data that was used for nothing else. If it is much worse than the first score, the model partly learned its examples by heart.
+**Repeat by repeat:** each line compares the training scores of two models that had the same seed.
+
+- `0479e2986c` was better than `9120082d58` in 3 of 5 repeats
+- `0479e2986c` was better than `df90c81ef8` in 4 of 5 repeats
+- `0479e2986c` was better than `af24ec71df` in 4 of 5 repeats
+- `0479e2986c` was better than `2075617525` in 3 of 5 repeats
+- `0479e2986c` was better than `214e832ffb` in 4 of 5 repeats
+- `0479e2986c` was better than `742fb1b517` in 4 of 5 repeats
+- `0479e2986c` was better than `a6a4716e79` in 4 of 5 repeats
+- `0479e2986c` was better than `485a95eaff` in 3 of 5 repeats
+- `0479e2986c` was better than `c0b0304364` in 4 of 5 repeats
+- `0479e2986c` was better than `8ca238cc34` in 4 of 5 repeats
+
+This only means something if the project uses the seed in the same way for every choice, such as to pick the part of the data that gives the score. This page can't check that. `0479e2986c` is in first place because of these same scores, so it is likely to win more often. Even a win in every repeat can be luck.
+
+The score on kept-aside data is the one to trust. It comes from data that was used for nothing else. If it is much worse than the first score, the model partly learned its examples by heart. All repeats of the final test used the same kept-aside data. So the range of these scores doesn't show how much luck there is in which data was kept aside.
 
 ## Where the best ones make mistakes
 

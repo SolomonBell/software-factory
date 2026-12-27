@@ -45,12 +45,18 @@ def page(plan: Plan, tries: list[Try], results: list[Result], data: str) -> str:
     }
     finalists = {id for id, _ in chosen}
     simple = experiment.simple_guess(tries)
+    # What had the final test stays on the page, also if the mark is taken away later.
+    always = finalists | ({simple.id} if simple else set())
+    shown = [
+        id for place, id in enumerate(order, start=1) if place <= SHOWN or id in always
+    ]
     better = "Higher" if plan.higher_is_better else "Lower"
     parts = [
         f"# Which model is best?\n\n{_text(plan.goal)}",
         f"The score is {_text(plan.score)}. {better} is better. "
         "**You pick the winner.** This page only compares.",
-        _table(groups, order, tested, finalists, simple),
+        _table(groups, order, shown, tested, simple),
+        _averages(plan, groups, shown),
         _simple(plan, groups, order, tested, finalists, simple),
         _luck(plan, groups, order),
         _probably_same(groups, order, tested, final_started=bool(chosen)),
@@ -92,16 +98,11 @@ def _tests(results: list[Result], id: str, data: str) -> list[Result]:
 def _table(
     groups: dict[str, list[Result]],
     order: list[str],
+    shown: list[str],
     tested: dict[str, list[Result]],
-    finalists: set[str],
     simple: Try | None,
 ) -> str:
-    # What had the final test stays on the page, also if the mark is taken away later.
-    always = finalists | ({simple.id} if simple else set())
-    shown = [
-        id for place, id in enumerate(order, start=1) if place <= SHOWN or id in always
-    ]
-    names = sorted({name for id in shown for one in groups[id] for name in one.details})
+    names = _detail_names(groups, shown)
     head = ["", "Model", "Settings", "Score", "On kept-aside data", "Training", "Size"]
     rows = [head + [_text(name) for name in names], ["---"] * (len(head) + len(names))]
     for id in shown:
@@ -173,6 +174,21 @@ def _simple(
     )
 
 
+def _detail_names(groups: dict[str, list[Result]], shown: list[str]) -> list[str]:
+    return sorted({name for id in shown for one in groups[id] for name in one.details})
+
+
+def _averages(plan: Plan, groups: dict[str, list[Result]], shown: list[str]) -> str:
+    """Without this, an average "largest error" looks like the largest one of all."""
+    names = [f'"{_text(name)}"' for name in _detail_names(groups, shown)]
+    if not names or plan.repeats == 1:
+        return ""
+    return (
+        f"The numbers under {_and(names)} are averages over the repeats in training. A "
+        "single repeat can be higher or lower."
+    )
+
+
 def _luck(plan: Plan, groups: dict[str, list[Result]], order: list[str]) -> str:
     if len(order) == 1:
         return (
@@ -183,12 +199,7 @@ def _luck(plan: Plan, groups: dict[str, list[Result]], order: list[str]) -> str:
             "Each model was trained once. So nobody knows how much of a difference is "
             "luck, and a small lead means little."
         )
-    low, high = _ends(groups[order[0]])
-    close = [
-        id
-        for id in order[1:]
-        if _ends(groups[id])[0] <= high and _ends(groups[id])[1] >= low
-    ]
+    close = _close(groups, order)
     if not close:
         return (
             f"The first model was better than all others in each of its {plan.repeats} "
@@ -198,8 +209,50 @@ def _luck(plan: Plan, groups: dict[str, list[Result]], order: list[str]) -> str:
     more = f" and {len(close) - SHOWN} more" if len(close) > SHOWN else ""
     return (
         f"**Too close to call:** the scores of {names}{more} overlap with those of the "
-        "first model. The order between them can be luck."
+        "first model. The order between them can be luck.\n\n"
+        + _repeat_by_repeat(plan, groups, order[0], close[:SHOWN])
     )
+
+
+def _close(groups: dict[str, list[Result]], order: list[str]) -> list[str]:
+    """The choices with scores that overlap with those of the first one."""
+    low, high = _ends(groups[order[0]])
+    return [
+        id
+        for id in order[1:]
+        if _ends(groups[id])[0] <= high and _ends(groups[id])[1] >= low
+    ]
+
+
+def _repeat_by_repeat(
+    plan: Plan, groups: dict[str, list[Result]], first: str, others: list[str]
+) -> str:
+    """How often the first model won against each other one. It changes no order."""
+    lines = []
+    for id in others:
+        wins, equal = _wins(plan, groups[first], groups[id])
+        line = f"- `{first}` was better than `{id}` in {wins} of {plan.repeats} repeats"
+        if equal:
+            line += f", and {equal} {'was' if equal == 1 else 'were'} equal"
+        lines.append(line)
+    return (
+        "**Repeat by repeat:** each line compares the training scores of two models "
+        "that had the same seed.\n\n" + "\n".join(lines) + "\n\n"
+        "This only means something if the project uses the seed in the same way for "
+        "every choice, such as to pick the part of the data that gives the score. This "
+        f"page can't check that. `{first}` is in first place because of these same "
+        "scores, so it is likely to win more often. Even a win in every repeat can be "
+        "luck."
+    )
+
+
+def _wins(plan: Plan, first: list[Result], other: list[Result]) -> tuple[int, int]:
+    """In how many repeats the first one was better, and in how many it was equal."""
+    scores = {one.seed: one.score for one in other}
+    pairs = [(one.score, scores[one.seed]) for one in first]
+    equal = sum(mine == theirs for mine, theirs in pairs)
+    higher = sum(mine > theirs for mine, theirs in pairs)
+    return higher if plan.higher_is_better else len(pairs) - equal - higher, equal
 
 
 def _probably_same(
@@ -304,10 +357,16 @@ def _and(words: list[str]) -> str:
 
 
 def _kept_aside(tested: dict[str, list[Result]], chosen: int) -> str:
+    same = (
+        " All repeats of the final test used the same kept-aside data. So the range of "
+        "these scores doesn't show how much luck there is in which data was kept aside."
+        if any(len(tests) > 1 for tests in tested.values())
+        else ""
+    )
     if len(tested) < chosen:
         return (
             f"**The final test isn't finished:** {len(tested)} of {chosen} models have "
-            "all their results. `factory experiment final` goes on with it."
+            "all their results. `factory experiment final` goes on with it." + same
         )
     if not tested:
         return (
@@ -318,7 +377,7 @@ def _kept_aside(tested: dict[str, list[Result]], chosen: int) -> str:
     return (
         "The score on kept-aside data is the one to trust. It comes from data that was "
         "used for nothing else. If it is much worse than the first score, the model "
-        "partly learned its examples by heart."
+        "partly learned its examples by heart." + same
     )
 
 

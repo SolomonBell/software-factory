@@ -19,11 +19,28 @@ The score is percent of digits read correctly. Higher is better. **You pick the 
 
 13 more did worse and aren't shown.
 
+The numbers under "answers per second" are averages over the repeats in training. A single repeat can be higher or lower.
+
 **Too close to call:** the scores of `053d5f7e3e`, `0e0996b167`, `171a6611ac`, `70b7ae29a6`, `71dfacb55a`, `b42a9416ba`, `fe529be505`, `024b899d31`, `7e94bafcea`, `ff835f97c2` and 8 more overlap with those of the first model. The order between them can be luck.
+
+**Repeat by repeat:** each line compares the training scores of two models that had the same seed.
+
+- `c6a854af03` was better than `053d5f7e3e` in 2 of 5 repeats, and 1 was equal
+- `c6a854af03` was better than `0e0996b167` in 2 of 5 repeats, and 1 was equal
+- `c6a854af03` was better than `171a6611ac` in 2 of 5 repeats, and 1 was equal
+- `c6a854af03` was better than `70b7ae29a6` in 3 of 5 repeats, and 2 were equal
+- `c6a854af03` was better than `71dfacb55a` in 3 of 5 repeats, and 2 were equal
+- `c6a854af03` was better than `b42a9416ba` in 1 of 5 repeats, and 1 was equal
+- `c6a854af03` was better than `fe529be505` in 2 of 5 repeats
+- `c6a854af03` was better than `024b899d31` in 3 of 5 repeats
+- `c6a854af03` was better than `7e94bafcea` in 4 of 5 repeats
+- `c6a854af03` was better than `ff835f97c2` in 4 of 5 repeats, and 1 was equal
+
+This only means something if the project uses the seed in the same way for every choice, such as to pick the part of the data that gives the score. This page can't check that. `c6a854af03` is in first place because of these same scores, so it is likely to win more often. Even a win in every repeat can be luck.
 
 **Probably the same model:** `053d5f7e3e` and `0e0996b167` got exactly the same score and mistakes in every repeat. They differ only in C, so it seems to make no difference here.
 
-The score on kept-aside data is the one to trust. It comes from data that was used for nothing else. If it is much worse than the first score, the model partly learned its examples by heart.
+The score on kept-aside data is the one to trust. It comes from data that was used for nothing else. If it is much worse than the first score, the model partly learned its examples by heart. All repeats of the final test used the same kept-aside data. So the range of these scores doesn't show how much luck there is in which data was kept aside.
 
 ## Where the best ones make mistakes
 
