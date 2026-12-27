@@ -180,6 +180,7 @@ explains the design.
 | [`examples/chat`](../examples/chat) | A tiny chat between several windows on one computer, with its own server |
 | [`examples/library-page`](../examples/library-page) | A web page for the made-up library, with its own small server and API |
 | [`examples/wine-columns`](../examples/wine-columns) | Four versions of a small wine model, and whether new columns or better settings help more than luck |
+| [`examples/c-memory`](../examples/c-memory) | A real memory mistake in an old C library, its repair, and how to see both |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](../factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](../schedule.toml) | When the factory may work |
@@ -188,7 +189,8 @@ explains the design.
 ## Working on the factory itself
 
 Needs Python 3.11 or newer. The tests of the web page also need Node 22 or newer, and
-are skipped without it.
+are skipped without it. Some tests of the C example need a C compiler such as gcc, and one also
+needs Valgrind. They are skipped without them. `pytest -rs` shows what was skipped, and why.
 
 A virtual environment is a folder with its own copy of Python's tools, so that what you
 install for one project stays apart from your system and other projects.

@@ -1,0 +1,36 @@
+--- cJSON.c
++++ cJSON.c
+@@ -2673,7 +2673,11 @@
+             {
+                 json++;
+             }
+-            json += 2;
++            /* Without its end, the loop stopped at the end mark. Stay there. */
++            if (*json)
++            {
++                json += 2;
++            }
+         }
+         else if (*json == '\"')
+         {
+@@ -2681,13 +2685,18 @@
+             *into++ = (unsigned char)*json++;
+             while (*json && (*json != '\"'))
+             {
+-                if (*json == '\\')
++                /* A backslash as the last letter has no partner to copy. */
++                if ((*json == '\\') && (json[1] != '\0'))
+                 {
+                     *into++ = (unsigned char)*json++;
+                 }
+                 *into++ = (unsigned char)*json++;
+             }
+-            *into++ = (unsigned char)*json++;
++            /* Without a closing quote, this is the end mark. Don't step over it. */
++            if (*json)
++            {
++                *into++ = (unsigned char)*json++;
++            }
+         }
+         else
+         {
