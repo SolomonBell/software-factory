@@ -55,6 +55,8 @@ few have done a real task so far. For example, the data cleaner cleaned
 only its own files.
 The database designer and the SQL writer planned [a small library](examples/library/README.md) and
 answered questions with it.
+The algorithm solver planned [a small conference](examples/timetable/README.md) with as few time
+slots as possible.
 The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
