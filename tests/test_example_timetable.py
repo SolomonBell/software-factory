@@ -362,13 +362,3 @@ def test_the_readme_has_the_real_numbers_and_commands():
     # The larger sizes would take too long here.
     for line in measure.table((10, 20, 30), measure.CONFERENCES).splitlines()[1:]:
         assert f"| {' | '.join(re.split('  +', line.strip()))} |" in readme
-
-
-def test_the_example_is_linked_and_its_links_work():
-    assert "(examples/timetable/README.md)" in (ROOT / "README.md").read_text("utf-8")
-    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
-    assert "(../examples/timetable)" in guide
-    readme = (TIMETABLE / "README.md").read_text("utf-8")
-    links = re.findall(r"\]\((?!https?:|#)([^)#]+)", readme)
-    assert links
-    assert [link for link in links if not (TIMETABLE / link).exists()] == []

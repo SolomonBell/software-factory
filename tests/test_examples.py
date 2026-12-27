@@ -1,4 +1,7 @@
-"""Checks the example in examples/digits without scikit-learn, so it trains nothing."""
+"""Checks the table of all examples, and the one in examples/digits.
+
+This works without scikit-learn, so it trains nothing.
+"""
 
 import re
 import tomllib
@@ -12,6 +15,23 @@ ROOT = Path(__file__).parents[1]
 DIGITS = ROOT / "examples" / "digits"
 FOLDER = DIGITS / "experiment"
 LINK = "examples/digits/README.md"
+
+
+def test_every_example_is_in_the_table_and_a_reader_finds_it():
+    text = (ROOT / "examples" / "README.md").read_text("utf-8")
+    listed = re.findall(r"^\| \[[^]]+\]\(([\w-]+)/README\.md\) \|", text, re.M)
+    folders = [one.name for one in (ROOT / "examples").iterdir() if one.is_dir()]
+    assert sorted(listed) == sorted(folders)
+    assert "(examples/README.md)" in (ROOT / "README.md").read_text("utf-8")
+    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
+    assert "(../examples/README.md)" in guide
+
+
+def test_the_links_in_the_examples_work():
+    for page in (ROOT / "examples").glob("**/*.md"):
+        links = re.findall(r"\]\((?!https?:|#)([^)#]+)", page.read_text("utf-8"))
+        for link in links:
+            assert (page.parent / link).exists(), f"{page}: {link}"
 
 
 def loaded():

@@ -8,23 +8,15 @@ and see it gone after a small repair.
 > repaired the mistake long ago. If you need cJSON, take the newest version from
 > [its own page](https://github.com/DaveGamble/cJSON).
 
-It was built with the help of the C memory fixer, one of the factory's
-[specialists](../../docs/specialists.md#the-list).
-
 ## What a memory mistake is
 
-Think of a computer's memory as a long row of small boxes with one byte in each. A plain letter is
-one byte. A program asks for as many boxes as it needs, and must use only those. The boxes after them
-belong to something else.
+A computer's memory is like a long row of small boxes with one byte in each. A program asks for as many
+boxes as it needs, and must use only those. In C, a text ends with a box that holds a zero, the **end
+mark**. So the text `abc` needs four boxes. If a function steps over the end mark, it goes on in boxes
+that aren't its own, and C doesn't stop it.
 
-In C, a text ends with a box that holds a zero, the **end mark**. So the text `abc` needs four boxes.
-Nothing else says where the text ends. If a function steps over the end mark, it goes on in boxes
-that aren't its own, and C doesn't stop it. That is a memory mistake. Often nobody notices, because
-the program seems to work.
-
-It matters, because the text can come from somebody else, for example over the internet. Then a
-stranger can choose a text that makes the program crash, read what it shouldn't, or change something
-that belongs to another part.
+Often nobody notices. But if the text comes from a stranger, it can crash the program, or let the
+stranger read or change what belongs to another part.
 
 ## The mistake
 
@@ -42,20 +34,19 @@ The cause is the same each time: **a loop also stops at the end mark, but the co
 granted that it found the letter it was looking for.**
 
 The repair is in [`minify.patch`](minify.patch), a list of the changed lines. Before each of the three
-steps, the function now looks whether the text is over. If so, it stays at the end mark. It keeps
-what is there and adds nothing: `"abc` stays `"abc`, and `1 /* abc` becomes `1`.
+steps, the function now looks if the text is over. If so, it stays at the end mark: `"abc` stays
+`"abc`, and `1 /* abc` becomes `1`.
 
 ## How it was found
 
-The task already named the function, so it wasn't a search through the whole library. What was wrong
-in it wasn't given. It was found in this order:
+The task already named the function, but not what was wrong in it.
 
-1. **A small program calls the function.** It is [`check.c`](check.c). It puts each text into memory
-   of exactly the right size. In larger memory, a step too far would stay unseen.
-2. **The compiler adds a check to each use of memory.** This is the address check, also called
-   AddressSanitizer. It stops the program at the first wrong step.
-3. **Texts around each limit were tried,** each one alone: empty, only a quote, no end, a backslash
-   as the last letter, and so on. 14 of the 26 texts were bad.
+1. **A small program calls the function,** [`check.c`](check.c). It puts each text into memory of
+   exactly the right size. In larger memory, a step too far would stay unseen.
+2. **The compiler adds a check to each use of memory,** called AddressSanitizer. It stops the program at
+   the first wrong step.
+3. **26 texts around the limits were tried,** such as an empty one, only a quote, or a backslash as the
+   last letter. 14 of them were bad.
 4. **The function was read once from top to bottom** with these messages next to it.
 
 This is the first message for a single quote, shortened:
@@ -69,8 +60,8 @@ READ of size 1 at 0x502000000012 thread T0
 
 The text `"` has two boxes: the quote and the end mark. The function read the box right after them.
 
-**Valgrind** is a second tool. It needs no special build, but it is slower. It found the same place,
-and also a wrong write, because it goes on after the first mistake:
+**Valgrind** is a second tool. It is slower, but needs no special build. It found the same place, and
+also a wrong write, because it goes on after the first mistake:
 
 ```text
 Invalid read of size 1
@@ -88,8 +79,8 @@ You need a C compiler, `patch` and Valgrind, which are all free. On Ubuntu or De
 sudo apt install gcc libc6-dev patch valgrind
 ```
 
-Run all commands in the main folder of this repo, in the same terminal window. What they make goes
-into the folder `/tmp/c-memory`, and nothing in the repo changes.
+Run all commands in the main folder of this repo, in the same terminal window. They write only to
+`/tmp/c-memory`.
 
 1. Build the check with the old version:
 
@@ -122,8 +113,8 @@ into the folder `/tmp/c-memory`, and nothing in the repo changes.
    /tmp/c-memory/new limits
    ```
 
-5. The same with Valgrind. It needs builds without the address check. The first `valgrind` shows the
-   mistakes, and the second one shows none:
+5. The same with Valgrind, built without the address check. The first `valgrind` shows the mistakes, and
+   the second one shows none:
 
    ```sh
    gcc -g -O1 -U_FORTIFY_SOURCE -Wall -Wextra -I examples/c-memory examples/c-memory/check.c examples/c-memory/cJSON.c -lm -o /tmp/c-memory/old-plain
@@ -150,7 +141,7 @@ into the folder `/tmp/c-memory`, and nothing in the repo changes.
    grep -v 'not handled' /tmp/c-memory/old.txt | grep -vxFf /tmp/c-memory/new.txt
    ```
 
-   The fourth line counts the texts that the old version didn't handle: 8844. The last one shows each
+   The first `grep` counts the texts that the old version didn't handle: 8844. The second one shows each
    result of the old version that the new one doesn't have. It prints nothing.
 
 In the output, a letter outside plain English shows up as its bytes, such as `\xc3\xa9` for `é`. The
@@ -175,26 +166,22 @@ This was on Ubuntu 24.04 with gcc 13.3, clang 18.1 and Valgrind 3.22.
 **Not tried:** Windows, Mac, other kinds of processors, clang's own address check, and the rest of
 the library. A tool finds only what ran, so this says nothing about other functions of cJSON.
 
-The repair changes nothing else. For example, both versions take `/*/` for a whole comment, although
-its star is used twice. That isn't a memory mistake, so it was left alone.
+**Not repaired:** both versions take `/*/` for a whole comment, although its star is used twice. That
+isn't a memory mistake, so it was left alone.
 
 ## Where the files are from
 
 `cJSON.c`, `cJSON.h` and `LICENSE` are unchanged copies of version 1.7.10, made by Dave Gamble and the
-cJSON contributors. They have the MIT license, a free one: you may use and change them if its text
-stays with them.
+cJSON contributors. They have the MIT license: you may use and change them if its text stays with them.
 
-The address is `https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.10/` plus the name of the
-file. A checksum is like a fingerprint: if one letter of a file changes, so does its checksum. These
-are the SHA-256 checksums:
+They come from `https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.10/` plus the name of the
+file. With these SHA-256 checksums, you can see that nothing was changed:
 
 | File | Checksum |
 | --- | --- |
 | `cJSON.c` | `a2470214ebeeb3ba196b0d221b77357348603f769343e1ae5be06a6630fa7169` |
 | `cJSON.h` | `f1a5e0b21e357eb3abc1de9b2c494410156fe4de323aadb7221fb45b413bcbdc` |
 | `LICENSE` | `a36dda207c36db5818729c54e7ad4e8b0c6fba847491ba64f372c1a2037b6d5c` |
-
-To check them yourself:
 
 ```sh
 sha256sum examples/c-memory/cJSON.c examples/c-memory/cJSON.h examples/c-memory/LICENSE

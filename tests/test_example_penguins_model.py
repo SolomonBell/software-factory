@@ -337,12 +337,8 @@ def test_the_mistakes_in_training_fit_the_groups():
 
 def test_the_docs_say_that_both_specialists_were_used():
     guide = (ROOT / "docs" / "specialists.md").read_text(encoding="utf-8")
+    [right] = re.findall(r"^\| Linear model \| (\d+ of 85) \|", readme(), re.M)
     for name in ("Table model builder", "Model checker"):
         [row] = [one for one in guide.splitlines() if one.startswith(f"| [{name}]")]
-        assert "Once, for [the sex of a penguin](../examples/penguins)" in row
-    status = (ROOT / "docs" / "status.md").read_text(encoding="utf-8")
-    [part] = [one for one in status.split("\n#") if one.startswith("## 13.")]
-    assert "The table model builder and the model checker" in part
-    assert "examples/penguins/README.md#can-a-model-tell-the-sex" in part
-    [right] = re.findall(r"^\| Linear model \| (\d+ of 85) \|", readme(), re.M)
-    assert f"right for {right}" in part
+        assert "(../examples/penguins/README.md#can-a-model-tell-the-sex)" in row
+        assert right in row

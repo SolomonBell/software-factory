@@ -6,19 +6,14 @@ A small library lends books. It wants to know three things:
 2. How often was each book lent?
 3. Which member had the most books at the same time?
 
-One program makes a database for it, improves its structure and answers the questions. A database
-is a set of tables with rules. This one is a single file, made with SQLite, which comes with
-Python. **The library, its books, its members and all loans are made up.**
-
-It was built with the help of two of the factory's
-[specialists](../../docs/specialists.md#the-list): the database designer and the SQL writer. SQL is
-the language for asking a database something. Such a question is called a query.
+One program makes a database for it, improves its structure and answers the questions. A database is a
+set of tables with rules. This one is a single file, made with SQLite, which comes with Python. **The
+library, its books, its members and all loans are made up.**
 
 ## What came out
 
 - **Late:** on June 30, 2025, six copies were late. The worst one was 16 days late.
-- **Lent most often:** "Soup for Beginners and Ghosts", 20 times. "The Encyclopedia of Unused
-  Doors" was never lent.
+- **Lent most often:** "Soup for Beginners and Ghosts", 20 times.
 - **Most books at the same time:** a tie. Fergus Picklemoor and Lucius Wafflebottom each had 6.
 
 This is the program's whole answer:
@@ -65,11 +60,10 @@ How the program counts:
 
 - A day means the end of that day. On the last allowed day, a book isn't late yet.
 - A copy that comes back on a day is no longer out on that day.
-- In the first question, one line is one copy. The library can have two copies of the same book.
-- In the third question, two copies of the same book count as two.
+- The library can have two copies of the same book. In the first and the third question, each copy counts.
 
-The tests check the queries on a tiny library, where a person can work out each answer by hand.
-They also count the made-up loans above a second time, without SQL. The answers were the same.
+The tests check the queries on a tiny library, where a person can work out each answer by hand. They
+also count the made-up loans above a second time, without a database query. The answers were the same.
 
 ## The tables
 
@@ -84,8 +78,8 @@ They also count the made-up loans above a second time, without SQL. The answers 
 
 ## What the database refuses
 
-The rules are in the database itself, so they also hold for another program that uses the file.
-There is one exception, which is [below](#what-it-doesnt-show).
+The rules are in the database itself, so they also hold for another program that uses the file, with
+[one exception](#what-it-doesnt-show).
 
 | Nonsense | What the database says |
 | --- | --- |
@@ -93,9 +87,8 @@ There is one exception, which is [below](#what-it-doesnt-show).
 | The same copy lent twice at the same time | `this copy is lent to somebody at that time` |
 | A return before the loan | `CHECK constraint failed: returned_after_lent` |
 
-A foreign key is a column that points to a row in another table. It also refuses a loan to a
-missing member, and the removal of a book that still has copies. A check is a rule for the values
-in a row. Another check refuses days that don't exist, such as February 30.
+A foreign key is a column that points to a row in another table. It also refuses a loan to a missing
+member, and the removal of a book that still has copies. A check is a rule for the values in a row.
 
 ## The change from version 1 to version 2
 
@@ -103,12 +96,11 @@ In version 1, all authors of a book were in one text, such as `René Marzipan; Z
 That makes it hard to find all books of one author. In version 2, each author has a row.
 
 **No row is lost.** Before the old text goes, the program puts the names together again. They must
-be exactly the old text for every book. If it isn't clear how to split a text, the change stops and
-names the book. It doesn't guess.
+be exactly the old text for every book. If not, the change stops and names the book.
 
-**Nothing is ever half done.** The change is one transaction, which means that all of its steps
-count or none does. The tests stop it before every single step, and once kill the program near the
-end. Each time, the database was the same as before, and the change worked when it was tried again.
+**Nothing is ever half done.** All steps of the change count, or none does. The tests stop it before
+every single step, and once kill the program near the end. Each time, the database was the same as
+before, and the change worked when it was tried again.
 
 ## Do it yourself
 
@@ -118,12 +110,9 @@ You need Python 3.11 or newer, and nothing else. Use the main folder of this rep
 python examples/library/library.py
 ```
 
-It took about 0.1 seconds on an ordinary computer (Linux, Python 3.13, one 2.1 GHz processor core).
-It makes no connection to the internet, and gives the same answers each time. Windows and Mac
-weren't tried.
-
-The database is then in `examples/library/data/library.db`. The program makes this file anew each
-time. You can also choose the day of the first question, and another place for the file:
+It gives the same answers each time. Windows and Mac weren't tried. The database is then in
+`examples/library/data/library.db`. The program makes this file anew each time. You can also choose
+the day of the first question, and another place for the file:
 
 ```sh
 python examples/library/library.py --day 2025-04-15 --to my-library.db

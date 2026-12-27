@@ -484,8 +484,3 @@ def test_only_pythons_own_modules_are_used_and_none_for_a_connection():
     assert used <= sys.stdlib_module_names
     network = {"socket", "ssl", "http", "urllib", "ftplib", "smtplib", "asyncio"}
     assert not used & (network | {"subprocess", "importlib"})
-
-
-def test_the_example_is_linked_where_a_reader_looks():
-    assert "examples/library/README.md" in (ROOT / "README.md").read_text("utf-8")
-    assert "../examples/library)" in (ROOT / "docs" / "using-it.md").read_text("utf-8")

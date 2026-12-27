@@ -38,24 +38,22 @@ No accounts and no paid services.
 Keep the three headings exactly as they are, or the factory refuses the issue. Add
 the labels `idea` and `ready` by hand.
 
-A project that already has the factory can get the **New idea** form, and the other
-forms, with `factory install path/to/project --update`. See
-[Update the files](install.md#update-the-files).
+A project that already has the factory can get the form with [an update](install.md#update-the-files).
 
 ## Hidden tests
 
-The plan includes user stories, such as "Ada enters 100 and 20%, and sees 120".
-When all steps are built, a separate tester uses the app and checks each story.
-The builder isn't shown the stories, so it can't build something that only looks
-right to its own tests. If one fails, the builder is told what the app does wrong,
-not what was tested.
+The plan includes user stories, such as "Ada enters 100 and 20%, and sees 120". When all steps are
+built, a separate tester uses the app and checks each story. The builder isn't shown the stories, so it
+can't build something that only looks right to its own tests. If one fails, the builder is told what the
+app does wrong, not what was tested.
 
-This is an instruction, not a lock. The stories are on the issue, and the builder
-is told not to read it. `factory plan --step 2` prints what the builder gets.
+This is an instruction, not a lock. The stories are on the issue, and the builder is told not to read it.
 
 ## One approval instead of many
 
-A normal task has its own pull request. The steps of an idea depend on each other,
-so waiting for a merge after each one would take a night per step. All steps go on
-one branch instead, and each is still tested and reviewed. The result is a bigger
+The steps of an idea depend on each other, so waiting for a merge after each one would take a night per
+step. All steps go on one branch instead, and each is still tested and reviewed. The result is a bigger
 pull request, so judge it by trying the app and reading what the tester saw.
+
+[What exists, in detail](status.md#the-two-apps-from-an-idea) has the numbers of the two apps that were
+built this way.

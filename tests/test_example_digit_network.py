@@ -370,10 +370,3 @@ def test_every_file_of_the_readme_exists():
         "python examples/digit-network/scoring.py",
     ):
         assert command in readme().splitlines()
-
-
-def test_the_example_is_linked():
-    main = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "(examples/digit-network/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
-    assert "(../examples/digit-network)" in guide

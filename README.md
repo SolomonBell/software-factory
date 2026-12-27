@@ -7,7 +7,7 @@ you, [these words](docs/using-it.md#words-to-know) help.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
-**So far,** by December 27, 2026, it has built 73 small tasks for this repo and one whole app from
+**So far,** by December 27, 2026, it has built 77 small tasks for this repo and one whole app from
 a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
 the factory. Nobody should rely on it, and its code is in a private repo.
 
@@ -54,21 +54,17 @@ rules, a list of when to stop, checks for the reviewer, and step-by-step skills 
 opens when a task needs them. You can [change them for a project or add your
 own](docs/your-specialists.md).
 
-By December 27, 2026, twenty-four have done a real task. The other eight are written and reviewed, but
+By December 27, 2026, 29 have done a real task. The other three are written and reviewed, but
 not tried. You can look at most of what they made:
 
 | Example | What it shows | Built with |
 | --- | --- | --- |
-| [Penguins](examples/penguins/README.md) | A messy table, cleaned and drawn, a model that guesses the sex of a penguin, and [a one-page report](examples/penguins/report.md) | Data cleaner, chart maker, table model builder, model checker, report writer |
-| [Library](examples/library/README.md) | A database, moved to a better structure without losing anything | Database designer, SQL writer |
-| [Conference](examples/timetable/README.md) | A plan with as few time slots as possible, and the proof | Algorithm solver |
-| [Cafe](examples/waiting-line/README.md) | A waiting line, imitated with one and with two people serving | Simulation builder |
-| [Handwritten digits](examples/digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder |
-| [Chat](examples/chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder |
-| [Library page](examples/library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder |
-| [Wine](examples/wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner |
+| [Penguins](examples/penguins/README.md) | A messy table, cleaned and drawn, and a model that guesses the sex of a penguin | Data cleaner, chart maker, table model builder, model checker |
+| [Library page](examples/library-page/README.md) | A small library in the browser, with a search and the late books | API builder, page builder |
 | [Old C library](examples/c-memory/README.md) | A real memory mistake in C, made visible and repaired | C memory fixer |
-| [Commands](examples/command-systems/README.md) | 4,000 sentences about terminal commands, and a small model that guesses which system each one is for. It is right for about 64 of 100 | Data collector, text model builder |
+| [Wine](examples/wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner |
+
+[All examples](examples/README.md) are in one table, with what you need to try them.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
@@ -92,7 +88,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [24 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other eight, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [29 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other three, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

@@ -638,10 +638,3 @@ def test_the_commands_and_files_of_the_readme_exist(
     listed = {row[0].strip("`") for row in cells(readme, "File")}
     there = {one.name for one in HERE.iterdir() if one.is_file()}
     assert listed == there - {"README.md"}
-
-
-def test_the_example_is_linked():
-    main = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "(examples/command-systems/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
-    assert "(../examples/command-systems)" in guide
