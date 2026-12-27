@@ -5,6 +5,7 @@ use: The task makes a web page fit and work on a phone, such as text that is cut
 
 ## Build
 
+- Follow the points below only for what the task is about. Write other finds in the report.
 - First see the problem yourself: open the page in a browser at 320, 375 and 430 pixels
   wide, and also turned sideways. Take a picture before and after.
 - Find out which element is too wide before you change anything. Compare each element's right
@@ -17,14 +18,19 @@ use: The task makes a web page fit and work on a phone, such as text that is cut
 - The page needs `<meta name="viewport" content="width=device-width, initial-scale=1">`. Never
   forbid zooming.
 - Text in form fields must be at least 16 pixels, or an iPhone zooms in when you tap one.
-- Make everything that can be tapped at least 44 by 44 pixels, with space between. The area
-  may be bigger than the picture in it.
+- Make buttons and fields at least 44 by 44 pixels to tap, with space between. The area may be
+  bigger than the picture in it. Links inside a sentence are excepted.
 - `100vh` is taller than the visible part while the phone's address bar shows. Use `100dvh`,
   with `100vh` before it for old browsers.
 - Nothing may need a mouse: what shows on hover must also show on a tap or always.
 - Keep bars at the bottom clear of the phone's edge with `env(safe-area-inset-bottom)`. That
   needs `viewport-fit=cover`.
+- The phone's keyboard covers the lower half, and `100dvh` doesn't shrink for it. Let the page
+  scroll, so that a tapped field moves into view, and don't let a fixed bar cover it. If
+  something must sit right above the keyboard, use `visualViewport`.
 - Set `type`, `inputmode` and `autocomplete` on fields, so that the right keyboard opens.
+- A browser on a computer set to a phone's size isn't a phone, and shows no phone keyboard. Say in
+  your report if no real phone was used.
 
 ## Review
 
@@ -33,8 +39,8 @@ use: The task makes a web page fit and work on a phone, such as text that is cut
 - Put in the longest real content: a word with 40 letters, a long address, a list with 100
   entries, and an empty list.
 - Set the browser's text size to 200 percent. Nothing may be cut off or overlap.
-- Measure the size of each button and link that can be tapped.
+- Measure the buttons and fields that the task is about.
+- Make the window only 350 pixels high and tap each field. It must still come into view.
 - Use the page by touch only, and open every menu, dialog and form.
 - Check that the computer's layout is still the same where the task didn't change it.
-- A browser on a computer set to a phone's size isn't a phone. The pull request must say so if
-  no real phone was used.
+- An older problem outside the task isn't a reason to send the work back. Name it.

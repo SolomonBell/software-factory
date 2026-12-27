@@ -6,12 +6,13 @@ use: The task makes working code shorter or easier to read without changing what
 ## Build
 
 - Nothing that a user or another program sees may change: results, messages, their order, exit
-  codes, file formats and speed. List what you must keep first.
+  codes and file formats. It also may not get clearly slower. List what you must keep first.
 - If no test guards the part, add tests for how it behaves now, before you touch it.
 - Make one kind of change at a time, and run the tests after each: rename, then move, then
   rewrite.
 - Take away before you add. The best change is code that can go: a branch that can't happen, an
-  option that nobody uses, a layer that only passes things on.
+  switch inside the code that nobody uses, a layer that only passes things on. An option that
+  users can type, or a function for other projects, goes only if the task names it.
 - Before you delete something, search the whole project for its name, also in settings, templates,
   workflows, guides and texts that build a name while running.
 - Join repeated code only if the copies must always change together. Two parts that look the

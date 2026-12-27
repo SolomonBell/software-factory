@@ -27,8 +27,9 @@ use: The task's main point is tests for code that already works, such as closing
 
 ## Review
 
-- Break the code in five sensible ways, such as `<` for `<=`, a missing check or a swapped value.
-  Each time, at least one of the new tests must fail. Name the breaks that nothing noticed.
+- In a throwaway copy, break the code in five sensible ways, one after the other, such as `<` for `<=`, a missing check or a swapped value.
+  Each time, at least one of the new tests must fail. Then put the code back. Name the breaks
+  that nothing noticed.
 - Look for tests that can't fail: no check at all, a check inside a loop that never runs, a caught
   error, or a comparison of a value with itself.
 - Run the new tests alone, in another order and three times.

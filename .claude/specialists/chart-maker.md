@@ -6,7 +6,8 @@ use: The task draws or repairs a chart, graph or plot of numbers, in a page, a r
 ## Build
 
 - Write down the one question that the chart answers, and make that its title or the sentence
-  above it. If two numbers answer it, write the two numbers instead.
+  above it. If two numbers would answer it as well, still draw the chart that the task asks for,
+  and say so in the report.
 - Choose by question: compare things with bars, show change over time with a line, a
   relation with dots, and how values are spread with a histogram. Avoid pies with more than
   three parts, 3D, and two different scales on one chart.

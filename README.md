@@ -51,7 +51,7 @@ of the page, and the reviewer checks the second. If none fits, the builder works
 Eight are written: data cleaner, table model builder, chart maker, security hole fixer, phone
 layout fixer, accessibility fixer, test writer and code simplifier. There will be [24
 more](docs/specialists.md#planned), each just as narrow, such as a database designer or a speed
-fixer. One counts as finished only after it was used in a real task.
+fixer. None was used in a finished task yet.
 
 [Specialists](docs/specialists.md) says what each one is for and how to add your own.
 
