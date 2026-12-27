@@ -11,7 +11,7 @@ used in a real task.
 
 | Specialist | What it is for | Used in a real task |
 | --- | --- | --- |
-| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Not yet |
+| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Once, for [a table of penguins](../examples/penguins) |
 | [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Not yet |
 | [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | [Once](status.md#13-specialists) |
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | Not yet |

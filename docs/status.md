@@ -106,15 +106,19 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** The security hole fixer. On December 26, 2026, a task in TestIdea's repo named
-  it, and the planner picked it. The app's page now lets the browser run only its own files.
-  The reviewer loaded about 100 files with harmful or odd texts, and nothing ran. It approved
-  the work the first time. The planner has never picked a specialist that the task didn't name
-- **Built, not tried:** [Know-how for one narrow kind of work](specialists.md). The planner
-  picks up to two specialists for a task, the builder follows them, and the reviewer uses
-  their checks. [There are 32](specialists.md#the-list), and 31 of them were
-  never used in a real task. For machine learning, there are also [tools that search for the
-  best model](experiments.md): they try many settings, record every result and compare the
+- **Working:** Two specialists, each used for one real task that named it. It isn't known if
+  the work got better because of them. The planner has never picked a specialist that the task
+  didn't name
+  - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
+    the browser run only its own files. The reviewer loaded about 100 files with harmful or odd
+    texts, and nothing ran. It approved the work the first time
+  - The data cleaner, in this repo. It cleaned [a table of
+    penguins](../examples/penguins/README.md)
+- **Built, not tried:** The other specialists of [the 32 that are
+  written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
+  work](specialists.md). The planner picks up to two for a task, the builder follows them, and
+  the reviewer uses their checks. For machine learning, there are also [tools that search for
+  the best model](experiments.md): they try many settings, record every result and compare the
   best ones, close ones also repeat by repeat, and the first one with a simple guess that you
   can mark. You pick the winner. They were tried twice on real public data, with [handwritten
   digits](../examples/digits/README.md) and [the alcohol of a
