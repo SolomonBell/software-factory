@@ -63,7 +63,8 @@ The words that this page uses:
 ## One real task, step by step
 
 This is [task 117](https://github.com/SolomonBell/software-factory/issues/117), from
-December 26, 2026. The factory built it at the same time as two others.
+December 26, 2026, with the times in Pacific time. The factory built it at the same time as
+two others.
 
 1. **The task.** `factory doctor`, a command that checks a project's setup, should notice
    when somebody forgot to put the factory's files on GitHub. The issue lists what "done"
@@ -94,7 +95,8 @@ do, who it is for and what is off limits. Then:
 2. **The owner approves the plan.** This is the first of two decisions.
 3. **The builder does one step after the other.** Each step gets its own review.
 4. **A tester uses the finished app like a visitor** and checks every story. The builder
-   never sees the stories, so it can't build something that only looks right to its own tests.
+   isn't given the stories and is told not to look at them. That way it doesn't build
+   something that only looks right to its own tests.
 5. **The owner tries the app and merges it.** Putting it online is a separate yes.
 
 So far this was done twice, both times with TestIdea:
@@ -108,8 +110,8 @@ So far this was done twice, both times with TestIdea:
 | Hidden stories that passed the first time | 12 of 12 | 12 of 12 |
 | Time to build, after the plan was approved | About 50 minutes | About two and a half hours, with a wait of 47 minutes for Claude's usage limit |
 
-Claude made up both ideas for this test and approved both plans, with the owner's
-permission. So it isn't proven yet how well this works with someone's own idea.
+In this test, Claude also did the owner's part, with the owner's permission. It made up both
+ideas, approved both plans, tried both versions in a browser and merged them. So it isn't proven yet how well this works with someone's own idea.
 [From an idea to an app](docs/ideas.md) explains how to write one.
 
 ## What exists today
@@ -156,12 +158,14 @@ From the run log, for this repo only, on December 26, 2026:
   least once.
 - **17 minutes** is the average working time for a task. The quickest took 3 minutes and the
   longest 73.
-- **None** came back to the owner because the factory was stuck.
+- **One** came back to the owner, because the reviewer had sent it back a third time. The
+  factory finished it after the owner allowed one more round.
 
 The tasks were small and clearly described, and Claude wrote most of the descriptions too.
 So these numbers say little about vague or big tasks.
 
-`factory dashboard` makes a web page of such numbers from the run log:
+`factory dashboard` makes a web page of such numbers from the run log. Its "Back to the
+owner" counts only the tasks that still wait there:
 
 <img src="docs/images/dashboard.png" width="640" alt="The dashboard page: 46 tasks with a pull request, 74 percent approved at the first review, finished tasks per day and time per step">
 
@@ -268,7 +272,8 @@ Some of these are checked by code, and some are only instructions to an agent.
   built with the Pro plan. Usage credits, which cost extra, stay off. At the usage limit it
   has to wait.
 - **Nothing else.** GitHub's free plan is enough, and so is Vercel's free Hobby plan for
-  putting an app online. The `factory` program needs only Python, and no other packages.
+  putting an app online. The `factory` program needs only Python and git, and no
+  other Python packages.
 
 The factory shares the usage limit with everything else that the owner does with Claude. So
 a run while the owner is working can leave them without Claude for some hours. That is
@@ -298,7 +303,7 @@ taught the most:
 - **A rule that the factory wrote for itself didn't help.** With it, 3 of 6 tasks were
   right, and 4 of 6 without it. So the rule wasn't added.
 - **The check for passwords had gaps.** The factory's own security and test agents found
-  them, and the factory closed them.
+  them, and they are closed now.
 - **Three builders at once didn't happen at first.** The rule for which tasks may be built
   together was too strict, and had to be loosened.
 
@@ -343,13 +348,15 @@ factory schedule                    # when it may work next
 
 ## Common questions
 
-**Does it write code without anyone looking?** Every change is read by a reviewer agent and
-goes through automatic tests. The owner decides what goes in, and has let Claude merge
-finished work from the project's outline for now. [What keeps it safe](#what-keeps-it-safe)
+**Does it write code without anyone looking?** A reviewer agent checks every task that the
+factory builds, and automatic tests run on every change. No person reads each change at the
+moment, because the owner lets Claude merge finished work from the project's outline. [What keeps it safe](#what-keeps-it-safe)
 has the exact rules.
 
-**What does the person do, then?** They choose what gets built, set the rules, approve plans,
-decide on launches and answer questions. Claude agents wrote most of the code and the guides.
+**What does the person do, then?** The owner sets the goal and the rules, and decides about
+money, launches and other projects. Choosing tasks, approving plans and merging are the
+owner's choices too, but until January 15, 2027, the owner lets Claude make most of those.
+Claude agents wrote most of the code and the guides.
 
 **Why not one agent that does everything?** An agent that checks its own work tends to
 believe its own explanation. The reviewer starts fresh, isn't told what the builder says and
@@ -359,8 +366,8 @@ has to try the result.
 steps are already on GitHub. Claude can wake the same run after the limit's reset, which has
 worked once. If that doesn't happen, a later run is meant to continue from there.
 
-**Can it break my project?** It works on its own branches and never changes `main` by itself.
-If a merged change breaks something anyway, `/undo-change` finds it and suggests taking it out.
+**Can it break a project?** It works on its own branches, and a run is told never to merge.
+That is an instruction and not a lock, and Claude may merge finished work for now. If a merged change breaks something anyway, `/undo-change` finds it and suggests taking it out.
 
 **Can it work on other projects?** Yes, on every project on [the owner's list](docs/projects.md).
 So far that is this repo and TestIdea.
