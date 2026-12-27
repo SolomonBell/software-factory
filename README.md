@@ -9,8 +9,9 @@ The end goal: write an idea in a doc, and get a finished app with little help.
 
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
 December 26, 2026, it had built more than 40 tasks for this repo. That day it also built
-its first whole app from a written idea: TestIdea, a small planner that only tests the
-factory. Putting an app online hasn't been tried yet. The table below shows what works.
+its first whole app from a written idea: TestIdea, a planner that only tests the factory.
+Then it grew TestIdea into a full-size app. Putting an app online hasn't been tried yet.
+The table below shows what works.
 
 ## How a task moves through it
 
@@ -44,7 +45,7 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
 | 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes | The normal night hours, a new run that takes over from one that never came back, pausing | |
 | **Proof that it works** | | | |
-| 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried once, with TestIdea: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
+| 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried with TestIdea, first as a small app: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only). `factory online`, which compares a website with the project's files after a launch. It hasn't been tried on a real website yet, only with a small server on one computer | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries | | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, runs save which model built each task, and `factory report` compares the models' first tries. There are too few tasks with a saved model to compare yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
@@ -53,19 +54,18 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 | 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both | The morning summary for all projects in one message | |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo, but this repo's agents built that app. The installed ones haven't built anything by themselves yet, and nobody but Claude has installed them | A license that lets others use it |
-| 12. Full-size app | | | All of it. It uses everything above |
+| 12. Full-size app | A second written idea grew TestIdea into a planner for a whole semester, with lists, repeating tasks, search, a month view and use without internet. It took ten steps, of which the reviewer sent three back once. All 12 hidden tests passed the first time. It was only tried in one browser on a computer, not on a real phone | | Putting it online, which needs phase 5 |
 | 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. They also roughly guess how long the search still takes. You pick the winner. Tried once on real public data, in [an example that reads handwritten digits](examples/digits/README.md). Not tried on a graphics card or a real project | Using them on a real project |
 
 **What comes next,** in this order:
 
-1. Phase 5: put TestIdea online, after the owner's yes.
-2. Phase 12: turn it into a full-size app.
+1. Phases 5 and 12: put TestIdea online, after the owner's yes.
+2. A README that explains more, and then this repo becomes public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
 
-Real machine learning (phase 13) comes later. Phase 11 waits for a license. Once the other
-phases are done, this repo becomes public, with a README that explains more.
+Real machine learning (phase 13) comes later. Phase 11 waits for a license.
 
 ## The parts and how they fit together
 
