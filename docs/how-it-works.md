@@ -170,6 +170,12 @@ the commands:
   type `/run-task` with its number, or split it into smaller tasks and close it.
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
+- **How often the reviewer may send work back.** After the third time in a row, `factory record`
+  refuses to build on, so the task goes to the owner. This counts only what is in the log. A task
+  that you start by hand with `/run-task` isn't in it, so there it is only an instruction.
+- **What reached `main`.** After a change there, GitHub looks if it came from a pull request that
+  had passed the tests. If not, the commit gets a red mark. This finds a wrong push, but can't
+  prevent one. [Merge rules](merge-rules.md) could.
 - **What was reviewed.** `factory unchanged` fails if the work, or its branch on GitHub,
   is no longer the commit that the reviewer got.
 - **What is in the change.** Tests, protected files and secrets are checked before
@@ -180,12 +186,12 @@ the commands:
 Only an instruction to an agent:
 
 - Running these commands at all, and stopping when they say so.
-- Recording each step, so that other runs can see it.
+- Recording each step and each answer of the reviewer, so that other runs can see it.
 - Changing no files as planner, checker or reviewer. They have no editing tools, unless a
   general agent has to stand in for one, but they can run commands. A change by the reviewer or the tester gets found, but nothing
   stops them from looking for the original or using GitHub.
 - Keeping the builder's explanation from the reviewer.
-- Stopping after two rounds of review, and choosing the builder's model.
+- Choosing the builder's model.
 - Never merging, never spending money, and putting an app online only after the
   owner's yes.
 
@@ -199,6 +205,8 @@ The code checks have limits too:
   the one that counts.
 - The tests run a branch's own code, which could tamper with the checks around it. So
   GitHub checks for secrets and protected files before it runs anything from the branch.
+- The check of what reached `main` comes with `main` itself. So a push that takes it out isn't found,
+  and neither is one with `[skip ci]` in its message, because GitHub then runs nothing.
 - GitHub checks protected files only on branches that start with `claude/factory-`.
   It also runs the workflow file from the pull request, so a branch that changes that
   file could switch the check off. The owner has to watch for that.
