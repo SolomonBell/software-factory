@@ -9,8 +9,9 @@ use: The task builds or changes how people sign up, sign in, stay signed in, res
   passwords, tokens or signatures work.
 - Save passwords only with a slow method made for them, such as Argon2id, scrypt or bcrypt, with
   the library's current settings. bcrypt takes only 72 bytes. Some versions silently ignore the
-  rest, and others stop with an error. Prefer Argon2id, or refuse longer passwords with a clear
-  message.
+  rest, and others stop with an error. Prefer Argon2id. If the project has to keep bcrypt,
+  refuse passwords over 72 bytes with a clear message. A letter such as é takes two bytes, so
+  that can be fewer than 64 letters.
 - Ask for at least 15 characters if the password is all that is needed, or 8 with a second
   factor. Allow at least 64, spaces and pasting. Have no rule about special characters. Refuse
   very common passwords with a list saved in the project.

@@ -11,9 +11,10 @@ use: The task answers a question with a database query, or repairs a query that 
   month". Every join and group must keep that true.
 - A join to a table with several matches repeats rows, and then sums and counts are too large.
   Add up each side alone first, and join afterwards.
-- A left join turns into an inner one if `WHERE` compares a column of its right side with a
-  value. Put that condition into `ON`. Only `IS NULL`, to find rows without a match, belongs in
-  `WHERE`.
+- A left join turns into an inner one if `WHERE` compares a column of its right side with
+  something. Put that condition into `ON`. Conditions on the left side stay in `WHERE`. To find
+  rows without a match, write `IS NULL` in `WHERE`, on the right side's key, because other
+  columns can have gaps of their own.
 - `NULL` is neither equal nor unequal to anything. `NOT IN` finds nothing if its list has one
   `NULL`, so use `NOT EXISTS`. `COUNT(column)` leaves gaps out, and `COUNT(*)` counts them.
 - Decide what a group with no rows shows: 0, a gap or no line at all.
@@ -26,8 +27,8 @@ use: The task answers a question with a database query, or repairs a query that 
 - Use only what this project's database can do. SQLite, PostgreSQL and MySQL differ in dates,
   text and types.
 - Values from outside go in as parameters.
-- For a slow query, look at the database's plan for it, with as many rows as the real table has.
-  An index makes writing slower, so add one only if the plan uses it and the task allows it.
+- If the right query turns out slow, say so in the report. Making it faster is a task of its
+  own.
 - A task that asks for an answer only reads. Never change or delete rows for it.
 
 ## Review
@@ -37,5 +38,4 @@ use: The task answers a question with a database query, or repairs a query that 
 - Check the number of rows against the sentence about what one row stands for.
 - Get the same total in a second way, such as directly from one table.
 - Run it twice, and with the rows put in another order. The result must be the same.
-- For a task about speed, compare the results of the old and the new query, not only their time.
 - See that nothing in the database changed after a query that should only read.
