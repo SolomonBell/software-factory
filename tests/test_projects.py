@@ -181,7 +181,8 @@ def test_the_docs_show_an_example_and_its_order():
     found = projects.parse(tomllib.loads(example))
     assert any(project.paused for project in found)
     assert output == projects.text(found) + "\n"
-    assert "One run has worked on two projects so far" in " ".join(page.split())
+    tried = "Several runs have worked on two projects since December 26, 2026"
+    assert tried in " ".join(page.split())
 
 
 def test_the_readme_links_to_the_page():
