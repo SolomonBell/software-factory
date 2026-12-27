@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from conftest import commit, git, make_venv, run
 
-from software_factory import install
+from software_factory import init, install
 from software_factory.cli import main
 from software_factory.settings import SettingsError, load
 
@@ -162,12 +162,9 @@ def block(out, title):
     return None
 
 
-def test_copies_every_file_and_writes_the_settings(repo, tmp_path_factory, capsys):
-    other = tmp_path_factory.mktemp("other")
-    main(["init", str(other), "--test", "npm test", "--name", "shop"])
-    capsys.readouterr()
+def test_copies_every_file_and_writes_the_settings(repo, capsys):
     assert start(repo, "--name", "shop") == 0
-    settings = (other / "factory.toml").read_bytes()
+    settings = init.render(repo, "npm test", "shop")
     expected = originals() | {"factory.toml": settings}
     expected[LIST] = (repo / LIST).read_bytes()
     assert files(repo) == expected | {"README.md": b"hello\n"}

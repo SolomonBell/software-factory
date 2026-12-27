@@ -71,11 +71,6 @@ def _parser() -> argparse.ArgumentParser:
 
 def _add_setup(add: Add) -> None:
     """Set up a project."""
-    start = add("init", commands.run_init, "write a starter factory.toml for a project")
-    _add_root(start)
-    start.add_argument("--test", required=True, help="command that runs the tests")
-    start.add_argument("--name", help="project name (default: the folder's name)")
-
     setup = add(
         "install", commands.run_install, "put the factory's files in another git repo"
     )

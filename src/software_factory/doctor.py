@@ -104,7 +104,9 @@ def _settings(root: Path) -> tuple[bool, str]:
         settings.load(root)
     except settings.SettingsError as error:
         if not (root / settings.FILENAME).exists():
-            return False, f'{error}; write one with: factory init --test "..."'
+            return False, (
+                f'{error}; write one with: factory install path/to/project --test "..."'
+            )
         return False, f"fix {settings.FILENAME}: {error}"
     except OSError as error:
         return False, f"can't read {settings.FILENAME}: {error}"

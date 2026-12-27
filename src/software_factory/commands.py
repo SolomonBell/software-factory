@@ -22,7 +22,6 @@ from software_factory import (
     guess,
     history,
     improve,
-    init,
     install,
     lessons,
     markdown,
@@ -50,12 +49,6 @@ from software_factory import (
     upcoming,
     vulnerable,
 )
-
-
-def run_init(args) -> list[str]:
-    created = init.create(args.root, args.test, args.name)
-    print(f"{created.name}: wrote {args.root / settings.FILENAME}")
-    return []
 
 
 def run_install(args) -> list[str]:
