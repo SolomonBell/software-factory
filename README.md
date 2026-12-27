@@ -126,7 +126,7 @@ app](docs/ideas.md) explains how to write one.
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
 | 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
-| 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes | The normal night hours, a new run that takes over from one that never came back, pausing | |
+| 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes. `factory report` and the dashboard page don't count such a wait as working time | The normal night hours, a new run that takes over from one that never came back, pausing | |
 | **Proof that it works** | | | |
 | 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried with TestIdea, first as a small app: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
 | 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only). `factory online`, which compares a website with the project's files after a launch. It hasn't been tried on a real website yet, only with a small server on one computer | |
@@ -138,7 +138,7 @@ app](docs/ideas.md) explains how to write one.
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
 | 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo, but this repo's agents built that app. The installed ones haven't built anything by themselves yet, and nobody but Claude has installed them | A license that lets others use it |
 | 12. Full-size app | A second written idea grew TestIdea into a planner for a whole semester, with lists, repeating tasks, search, a month view and use without internet. It took ten steps, of which the reviewer sent three back once. All 12 hidden tests passed the first time. It was only tried in one browser on a computer, not on a real phone | | Putting it online, which needs phase 5 |
-| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. They also roughly guess how long the search still takes. You pick the winner. Tried once on real public data, in [an example that reads handwritten digits](examples/digits/README.md). Not tried on a graphics card or a real project | Using them on a real project |
+| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. They also roughly guess how long the search still takes. You pick the winner. Tried twice on real public data, in [an example that reads handwritten digits](examples/digits/README.md) and [one that guesses a number, the alcohol of a wine](examples/wine/README.md). Not tried on a graphics card or a real project | Using them on a real project |
 
 **What comes next,** in this order:
 
@@ -391,7 +391,7 @@ agents are told to do this. No program checks it.
 | [`tests`](tests) | The tests of that program |
 | [`docs`](docs) | The guides below |
 | [`benchmark`](benchmark) | The tasks and results of the factory's own exam |
-| [`examples`](examples) | A complete search for a machine learning model, on public data |
+| [`examples`](examples) | Two complete searches for a machine learning model, on public data |
 | [`.github`](.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](schedule.toml) | When the factory may work |
