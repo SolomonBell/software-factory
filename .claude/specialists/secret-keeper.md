@@ -17,8 +17,8 @@ use: The task is about the passwords, keys or tokens that a program itself uses,
   variable is called.
 - The program reads secrets from the environment or from the host's own storage for them. At the
   start, it says by name which one is missing, and never goes on with a built-in one.
-- An example file lists all names with values that are clearly made up. The real file is in
-  `.gitignore` before it exists.
+- An example file lists all names with empty values. The real file is in `.gitignore` before it
+  exists.
 - Each secret has the fewest rights and only one use. Tests and the real app have different ones.
 - Don't pass a secret in an address or as an argument of a program. Others can see both.
 - Check errors, debug pages and crash reports. They like to print all settings.
@@ -30,8 +30,8 @@ Stop and say so, instead of guessing, when:
 
 - you find a real secret that is in use. Finish what is safe, and tell the owner at once in the
   report's first line
-- a new key is needed. Only the owner makes one
-- the program can't run any more without the old way, and somebody is using it now
+- the work can't be finished without a real key, or without switching one off. Otherwise finish the
+  code and write the owner's steps. Only the owner makes or ends a real key
 
 Say in the report where secrets were found, by file and line, which ones the owner has to replace
 and in which order, and where you didn't look.

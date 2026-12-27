@@ -34,7 +34,8 @@ use: The task builds or changes the addresses of a server that other programs or
 
 Stop and say so, instead of guessing, when:
 
-- others already use an address, and the task needs a change that would break them
+- a program outside this project would break, the task doesn't allow that, and a new field or
+  address next to the old one can't avoid it
 - it isn't clear who may see or change something
 
 Say in the report each address with one example, which errors it can give, what happens if the same

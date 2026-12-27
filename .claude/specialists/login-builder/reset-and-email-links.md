@@ -9,8 +9,9 @@ use: People get a link by email, such as to reset a password or to confirm an ad
 3. It ends after about an hour at the latest, after it was used, and when a newer one is made.
 4. Opening the link changes nothing, because email programs open links by themselves to check them.
    Only the button on the page does.
-5. Use it up in one step with the change: `UPDATE ... SET used = now WHERE hash = ? AND used IS
-   NULL`, and go on only if one row changed.
+5. Use it up in one step that checks everything: `UPDATE ... SET used = now WHERE hash = ? AND
+   purpose = ? AND ends > now AND used IS NULL`, in one transaction with the change. Go on only if
+   one row changed. Whose account it is comes from that row, and never from the request.
 6. Afterwards, end all sessions of this person, and tell them by email that the password was
    changed. Don't sign them in without a second factor if they have one.
 7. Build the address from the settings. Send `Referrer-Policy: no-referrer` on that page, and load

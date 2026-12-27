@@ -36,8 +36,9 @@ use: The task builds or changes how people sign up, sign in, stay signed in, res
 Stop and say so, instead of guessing, when:
 
 - the task wants something less safe than these rules, such as sending a password by email
-- it isn't written down who may see or do what
-- people have accounts already, and the change could lock them out
+- the task depends on who may see or do something, and neither the task, the project nor its
+  behavior today says it
+- people have accounts already, and there is no way to change this that keeps them able to sign in
 
 Say in the report too which of the attacks under "Review" you tried yourself.
 
