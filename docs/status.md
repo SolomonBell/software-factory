@@ -110,8 +110,8 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 ### 13. Specialists
 
 - **Working:** Ten specialists, each used in a real task that named it. Only the data cleaner's
-  page was [compared with an older one](specialists.md#does-a-longer-page-help). The planner has never picked a specialist that the task
-  didn't name
+  page was [compared with an older one](specialists.md#does-a-longer-page-help). In a real task, the planner has never
+  picked a specialist that the task didn't name. It did so once in a made-up project
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
     the browser run only its own files. The reviewer loaded about 100 files with harmful or odd
     texts, and nothing ran. It approved the work the first time

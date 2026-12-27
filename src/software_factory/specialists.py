@@ -150,8 +150,8 @@ def with_skills(found: dict[str, Specialist], path: Path) -> dict[str, Specialis
         if not match:
             raise SpecialistError(
                 f"{owner}/{file.name} needs a line with ---, a line such as "
-                "`use: A column holds dates.`, another line with ---, an empty line and "
-                "then its text"
+                "`use: A column holds dates.`, another line with ---, an empty line "
+                "and then its text"
             )
         one = found[owner]
         others = [skill for skill in one.skills if skill[0] != file.stem]
