@@ -563,7 +563,8 @@ that `factory next` printed.
 factory record RUN 12 build --model opus
 ```
 
-It fails if another run has taken over. `factory record --help` lists the steps.
+It fails if another run has taken over, or if the reviewer sent the work back three times in a
+row. `factory record --help` lists the steps.
 
 ### `factory changes`
 

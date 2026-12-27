@@ -98,6 +98,8 @@ def record(
 
     def entry(entries):
         queue.check_owner(entries, run, number, name)
+        if event in (runlog.BUILD, "check", "review"):
+            queue.check_rounds(entries, number, name)
         now = datetime.now(UTC)
         return Entry(now, run, event, number, name, why, model, specialists)
 

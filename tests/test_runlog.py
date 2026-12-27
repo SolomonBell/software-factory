@@ -395,3 +395,37 @@ def test_damaged_specialists_are_refused():
     data = runlog._as_dict(Entry(NOW, "a", "build", 7)) | {"specialists": "x"}
     with pytest.raises(ValueError, match="the specialists are not a list of texts"):
         runlog._parse(json.dumps(data))
+
+
+def test_no_work_goes_on_after_three_answers_with_changes(online, capsys):
+    add(online, "a", "start", 7)
+    more = lambda event: main(["record", "a", "7", event, str(online)])  # noqa: E731
+    for _ in range(3):
+        assert more("review") == 0
+        add(online, "a", "changes", 7)
+    for event in ("build", "check", "review"):
+        assert more(event) == 1
+        assert "sent task 7 back 3 times in a row" in capsys.readouterr().err
+    # A restart changes nothing, but the owner's answer does.
+    add(online, "a", "start", 7)
+    assert more("build") == 1
+    assert more("publish") == 0
+    assert more("needs-owner") == 0
+    add(online, "a", "start", 7)
+    assert more("build") == 0
+
+
+def test_only_answers_in_a_row_count_and_only_for_the_same_task(online):
+    add(online, "a", "start", 7)
+    for _ in range(4):  # The steps of an idea, each approved in the end.
+        for event in ("review", "changes", "build", "review", "changes", "publish"):
+            add(online, "a", event, 7)
+        add(online, "a", "review", 7)
+        add(online, "a", "publish", 7)
+    add(online, "a", "start", 8)
+    for _ in range(3):
+        add(online, "a", "changes", 8)
+        other = Entry(NOW, "a", "changes", 7, "solo/other")
+        runlog.append(online, lambda _, other=other: other)
+    assert main(["record", "a", "7", "build", str(online)]) == 0
+    assert main(["record", "a", "8", "build", str(online)]) == 1

@@ -4,8 +4,9 @@ The normal builder can build most things. A specialist gives it extra knowledge 
 narrow kind of work: what usually goes wrong there, and how to check it. Each specialist is
 one short file with instructions, and not another program or another Claude model.
 
-They are new, and it isn't known yet if they make the work better. The table says which ones were
-used in a real task.
+They are new. For one of them, the data cleaner, we [compared an old and a new
+version](#does-a-longer-page-help). For the others, it isn't known yet if they make the work better.
+The table says which ones were used in a real task.
 
 ## The list
 
@@ -17,8 +18,8 @@ used in a real task.
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | [Once](status.md#13-specialists) |
 | [Accessibility fixer](../.claude/specialists/accessibility-fixer.md) | Makes a page usable with a keyboard or a screen reader, and with enough contrast | [Once](status.md#13-specialists) |
 | [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Once, for [a chart of penguins](../examples/penguins) |
-| [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
-| [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
+| [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Once, for the factory's own code |
+| [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Once, for the code of the [dashboard](using-it.md) |
 | [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Once, for [the sex of a penguin](../examples/penguins) |
 | [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
 | [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | [Once](status.md#13-specialists) |
@@ -83,7 +84,43 @@ use: A column holds dates.
 1. The first step
 ```
 
-None of the 32 has a skill yet. They come next.
+Five specialists have skills so far: the data cleaner, the security hole fixer, the phone layout
+fixer, the accessibility fixer and the chart maker. The other 27 come next.
+
+## Does a longer page help?
+
+The data cleaner was one short page. Before others also got skills and more rules, we compared
+the old page with the new one on December 27, 2026. An agent that saw neither made up two messy
+tables, with 43 kinds of problems in all, and a hidden list of the right answers. For each version
+of the page, four builders each cleaned one of the tables. All of them ran on the same Claude model.
+
+| | Old page | First new page | Final page |
+| --- | --- | --- | --- |
+| Builders | 4 | 4 | 4 |
+| Kinds of problems solved, on average | 99.7 percent | 99.9 percent | 100 percent |
+| Surprises that the finished program coped with | 12 of 40 | 27 of 40 | 40 of 40 |
+| Lines of code, all four programs together | 1,009 | 1,553 | 2,553 |
+
+- **On the tables themselves, it made no real difference.** Claude already cleans a table well.
+- **The next file is where it helps.** We changed one value at a time in a copy of each table, such as
+  "ask Tom" as a price, a day that doesn't exist, or a new city. To cope means that the program
+  finishes, harms no other row and doesn't write a wrong value.
+- **One clear rule did more than many hints.** With the first new page, it depended on the builder. So
+  we added a rule that says what has to happen with a surprise.
+- **The review was needed.** One program with that rule finished every time, but a single impossible date
+  made it empty 246 right ones in other rows. The first test had looked only at the changed value.
+  So the rule for dates was corrected, and four other builders tried the final page.
+- **It has a price.** The programs have more than twice as many lines as those from the old page.
+
+The final page isn't perfect either. In a further check, the second reviewer changed one birth date
+to a day that doesn't exist, and one of the four programs then took two people with the same name and
+phone for one. The page now has a rule against that, and clearer steps for finding out if the day or
+the month comes first. No builder has tried these two changes yet.
+
+This is a small test, with two made-up tables and two builders for each table and page. Half of the
+surprises were known when the page was corrected. The others were new, and the final page's
+programs coped with all of those too. It says something about this page, and not about
+specialists in general.
 
 ## Changing them for one project
 
