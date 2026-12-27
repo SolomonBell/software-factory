@@ -47,6 +47,7 @@ an error and after a stop.
   repeat it hundreds of times. In C, C++, Go or Rust, use the tool that finds races.
 - Let one worker fail, one hang, and one end suddenly. The program must say so and end in a set
   time.
-- Stop it in the middle. No process, lock file or half-written file may stay.
+- Stop it in the middle. No process, held lock or half-written file may stay, and nothing may keep
+  the next start out.
 - Try no work, one piece, and fewer pieces than workers.
 - Measure the speed three times against the simple version, with the starting time included.

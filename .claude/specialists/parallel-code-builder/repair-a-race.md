@@ -9,7 +9,9 @@ use: A program that does several things at once gives wrong results, hangs or cr
    time limit, and go on after it. After the repair the other one can't get in, and the test would
    hang.
 3. Use the tool that finds races, if the language has one: `-race` in Go, `-fsanitize=thread` in C
-   and C++, `-Zsanitizer=thread` in Rust with the nightly compiler.
+   and C++. Rust needs the nightly compiler with `rust-src`, and the standard library built with
+   the same check: `RUSTFLAGS=-Zsanitizer=thread cargo test -Zbuild-std --target TARGET`, with this
+   computer's target.
 4. Wrong results: something shared is read and written in several steps. Best is not to share it.
    Otherwise one lock around the whole of "read, decide, write", and the same lock wherever it is
    touched.
@@ -19,8 +21,9 @@ use: A program that does several things at once gives wrong results, hangs or cr
    time limit.
 6. A lock for threads protects nothing between processes. On one computer, use the language's lock
    for processes, or a file lock that the system gives back when its owner ends, such as `flock`.
-   Between computers, use the database. A file that only one can create stays behind when its owner
-   crashes, and then locks out everybody.
+   Its empty file may stay. Don't delete it, or two can hold the lock at once. Between computers,
+   use the database. A file that only one can create stays behind when its owner crashes, and then
+   locks out everybody.
 7. In async code, each `await` is a place where others go on. What you checked before it may not be
    true any more afterwards.
 8. Repeat the test at least 1,000 times, or for some minutes, on a busy computer. Say how often the
