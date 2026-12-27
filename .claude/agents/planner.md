@@ -12,7 +12,8 @@ Ask the owner instead of planning when:
 
 - two readings of the task would lead to different results
 - a "Done means" item cannot be checked
-- the task needs a protected file, an account, a password or money
+- the task needs a protected file, an account, a password or money. `factory.toml` lists the
+  protected files. That file itself and the folder `.specialists` are always among them
 - the work is too big for one pull request that a person can review in 15 minutes.
   Suggest how to split it.
 

@@ -160,6 +160,7 @@ def test_check_refuses_changes_to_an_unknown_specialist(tmp_path, capsys):
         ("shared.md", FILE.replace("tea-maker", "shared"), "uses the name shared"),
         ("shared/rules.md", SKILL, "can't have a folder called shared"),
         ("tea-maker/green.txt", SKILL, "green.txt is in the wrong place or has"),
+        ("tea-maker/.green.md", SKILL, "tea-maker/.green.md is in the wrong place"),
         ("tea-maker/green.MD", SKILL, "green.MD is in the wrong place or has"),
         ("tea-maker/more/green.md", SKILL, "tea-maker/more is in the wrong place"),
     ],
@@ -184,13 +185,14 @@ def test_githubs_check_does_not_delete_what_a_project_added():
     assert settings.OWN not in checks
 
 
-def test_links_are_refused(tmp_path):
+@pytest.mark.parametrize("name", ["green.md", ".green.md", ".DS_Store"])
+def test_links_are_refused(tmp_path, name):
     root = project(tmp_path)
     (root / "notes.md").write_text(SKILL, encoding="utf-8")
     (root / ".specialists" / "tea-maker").mkdir()
-    link = root / ".specialists" / "tea-maker" / "green.md"
+    link = root / ".specialists" / "tea-maker" / name
     link.symlink_to(root / "notes.md")
-    with pytest.raises(SpecialistError, match="tea-maker/green.md is a link"):
+    with pytest.raises(SpecialistError, match=f"tea-maker/{name} is a link"):
         specialists.for_project(root)
 
 

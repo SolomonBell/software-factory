@@ -13,6 +13,8 @@ clashed.
 
 1. Read the project's `factory.toml`. Follow its `style` and its `lessons`, which come
    from earlier mistakes. Never change a file that matches `protected_paths`.
+   `factory.toml` and the folder `.specialists` are always protected, even if it doesn't list
+   them.
 2. Write the code and its tests. Every "Done means" item needs a test that would
    fail without your change. If an item can't be tested, say so.
 3. Run the project's `test` command until it passes.

@@ -206,6 +206,7 @@ def _describe(found: settings.Settings, sets_priority: bool) -> list[str]:
         f"Test command: {_text_or_not_set(found.test)}",
         "Protected paths:" if paths else "Protected paths: not set",
         *paths,
+        f"Always protected: {settings.FILENAME} and {settings.OWN}",
         f"Style: {_text_or_not_set(found.style)}",
         *(["Lessons for the builder:"] if found.lessons else []),
         *(f"  {_on_one_line(lesson)}" for lesson in found.lessons),

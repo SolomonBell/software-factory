@@ -93,16 +93,17 @@ def _refuse_odd_files(path: Path) -> None:
         raise SpecialistError(f"{path.name} must be a folder, and not a link")
     for file in sorted(path.rglob("*")):
         name = file.relative_to(path)
-        if file.name.startswith("."):
-            continue  # Such as .DS_Store, which a Mac makes by itself.
+        if file.name == ".DS_Store" and file.is_file() and not file.is_symlink():
+            continue  # A Mac makes it by itself.
         if file.is_symlink():
             raise SpecialistError(
                 f"{name.as_posix()} is a link. Put the file itself there"
             )
         is_page = file.is_file() and file.suffix == ".md" and len(name.parts) <= 2
+        is_page = is_page and not file.name.startswith(".")
         if not is_page and not (file.is_dir() and len(name.parts) == 1):
             raise SpecialistError(
-                f"{name.as_posix()} is in the wrong place or has the wrong ending. A "
+                f"{name.as_posix()} is in the wrong place or has the wrong name. A "
                 "specialist is NAME.md, and a skill is NAME/SKILL.md"
             )
 
