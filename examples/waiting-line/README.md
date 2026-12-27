@@ -68,9 +68,10 @@ two people:  minutes to serve x busy x busy / (1 - busy x busy)      = 0.381 min
 Both are inside the program's ranges. We also tried 500 other seeds, once. The range held the exact
 average 476 times for one person and 484 times for two. That is close to the 95% it should be.
 
-The formulas go back to A. K. Erlang, 1917. They are in the lecture notes "Queueing Systems" by Ivo
-Adan and Jacques Resing, in the chapters on the M/M/1 and M/M/c queue. We named this source from
-memory and couldn't open it here.
+The formulas go back to A. K. Erlang. They are in the free lecture notes
+["Queueing Systems"](https://iadan.win.tue.nl/queueing.pdf) by Ivo Adan and Jacques Resing (2015),
+in sections 4.3 and 5.2. Section 5.2 has the formula for any number of people. For two, it becomes
+the one above.
 
 **So the averages alone didn't need a simulation.** The formula is there to check the program. Only
 the longest waits come from the simulation alone.
