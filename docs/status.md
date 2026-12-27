@@ -114,7 +114,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     texts, and nothing ran. It approved the work the first time
   - The data cleaner, in this repo. It cleaned [a table of
     penguins](../examples/penguins/README.md)
-- **Built, not tried:** The other sixteen of the [eighteen that are
+- **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
   the reviewer uses their checks. For machine learning, there are also [tools that search for
@@ -124,15 +124,13 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   digits](../examples/digits/README.md) and [the alcohol of a
   wine](../examples/wine/README.md), but not on a graphics card. The mark for the simple guess
   came later and was only tried in tests
-- **Not built:** [14 more specialists](specialists.md#planned), such as for databases, logins
-  and neural networks. Machine learning on a real project
+- **Not built:** Machine learning on a real project
 
 ## What comes next
 
-1. Phase 13: real tasks for the other sixteen specialists.
+1. Phase 13: real tasks for the other specialists.
 2. Clean up the code and the guides until everything is thorough and clean. Then the owner makes
    this repo public.
-3. Phase 13: more specialists, in small groups.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.

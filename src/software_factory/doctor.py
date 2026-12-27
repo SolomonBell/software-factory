@@ -179,7 +179,11 @@ def _protected(root: Path) -> tuple[bool, str]:
 
 
 def _pushed(root: Path) -> tuple[bool, str]:
-    """Whether the factory's files in the folder were committed and pushed."""
+    """Whether the factory's files in the folder were committed and pushed.
+
+    Only names are compared. So a file that the owner deleted is fine, and so is one
+    that was changed, even if the change isn't pushed yet.
+    """
     try:
         if not _installed(root):
             return True, _NOT_INSTALLED

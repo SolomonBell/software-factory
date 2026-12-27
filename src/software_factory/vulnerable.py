@@ -1,4 +1,7 @@
-"""Finds known security problems in the packages that pip freeze lists, using PyPI."""
+"""Finds known security problems in the packages that pip freeze lists, using PyPI.
+
+Only names and versions are sent there. pip freeze leaves out pip itself without --all.
+"""
 
 import re
 from dataclasses import dataclass

@@ -197,7 +197,6 @@ def urgency(project: Project, last_worked: datetime | None) -> tuple:
 
 def pick(projects: list[Project], work: dict[str, Work]) -> Project | None:
     """The project to work on next, or None. The list must be in load's order."""
-
     ready = [p for p in projects if not p.paused and work[p.name.lower()].waiting]
     # min keeps the first of equals, so the order of the list breaks a tie.
     return min(

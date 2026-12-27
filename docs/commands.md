@@ -1,415 +1,252 @@
 # Commands
 
-The commands of the `factory` program that a person would type. Three have their own page:
-`factory projects` in [The list of projects](projects.md), `factory benchmark` in
-[Benchmark](benchmark.md) and `factory experiment` in
-[Machine learning experiments](experiments.md). `factory --help` lists all of them, also those that only the
-agents use.
+You type these commands in a terminal. Most use the folder you are in if you leave out the
+path. `factory --help` lists them all, and `factory report --help` shows every option of one.
+[Words to know](using-it.md#words-to-know) explains words such as repo, pull request and run.
+
+| Command | What it does |
+| --- | --- |
+| **[Seeing what the factory does](#seeing-what-the-factory-does)** | |
+| [`factory schedule`](#factory-schedule) | Shows when the factory may work |
+| [`factory report`](#factory-report) | Lists all tasks with results and times |
+| [`factory dashboard`](#factory-dashboard) | Makes a web page with charts |
+| [`factory summary`](#factory-summary) | Sums up the last 24 hours |
+| [`factory history`](#factory-history) | Lists every step of one task |
+| [`factory lessons`](#factory-lessons) | Shows why reviews sent work back |
+| **[Starting a new project](#starting-a-new-project)** | |
+| [`factory new`](#factory-new) | Creates a small project to start from |
+| **[Connecting a project](#connecting-a-project)** | |
+| [`factory install`](#factory-install) | Puts the factory in a repo or takes it out |
+| [`factory init`](#factory-init) | Writes the settings file, `factory.toml` |
+| [`factory check`](#factory-check) | Checks the settings file |
+| [`factory protects`](#factory-protects) | Says if agents must leave a file alone |
+| [`factory doctor`](#factory-doctor) | Finds problems in a project's setup |
+| [`factory projects`](#factory-projects) | Lists the factory's projects |
+| **[Checking a project](#checking-a-project)** | |
+| [`factory secrets`](#factory-secrets) | Looks for passwords and keys |
+| [`factory docs`](#factory-docs) | Finds broken links in guides |
+| [`factory outdated`](#factory-outdated) | Finds Python packages with a newer release |
+| [`factory vulnerable`](#factory-vulnerable) | Finds packages with known security problems |
+| [`factory untested`](#factory-untested) | Finds code that no test runs |
+| [`factory online`](#factory-online) | Checks a website after its launch |
+| **[Experiments and scores](#experiments-and-scores)** | |
+| [`factory experiment`](#factory-experiment) | Finds the best machine learning model |
+| [`factory benchmark`](#factory-benchmark) | Scores the factory on its own old tasks |
+| **[Commands for the agents](#commands-for-the-agents)** | |
+| [`factory task`](#factory-task) | Says if an issue may be built |
+| [`factory plan`](#factory-plan) | Checks the plan for an app |
+| [`factory next`](#factory-next) | Picks the next task and claims it |
+| [`factory together`](#factory-together) | Shows which tasks can be built at once |
+| [`factory specialists`](#factory-specialists) | Shows extra instructions for special work |
+| [`factory record`](#factory-record) | Writes a step in the run log |
+| [`factory changes`](#factory-changes) | Fails if a branch changes protected files |
+| [`factory copy`](#factory-copy) | Copies the work for a review |
+| [`factory unchanged`](#factory-unchanged) | Fails if the work changed during its review |
+| [`factory pictures`](#factory-pictures) | Puts pictures online for a pull request |
 
 ## Seeing what the factory does
 
-- **See when it works next:** `factory schedule` lists the next seven nights with
-  their hours and task limits, and says if it is within working hours right now.
-- **See what it did:** `factory report` lists each task with its result, working
-  time, runs and reviews. With `--days 7` it shows only tasks with work in the
-  last 7 days, with their full numbers.
+Except for `schedule`, these read the run log, the factory's diary of every step, from
+GitHub, and change nothing there. Add `--project OWNER/REPO` to see another project from
+[the list](projects.md).
 
-  Below the table, one line shows which step takes the time, for the same tasks as
-  the table:
+### `factory schedule`
 
-  ```text
-  Total working time 85 min: plan 10 min (12%), build 40 min (47%), check 7 min (8%), review 20 min (24%), other 8 min (9%)
-  ```
-
-  A step lasts from its own entry in the log to the next entry of that task in the
-  same run. "Other" is the rest of the working time, such as getting started,
-  publishing and the moment after a review sent work back. The wait between two runs
-  doesn't count. If a run was cut off, the time after its last entry isn't known, so
-  it doesn't count either. Minutes and shares are rounded so that they add up to the
-  total and to 100%. The rows of the table are rounded one by one, so adding those up
-  can give a few minutes more or less. The line is left out if there is no working
-  time yet.
-
-  Sometimes a run is stopped in the middle and later goes on by itself, for example
-  when Claude's usage limit resets. It then records `start` again for the task that it
-  was working on. The time from that task's last entry to the new `start` is a wait and
-  doesn't count as working time, here, in the table or on the web page. One more line
-  says how often this happened and how long the runs waited:
-
-  ```text
-  Runs that stopped and went on by themselves: 1 time, waiting 47 min in all. This wait isn't working time.
-  ```
-
-  This line counts only the time in which the run worked on no task at all. If several
-  tasks were stopped together, that is one stop, even if they go on one after the other.
-  But if nothing happens for 5 minutes or more before the next one goes on, that counts
-  as another stop. The line appears only if there was such a wait, covers only the
-  project shown, and is not on the web page.
-
-  The log has its limits. It doesn't say why a run stopped. If a task went on without a
-  new `start`, the log doesn't show the stop, so the wait stays in that task's working
-  time. The line above still counts it if another task got a new `start` and the run
-  recorded nothing for the 5 minutes or more right before that.
-
-  A task can also go back to you with a question or a plan to approve. If the same run
-  goes on with it after your answer, the time from `needs-owner` to that task's next
-  `start` isn't working time either, here, in the table or on the web page. Work on
-  other tasks in that time still counts. One line says how often this happened and for
-  how long:
-
-  ```text
-  Tasks waited for the owner within a run: 1 time, 87 min in all. This wait isn't working time.
-  ```
-
-  This line counts each task's whole wait, also while the run worked on other tasks, and
-  adds up the waits of several tasks at the same time. So it can overlap with the line
-  about stopped runs, and the two should not be added together. If your answer comes only
-  in a later run, the time between the two runs never counts as working time, and there
-  is no such line for it. The line also covers only the project shown and is not on the
-  web page.
-
-  This is time, not Claude usage. The times of tasks built at the same time overlap,
-  so the total can be longer than the time that really passed.
-
-  The lines after the totals say what fits in a night:
-
-  ```text
-  Runs that finished a task: 6, tasks finished: 33, average run from first to last entry: 53 min
-  Tasks that fit in an hour of a run at that pace: about 6.3
-  ```
-
-  They cover the runs that finished at least one task, meaning that it got a pull
-  request. A run's time goes from its first to its last entry, so tasks built at the
-  same time count by the time that really passed, not twice. If a run was cut off,
-  the time after its last entry isn't known. If it waited because it was stopped
-  or because a task went back to you, that time is left out, except for the time in which
-  another task was worked on. Waits that overlap are left out only once. The first line
-  then says "average run from first to last entry, without the waits". With `--days`,
-  they use the same tasks as the table. These lines are not on the web page.
-
-  This is a rough guess: tasks differ in size, and the usage limit can end a run
-  earlier. For example, at about 6.3 tasks an hour, a night of five hours has time
-  for a little over 30 tasks. This helps to choose
-  [`tasks_per_night`](schedule.md).
-
-  Below the time per step it shows how many tasks have a pull request,
-  went back to the owner or are unfinished, and the average working time of those
-  with a pull request.
-
-  At the end, the report compares the first tries of each Claude model, for
-  example:
-
-  ```text
-  First tries of each model:
-
-  | First built by | Tasks | Approved at the first review | A stronger model took over |
-  | --- | --- | --- | --- |
-  | sonnet | 12 | 9 of 11 reviewed | 2 (1 before the first review) |
-  | opus | 4 | 3 of 4 reviewed | 0 |
-
-  Model of the first build not known: 40 tasks. They are not in this table.
-  opus: 4 tasks are too few to compare. It takes at least 10.
-  A task counts for the model that built it first, also if a stronger model took over before the review.
-  The lighter model gets the smaller tasks, so a higher share doesn't show that it is better.
-  ```
-
-  A task counts for the model of its first build step in the log, even if a
-  stronger model took over later. The last column says how often that happened,
-  and how often before the first review. An approval then still counts for the
-  first model. If the log doesn't say which model did a later build, a stronger one
-  may have taken over without the report knowing. The last column then says so, for
-  example "0, not known for 1 task". Tasks without a build step are not counted. If
-  the log doesn't say which model did the first build, as for older builds, the task
-  is "not known". It is never guessed from a later build.
-
-  The log doesn't store an approval, so it is worked out from the order of the
-  steps, the same way as on the web page. Tasks that weren't reviewed yet are left
-  out of "of ... reviewed". With fewer than 10 tasks built first by a model, the
-  report says that this is too few to compare. A higher share doesn't show that a
-  lighter model is better, because it gets the smaller, easier tasks.
-
-  This part appears only once a model was saved for a build. With `--days`, it
-  covers the same tasks as the table. It is not on the web page.
-- **See it as a web page:** `factory dashboard --out page.html` writes one HTML
-  file. It shows how many tasks have a pull request, went back to the owner or are
-  unfinished, the average working time of those with a pull request, a chart of
-  finished tasks per day, the time per step, the kinds of mistakes that reviews
-  found, a table of all tasks and the share of tasks that were approved at the first
-  review. The log
-  doesn't store an approval, and older logs don't say that work was sent back. So that
-  share is worked out from the order of the steps. The page works without internet and in dark mode. It fits on phones from 320 pixels
-  wide, where only the table of all tasks scrolls sideways, within itself. An
-  existing file is replaced.
-
-  The section "Time per step" shows the working time for plan, build, check, review
-  and other, each with its minutes, its share and a bar. They are the same numbers as
-  in the line of `factory report` without `--days`. Without any working time, the
-  page says so instead.
-
-  The section "Mistakes found in reviews" shows each kind of mistake, the number of
-  tasks that had it and what the kind means, the most frequent first. A task counts
-  once for each kind, and an unknown kind counts as "other". The reviewer's own
-  sentences are not on the page. `factory lessons` shows them. The log has reasons
-  only for reviews since December 26, 2026, and without any the page says so.
-
-  It also shows the [benchmark](benchmark.md) score of each finished run: the date
-  and how many tasks were solved, newest first. A run that did an older list of
-  tasks is marked, because its score can't be compared with the others. Held-back
-  tasks count only in the total. A run that isn't finished is left out, and the page
-  says so. Each run is
-  checked against the list of tasks from its own time, which comes from the project's
-  Git history. If your copy lacks that history, the page may say that a run may not
-  be finished. `git fetch --unshallow` gets the full history. The results
-  come from `benchmark/results.jsonl` in the project folder, as it is checked out.
-  If a line there can't be read, the command says which one and writes no page.
-
-  Below the benchmark score, a section called "First tries of the builder" shows how
-  [`/improve-factory`](benchmark.md#improving-itself) is doing. A first try is what
-  a lighter model got right before anyone reviewed its work, so it can't be compared
-  with the benchmark score, and a small difference between versions can be luck. There
-  is one row for each version of the builder's instructions and each model, in the order
-  in which they first appear in the file: the short commit of the version, the model,
-  the date of the last result (in UTC), and how many tasks were solved of how many were
-  tried. Compare only rows of the same model. Two rounds count each task twice. Held-back tasks count only in the
-  total. The results come from `benchmark/first-builds.jsonl`, and a line that can't be
-  read stops the command in the same way. Without any results there, the page has no
-  such section.
-
-  Add `--pulls FILE` to also see how much of the factory's work gets merged. The page
-  then shows how many pull requests were merged, closed without merging and still
-  open (drafts count as open), and how many were merged in each week. A week starts
-  on Monday, and at most the last 26 weeks are shown. The share merged is the merged
-  ones divided by all finished ones, which are those merged or closed without
-  merging. Only pull requests from this repo's `claude/factory-` branches count, not
-  those from a copy of the repo.
-
-  The command doesn't contact GitHub for the list. You save the list in a file first,
-  so these numbers are as old as the file. Replace `OWNER/REPO` with your repo. This
-  needs [`gh`](https://cli.github.com), signed in, and [`jq`](https://jqlang.org):
-
-  ```sh
-  gh api --paginate \
-    "repos/OWNER/REPO/pulls?state=all&per_page=100&sort=created&direction=asc" > pages.json &&
-    jq -s add pages.json > pulls.json &&
-    factory dashboard --pulls pulls.json --out page.html
-  ```
-
-  `state=all` is needed, because GitHub otherwise lists only open pull requests.
-  GitHub gives at most 100 at a time, so `--paginate` gets all the pages when there
-  are more, and `jq -s add` joins them into one list. Keep these as separate steps.
-  If you pipe `gh` into `jq`, a failure after the first page goes unnoticed, and the
-  numbers are wrong.
-
-  To see every project of [the list](projects.md) on one page, add `--projects`. Run
-  this in the folder with `projects.toml`:
-
-  ```sh
-  factory dashboard --projects --out page.html
-  ```
-
-  The page starts with an overview. For each project it shows the number of tasks with
-  a pull request, the share of first tries that were approved (the same number as
-  "Approved at the first review") and the last day it was worked on. Below that, each
-  project has its own part with what its own page shows. The benchmark score and the
-  first tries of the builder belong to the factory, so they come once, at the end. A
-  project without any work only gets the line "No work yet". Work on a project that
-  isn't on the list isn't shown.
-
-  A project is called paused if `projects.toml` says so. The command doesn't ask
-  GitHub, so it doesn't know about a pause issue. `--projects` can't be used with
-  `--project`.
-
-  With `--projects`, the file for `--pulls` has one list for each project, by its name.
-  This collects them:
-
-  ```sh
-  all="state=all&per_page=100&sort=created&direction=asc"
-  rm -rf /tmp/dashboard && mkdir -p /tmp/dashboard/lists
-  factory projects | cut -d, -f1 | while read -r repo; do
-    name=$(echo "$repo" | tr / +)
-    gh api --paginate "repos/$repo/pulls?$all" > /tmp/dashboard/pages.json < /dev/null &&
-      jq -s --arg repo "$repo" '{($repo): add}' \
-        /tmp/dashboard/pages.json > "/tmp/dashboard/lists/$name.json" ||
-      rm -f "/tmp/dashboard/lists/$name.json"
-  done
-  jq -s add /tmp/dashboard/lists/*.json > /tmp/dashboard/pulls.json &&
-    factory dashboard --projects --pulls /tmp/dashboard/pulls.json --out page.html
-  ```
-
-  A project that can't be read stays out of the file. Its part then has no section about
-  pull requests, because its merge rate isn't known.
-- **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
-  ready for your yes, waiting for an answer or unfinished. A pull request that
-  undoes a broken change comes first. It also lists factory
-  pull requests that have been open for longer. It only prints, and sends nothing.
-
-  ```sh
-  open="state=open&per_page=100&sort=created&direction=asc"
-  { gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
-    gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
-  ```
-
-  `factory summary --projects` [sums up every project](projects.md#sum-up-every-project)
-  on the list in one message. It can't be used with `--project`. Run this in the folder
-  with `projects.toml`. A project that can't be read stays out of the input, so the
-  summary names it as not read.
-
-  ```sh
-  open="state=open&per_page=100&sort=created&direction=asc"
-  rm -rf /tmp/summary && mkdir -p /tmp/summary/lists
-  factory projects | cut -d, -f1 | while read -r repo; do
-    name=$(echo "$repo" | tr / +)
-    gh api "repos/$repo/issues?$open&labels=ready" > /tmp/summary/ready.json < /dev/null &&
-      gh api "repos/$repo/pulls?$open" > /tmp/summary/pulls.json < /dev/null &&
-      jq -s --arg repo "$repo" '{($repo): add}' \
-        /tmp/summary/ready.json /tmp/summary/pulls.json > "/tmp/summary/lists/$name.json" ||
-      rm -f "/tmp/summary/lists/$name.json"
-  done
-  jq -s add /tmp/summary/lists/*.json | factory summary --projects
-  ```
-- **See what happened to one task:** `factory history 12` lists each step of issue
-  12 with the date, time and run. A blank line means that a different run picked
-  it up. Times are in the time zone from `schedule.toml`, or in UTC without that
-  file.
-
-  If the reviewer sent the work back, its reasons are below that step. A build shows the
-  Claude model behind it, such as `build (sonnet)`, if the run saved it. Older builds
-  don't have it.
-- **See why reviews sent work back:** `factory lessons` lists the reasons by kind, with
-  the kinds that the most tasks had first. The log has them only for reviews since
-  December 26, 2026. `/learn-lessons` uses this to suggest lessons for the builder.
-
-## Reviewing in a copy
-
-`/run-task` uses these two commands to find out if the work changed while it was reviewed:
+See the hours and task limits of the next seven nights, and if the factory may work now.
 
 ```sh
-factory copy ../review-12                     # copies the last commit, and prints which one
-factory unchanged claude/factory-12 COMMIT    # fails if the work is no longer that commit
+factory schedule
 ```
 
-The copy isn't connected to GitHub. `factory unchanged` looks at the last commit, at files
-that aren't committed, and at the branch on GitHub. It finds a change, but can't prevent
-one.
+[Set up the schedule](schedule.md) explains how to change the hours.
 
-## Specialists
+### `factory report`
 
-A [specialist](specialists.md) is extra knowledge for one narrow kind of work. `/run-task`
-uses these commands:
+See what became of each task: its result, working time, runs and reviews.
 
 ```sh
-factory specialists                                # lists them, and when to use each one
-factory specialists data-cleaner --for builder     # shows what the builder gets
-factory specialists data-cleaner --for reviewer    # shows what the reviewer checks
+factory report            # all tasks
+factory report --days 7   # tasks with work in the last 7 days, with their full numbers
 ```
 
-One command can show up to two specialists. More than two for one task are refused.
+The lines below the table say:
 
-## Finding tasks that could be built at the same time
+- **Total working time:** how long each step took. This is time, not Claude usage. Tasks
+  built side by side each count in full.
+- **Runs that stopped, tasks that waited for the owner:** waits, which aren't working time.
+- **Pull request, back to the owner, unfinished:** how many tasks ended in each way.
+- **Tasks that fit in an hour of a run:** a rough guess that helps to choose
+  [`tasks_per_night`](schedule.md). Tasks differ in size, and the usage limit can end a run early.
+- **First tries of each model:** how often the first review approved each Claude model's work.
+  A higher share doesn't show that a lighter model is better, because it gets the easier tasks.
 
-`factory together` shows which waiting tasks change different files, so that they
-could be built at the same time. Give it each task's number and the files its plan
-changes. A file can be a pattern: `*` stays within one folder, and `docs/**` is
-everything in `docs`.
+[How the report counts](how-it-works.md#how-the-report-counts-time-and-first-tries) says more.
+
+### `factory dashboard`
+
+Make a web page about the factory's work. It works without internet, and replaces an older file
+with that name.
 
 ```sh
-factory together <<'END'
-[
-  {"number": 12, "files": ["src/app.py", "docs/**"]},
-  {"number": 14, "files": ["src/clock.py"]},
-  {"number": 15, "files": ["docs/start.md"]},
-  {"number": 16, "files": []}
-]
-END
+factory dashboard --out page.html
 ```
 
-It prints the largest group without a clash, and why each other task has to wait:
+It shows the finished tasks per day, the share approved at the first review and a table of all
+tasks. It also has these sections:
 
-```text
-Together: 12, 14
-Waiting:
-  15: clashes with 12 on docs/start.md (12 lists docs/**)
-  16: lists no files, so it can't be grouped
+- **Time per step:** the same numbers as in `factory report`.
+- **Mistakes found in reviews:** each kind of mistake, and how many tasks had it.
+- **Benchmark score:** how many tasks each finished run of the [benchmark](benchmark.md)
+  solved, from `benchmark/results.jsonl`. If the page says that history is missing, run
+  `git fetch --unshallow`.
+- **First tries of the builder:** what a lighter model got right before any review, for each
+  version of the builder's instructions, from `benchmark/first-builds.jsonl`. Compare only
+  rows of the same model. A small difference can be luck.
+
+**Every project on one page.** Run this in the folder with `projects.toml`:
+
+```sh
+factory dashboard --projects --out page.html
 ```
 
-It takes up to 30 tasks. It only prints and starts nothing. `/run-queue` uses it to
-decide which tasks can be built at once.
+**How much gets merged.** With `--pulls`, the page also shows how many of the factory's pull
+requests were merged, closed or are still open. The numbers are as old as the file that you
+give it. To make that file, you need [`gh`](https://cli.github.com), signed in, and
+[`jq`](https://jqlang.org). Write your repo for `OWNER/REPO`:
+
+```sh
+gh api --paginate \
+  "repos/OWNER/REPO/pulls?state=all&per_page=100&sort=created&direction=asc" > pages.json &&
+  jq -s add pages.json > pulls.json &&
+  factory dashboard --pulls pulls.json --out page.html
+```
+
+Without `state=all`, GitHub lists only the open ones.
+
+For every project, make one file with all their lists:
+
+```sh
+all="state=all&per_page=100&sort=created&direction=asc"
+rm -rf /tmp/dashboard && mkdir -p /tmp/dashboard/lists
+factory projects | cut -d, -f1 | while read -r repo; do
+  name=$(echo "$repo" | tr / +)
+  gh api --paginate "repos/$repo/pulls?$all" > /tmp/dashboard/pages.json < /dev/null &&
+    jq -s --arg repo "$repo" '{($repo): add}' \
+      /tmp/dashboard/pages.json > "/tmp/dashboard/lists/$name.json" ||
+    rm -f "/tmp/dashboard/lists/$name.json"
+done
+jq -s add /tmp/dashboard/lists/*.json > /tmp/dashboard/pulls.json &&
+  factory dashboard --projects --pulls /tmp/dashboard/pulls.json --out page.html
+```
+
+### `factory summary`
+
+Get a short message about the last 24 hours: what is ready for your yes, waits for an answer or
+is unfinished. A pull request that undoes a broken change comes first. Factory pull requests
+that have been open for longer are listed too. It only prints, and sends nothing.
+
+It reads what the command before the `|` prints, and needs `gh` and `jq` like the dashboard:
+
+```sh
+open="state=open&per_page=100&sort=created&direction=asc"
+{ gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
+  gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
+```
+
+To [sum up every project](projects.md#sum-up-every-project), run this in the folder with
+`projects.toml`. The summary names projects that couldn't be read:
+
+```sh
+open="state=open&per_page=100&sort=created&direction=asc"
+rm -rf /tmp/summary && mkdir -p /tmp/summary/lists
+factory projects | cut -d, -f1 | while read -r repo; do
+  name=$(echo "$repo" | tr / +)
+  gh api "repos/$repo/issues?$open&labels=ready" > /tmp/summary/ready.json < /dev/null &&
+    gh api "repos/$repo/pulls?$open" > /tmp/summary/pulls.json < /dev/null &&
+    jq -s --arg repo "$repo" '{($repo): add}' \
+      /tmp/summary/ready.json /tmp/summary/pulls.json > "/tmp/summary/lists/$name.json" ||
+    rm -f "/tmp/summary/lists/$name.json"
+done
+jq -s add /tmp/summary/lists/*.json | factory summary --projects
+```
+
+### `factory history`
+
+See each step of one task, here issue 12, with its time and run.
+
+```sh
+factory history 12
+```
+
+A blank line means that another run went on with the task. If a review sent the work back, its
+reasons are below that step. A build shows its Claude model and its specialists if the
+log has them, such as `build (opus, data-cleaner)`.
+
+### `factory lessons`
+
+See why reviews sent work back, with the most common kind of mistake first.
+
+```sh
+factory lessons
+```
+
+The log has reasons only since December 26, 2026. `/learn-lessons` turns them into
+[lessons](how-it-works.md#why-it-works-this-way) for the builder.
 
 ## Starting a new project
 
-There are two kinds of project. Both come with passing tests, a README, a
-`.gitignore` and a `factory.toml`, in a new folder called `my-app` where you are.
+### `factory new`
 
-For a tool, a script or anything else in Python, create a small Python project.
-It already installs, and has a package called `my_app`:
+Start with a small project that already has passing tests, a README, a `.gitignore` and a
+`factory.toml`. It goes in a new folder, here `my-app`.
+
+For a tool or script, create a small Python project:
 
 ```sh
 factory new my-app
 ```
 
-For something people open in a browser or on a phone, create a small web page. It
-is plain HTML, CSS and JavaScript, with nothing to install or build. One of its two
-tests notices when the page names a file that is missing or spelled differently.
-They need [Node](https://nodejs.org) 22 or newer:
+For something people open in a browser, create a small web page. Its tests need
+[Node](https://nodejs.org) 22 or newer:
 
 ```sh
 factory new my-app --kind web
 ```
 
-If the folder exists and isn't empty, nothing is changed. The command doesn't run
-git or create anything on GitHub. To connect the new project to the factory, run
-`git init -b main my-app` and then `factory install my-app`, as
-[the install guide](install.md) explains.
+A folder that isn't empty is left alone. To connect the project to the factory, run
+`git init -b main my-app`, then [`factory install my-app`](install.md).
 
 ## Connecting a project
 
-To let the factory work in another repo, install its agents, skills, forms and
-checks there with one command. [Install the factory in another repo](install.md)
-explains it from the start. Only Claude has installed the files so far, in one small test app.
-The installed copy built one task there, up to a reviewed pull request. Its agents loaded too
-late, so general agents followed their instructions.
+### `factory install`
 
-If the project has no `factory.toml` yet, give the command that runs its tests:
+Put the factory's files in another repo, as [the install guide](install.md) explains step by
+step. The first time, give the command that runs the project's tests:
 
 ```sh
 factory install path/to/project --test "npm test"
 ```
 
-If it already has one, leave out `--test`. A valid file is kept exactly as it is:
+If the project already has a `factory.toml`, leave out `--test`. A valid file is kept as it is.
 
-```sh
-factory install path/to/project
-```
-
-When the factory gets better, bring those files up to date. Files that you changed are
-left alone, as [Update the files](install.md#update-the-files) explains:
+Later, [update the files](install.md#update-the-files) or
+[take them out](install.md#take-it-out-again). Files that you changed are left alone:
 
 ```sh
 factory install path/to/project --update
-```
-
-To take the factory out of a project, use `--remove`. It also leaves alone the files that
-you changed, as [Take it out again](install.md#take-it-out-again) explains:
-
-```sh
 factory install path/to/project --remove
 ```
 
-The rest of this section is about one of the files it writes.
+### `factory init`
 
-Each project the factory works on has a `factory.toml` in its root. It tells the
-agents how to test the project and what to leave alone. Write a starter file with
-the command that runs the project's tests:
+Write only a starter `factory.toml`, which tells the agents how to test the project and what to
+leave alone. `factory install` writes it too.
 
 ```sh
 factory init path/to/project --test "npm test"
 ```
 
-Leave out the path to use the current folder. The project gets the folder's name
-unless you add `--name "my-app"`. If there is already a `factory.toml`, it is left
-unchanged.
-
-Then edit the file to fit the project. For example:
+An existing file is never changed. Then edit the file to fit your project:
 
 ```toml
 [project]
@@ -421,7 +258,7 @@ setup = "npm ci"              # optional
 test = "npm test"
 
 [rules]
-protected_paths = [
+protected_paths = [           # what agents must not change
     "factory.toml",
     "schedule.toml",
     ".github/**",
@@ -434,172 +271,136 @@ style = "Follow the existing code. Keep functions short."
 lessons = ["Try every new command with an empty file too."]   # optional
 ```
 
-`lessons` is for mistakes that the builder keeps making in this project. There can be ten,
-each on one line with at most 200 characters.
+`lessons` is for mistakes that the builder keeps making: at most ten, each on one line with
+up to 200 characters.
 
-Check the file, and see whether a path is protected:
+### `factory check`
+
+Find mistakes in `factory.toml`, and see how the factory understood it.
 
 ```sh
 factory check path/to/project
+```
+
+### `factory protects`
+
+Ask if a file is protected, which means that agents must not change it.
+
+```sh
 factory protects src/app.js path/to/project
 ```
 
-`factory check` also shows the settings it found, so you can see whether it
-understood your file.
+### `factory doctor`
 
-Before the first night run, check the rest of the setup:
+Check the whole setup before the first night run.
 
 ```sh
 factory doctor path/to/project
 ```
 
-It prints one line per check: the folder is a git repo with a remote called
-origin, `origin/main` is there, `factory.toml` is valid, git has a name and email
-for commits, the programs in the test command can be found, and `schedule.toml`,
-if there is one, is valid. Where the factory is installed, it also checks that
-`.claude/`, `CLAUDE.md`, `.mcp.json` and `schedule.toml` are protected, so that agents can't change their
-instructions or working hours.
+It checks git, `factory.toml`, `schedule.toml` and that the programs in the test command are
+there. A line that starts with `error:` says how to fix the problem.
 
-Where the factory is installed, it also checks that the factory's files in the
-folder are in `origin/main`, as last fetched, because a scheduled run only sees what
-was pushed. It says if `.gitignore` leaves some of them out, since committing doesn't
-help then. A file that you deleted, or one that you changed and pushed, is fine. If
-you pushed from somewhere else, run `git fetch origin` first.
+If the factory is installed, it also checks that its instructions are protected and that its
+files are in `origin/main`, your computer's last copy of GitHub's `main`. A scheduled run sees
+only what was pushed. It says if `.gitignore`, the list of files that git skips, leaves some
+out. If you pushed from elsewhere, first run `git fetch origin`.
 
-A line that starts with `error:` says how to fix the problem. The command changes
-nothing, doesn't run the tests and doesn't contact GitHub.
+It changes nothing, doesn't run the tests and doesn't contact GitHub.
 
-## Keeping secrets out
+### `factory projects`
 
-Run this before every push. It checks each new commit and its message for passwords and
-keys, including ones that a later commit deleted.
+List the projects that one factory works on, in the order of work.
+
+```sh
+factory projects
+```
+
+[The list of projects](projects.md) explains more.
+
+## Checking a project
+
+These change nothing in your project.
+
+### `factory secrets`
+
+Run this before every push. It looks for passwords and keys in your new commits and their
+messages, also for ones that a later commit deleted.
 
 ```sh
 factory secrets
 ```
 
-It recognizes common formats, not every possible secret. If it finds one, remove
-it from the commit, not just from the file. If the commit was already pushed,
-replace the key too.
+It knows common formats, not every secret. If it finds one, take it out of the commit itself,
+not just the file. If it was already pushed, also replace the key.
 
-## Checking the docs
+### `factory docs`
 
-This lists links to files and headings that don't exist, and `factory` commands and
-options that the installed version doesn't have. It reads every Markdown file that git tracks, and
-changes nothing:
+Find broken links to files and headings, and `factory` commands and options that don't exist.
+It reads every Markdown file (`.md`) that git tracks.
 
 ```sh
 factory docs
 ```
 
-Each problem is shown with its file and line. For example, if a guide misspells the
-`--days` option of `factory report`:
+Each problem has its file and line:
 
 ```text
 error: docs/guide.md:12: no option --dayz in factory report
 ```
 
-Add a path to check another project. Links to websites are not checked. Neither are
-the options of other programs on the same line, and placeholders such as `--OPTION`
-or `<folder>`.
+It doesn't check links to websites.
 
-## Checking for newer packages
+### `factory outdated`
 
-See which packages of a Python project are behind. Leave out the path to use the
-current folder:
+See which packages in a Python project's `pyproject.toml` have a newer release.
 
 ```sh
 factory outdated path/to/project
 ```
-
-It reads the packages in `pyproject.toml`, including the optional groups. For each
-one it prints the version range in the file, the newest release on PyPI and if the
-range already allows it:
 
 ```text
 pytest (dev): >=9,<10, newest 9.2.0, allowed
 ruff (dev): >=0.16,<0.17, newest 0.17.8, not allowed
 ```
 
-Test versions and withdrawn releases don't count. A package that can't be checked
-gets an error line, and the others are still shown. The command changes and
-installs nothing. It sends only the names of the packages to
-[PyPI](https://pypi.org), which is free and needs no account.
+"Allowed" means that the versions in your file include the newest one. Only the packages'
+names are sent to [PyPI](https://pypi.org), the free public list of Python packages.
 
-## Checking a website after its launch
+### `factory vulnerable`
 
-This compares a website with the project's files, for a web page that is put online as
-it is, without a build step. First get the version that is online: switch to `main` and
-pull. Then give the website's address and the project's folder. Leave out the folder to
-use the current one:
+Find installed Python packages with a known security problem. Run it in the project's own
+Python environment. It reads the list that `pip freeze` prints:
 
 ```sh
-factory online https://my-app.vercel.app path/to/project
+pip freeze --exclude-editable | factory vulnerable
 ```
 
-If everything is right, it prints three lines like these:
+`--exclude-editable` leaves out your own project if you installed it with `pip install -e`,
+because it can't be looked up.
+
+Each problem gets a line with its public number (CVE) and the versions that fix it:
 
 ```text
-the page opens without a login
-online and the same as in the project: index.html, style.css, greet.js, app.js
-asked for 13 files and folders that must stay off the website, and none can be opened
+jinja2 2.4.1: GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516), fixed in 3.1.6
 ```
 
-Anything wrong gets a line that starts with `error:`, and the command ends with an error
-code. For example:
+A package that couldn't be checked gets an error. Only names and versions are sent to PyPI.
 
-```text
-error: app.js differs from the one in the project
-error: tests/page.test.mjs can be opened by anyone, but must stay off the website
-```
+### `factory untested`
 
-- **The page** must open without a login and be the project's `index.html`. If it is
-  something else, such as a login page, the command says so and stops there.
-- **The files that the page loads** must be online with the same content. It finds them
-  in `index.html` and in the HTML, CSS and JavaScript files that it loads. Only the
-  kind of line ending may differ.
-- **What must stay off the website** must not open: what `.vercelignore` names, `.git/`,
-  and the factory's own files, such as `factory.toml` and everything in `.claude/`. This
-  includes files in a repo inside the project, such as a submodule. Some websites show
-  the same page for every address. That doesn't count as showing a file.
+Find code that no test runs. It reads a coverage report, a file that says how often the tests
+ran each line, in the common LCOV format.
 
-The command only reads. It asks for one address after the other and sends nothing else
-about the project. It never follows a link to another website, and it stops when the
-website doesn't answer within 10 seconds, or takes longer than 30 seconds for one answer.
-
-What it can't see:
-
-- All of a `.git/` folder. It asks only for a few files that are always the same, such as
-  `.git/config`.
-- Files that a script asks for while it runs, or that a web app manifest names. It
-  only knows scripts from `<script>` tags and from imports with a fixed address.
-- Files from other websites. It doesn't ask for those.
-- More than 300 files and folders that must stay off. If there are more, it says how many
-  it asked for.
-- If the page works. It compares files and doesn't use the page.
-
-It needs git, which reads `.vercelignore`. It was used on one real website, for the
-launch of TestIdea and after the next merge.
-
-## Finding code that no test runs
-
-Many test tools can write a coverage report: a file that says, for each line of the
-code, how often the tests ran it. `factory untested` reads one in the LCOV format,
-which is a common one, and shows where tests are missing. First make the report,
-with the recipe for your project.
-
-For JavaScript, with Node 22 or newer and its own test runner:
+For JavaScript, with Node 22 or newer. The first command doesn't show the test results:
 
 ```sh
 node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info
 factory untested lcov.info
 ```
 
-The first command writes `lcov.info` and doesn't show the test results. With Node
-22 the test files are in the report too, and count in the totals.
-
-For Python, with [`coverage`](https://pypi.org/project/coverage/), which is free.
-Here the tests use pytest. Replace `src` with the folder of your code:
+For Python, with pytest and the free [`coverage`](https://pypi.org/project/coverage/). Write
+your code's folder for `src`:
 
 ```sh
 pip install coverage
@@ -608,7 +409,7 @@ coverage lcov -o lcov.info
 factory untested lcov.info
 ```
 
-The files with the most lines that no test ran come first. For example:
+The files with the most missed lines come first:
 
 ```text
 src/price.py: 3 of 8 lines not run, 62% run
@@ -619,53 +420,175 @@ src/unused.py: 2 of 2 lines not run, 0% run
 Total: 5 of 10 lines not run, 50% run, in 2 files
 ```
 
-It shows 10 files, or as many as you give with `--limit 3`. The totals always cover
-all files. Files where every line was run aren't listed.
+It shows 10 files, or as many as you say with `--limit 3`.
 
-Only the lines in the report are counted. A range such as `12-18` ends where a line
-was run, so it can include lines that the report leaves out. `coverage` leaves out
-blank lines and comments. Node lists them too, so there they are counted.
+**A line that was run isn't always a line that was checked.** A test can run code without
+looking at its result. With Node, a file that no test loads is missing from the report.
 
-**A line that was run isn't always a line that was checked.** A test can run code
-without looking at its result. And a file that no test loads may be missing from the
-report: Node leaves it out, while `--source` makes `coverage` include it.
+### `factory online`
 
-The command only reads the report. It runs no tests and changes nothing.
-
-## Checking for known security problems
-
-See if a Python project uses a package version with a known security problem. Run
-this in the project's own Python environment, so that `pip freeze` lists the
-project's packages:
+Check a website after its launch, if its files go online as they are, without a build step.
+Switch to `main` and pull first, so that your folder has the same version.
 
 ```sh
-pip freeze | factory vulnerable
+factory online https://my-app.vercel.app path/to/project
 ```
 
-It looks up each `name==version` line in [PyPI](https://pypi.org)'s data and prints a
-line for each problem: the package, the version, the problem's id, a CVE id (the
-number most other places use for it) if there is one, and the versions that fix it.
-For example, shortened, for an old version of jinja2:
+If all is well, it prints lines like these:
 
 ```text
-jinja2 2.4.1: PYSEC-2014-82 (CVE-2014-0012), fixed in 2.7.3, 2.7.2
-...
-jinja2 2.4.1: GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516), fixed in 3.1.6
-error: found 9 known security problems in 1 package
+the page opens without a login
+online and the same as in the project: index.html, style.css, greet.js, app.js
+asked for 13 files and folders that must stay off the website, and none can be opened
 ```
 
-Problems that have been withdrawn don't count. If everything was checked and nothing
-was found, it says `no known security problems in 8 packages`, with your number.
+It gives an error if the page asks for a login, a file differs or is missing, or a private file
+can be opened. Private are `.git/`, the factory's own files and what `.vercelignore` names.
+[The launch guide](launch.md) says what to do with an error.
 
-A line that isn't `name==version`, and a package that can't be looked up, get an
-error line that says it was not checked. The others are still checked. The command
-ends with an error code if it found a problem or couldn't check something, also if it
-got no packages at all.
+It can't see:
 
-A project installed from its own folder is such a line, so the command then ends
-with an error. `pip freeze --exclude-editable` leaves out the packages installed in
-editable mode, as with `pip install -e`. `pip freeze` also leaves out pip itself,
-unless you add `--all`.
+- if the page works
+- all of `.git/`, because it asks only for a few well-known files
+- files that a script loads while it runs, or that a web app manifest names
+- files from other websites, and more than 300 private ones
 
-The command changes and installs nothing. Only package names and versions are sent to
-PyPI, which is free and needs no account.
+## Experiments and scores
+
+### `factory experiment`
+
+Try many machine learning models and compare them. This shows the plan of a finished example:
+
+```sh
+factory experiment plan examples/digits/experiment
+```
+
+[Machine learning experiments](experiments.md) explains the rest.
+
+### `factory benchmark`
+
+Measure how well the factory builds, with its own old tasks. This lists them:
+
+```sh
+factory benchmark list
+```
+
+[Benchmark](benchmark.md) explains the rest.
+
+## Commands for the agents
+
+Claude's agents type these, and you rarely need them. `/run-task` uses most of them,
+`/run-queue` uses `next` and `together`, `/run-idea` uses `plan`, and `/take-pictures` uses
+`pictures`. In the examples, 12 is the number of an issue.
+
+### `factory task`
+
+Checks that an issue may be built, such as that the owner wrote it and it is labeled `ready`.
+Then it prints the task.
+
+```sh
+gh api repos/OWNER/REPO/issues/12 | factory task
+```
+
+### `factory plan`
+
+Checks the plan for a [small app](ideas.md). With `--step 2` it shows only that step, for the
+builder. With `--stories` it shows only the hidden tests, for the tester.
+
+```sh
+factory plan < plan.md
+```
+
+### `factory next`
+
+Picks the next task and claims it, so that no other run takes it. **It writes to the run log on
+GitHub.** [`/run-queue`](../.claude/skills/run-queue/SKILL.md) shows how to put GitHub's open
+issues and pull requests in the file.
+
+```sh
+factory next < open.json
+```
+
+If there is nothing to do, it prints `Stop:` and the reason. `--now` ignores the working hours
+and the nightly limit.
+
+### `factory together`
+
+Shows which tasks change different files, so that they can be built at the same time. Give it up
+to 30 tasks with the files that their plans change. `docs/**` is everything in `docs`.
+
+```sh
+factory together <<'END'
+[
+  {"number": 12, "files": ["src/app.py", "docs/**"]},
+  {"number": 14, "files": ["src/clock.py"]},
+  {"number": 15, "files": ["docs/start.md"]},
+  {"number": 16, "files": []}
+]
+END
+```
+
+It prints the largest group that fits, and why the others wait:
+
+```text
+Together: 12, 14
+Waiting:
+  15: clashes with 12 on docs/start.md (12 lists docs/**)
+  16: lists no files, so it can't be grouped
+```
+
+### `factory specialists`
+
+Lists the [specialists](specialists.md), extra instructions for one kind of work. With one or
+two names, it shows the part for the `builder` or the `reviewer`. More than two are refused.
+
+```sh
+factory specialists
+factory specialists data-cleaner --for builder
+```
+
+### `factory record`
+
+Adds a step or a result of a task to the run log. **It writes to GitHub.** `RUN` is the name
+that `factory next` printed.
+
+```sh
+factory record RUN 12 build --model opus
+```
+
+It fails if another run has taken over. `factory record --help` lists the steps.
+
+### `factory changes`
+
+Fails if the branch changes a file that `factory.toml` protects.
+
+```sh
+factory changes
+```
+
+### `factory copy`
+
+Copies the last commit to a new folder for the reviewer, without a connection to GitHub. It
+prints which commit that is.
+
+```sh
+factory copy ../review-12
+```
+
+### `factory unchanged`
+
+Fails if the work, or its branch on GitHub, is no longer the commit that was reviewed. It finds
+a change, but can't prevent one. `COMMIT` is what `factory copy` printed.
+
+```sh
+factory unchanged claude/factory-12 COMMIT
+```
+
+### `factory pictures`
+
+Puts pictures online, and prints the text that shows them in a pull request. **It pushes them
+to a branch of their own,** `claude/factory-pictures`.
+
+```sh
+factory pictures OWNER/REPO 12 result-phone.png
+```

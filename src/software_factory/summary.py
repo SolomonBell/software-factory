@@ -195,7 +195,7 @@ def _factory_pulls(items: list[dict]) -> dict[int, dict]:
     """The factory's own pull requests, by the number of their task."""
     pulls = {}
     for item in items:
-        branch = queue._branch(item) if "head" in item else None
+        branch = queue.branch_of(item) if "head" in item else None
         if found := re.fullmatch(r"claude/factory-(\d+)", branch or ""):
             pulls[int(found[1])] = item
     return pulls
@@ -212,8 +212,8 @@ def _given_up(
     The last attempt of the run that is still working isn't cut off yet.
     """
     found = []
-    for number in sorted(queue._ready(list(issues.values()))):
-        history = queue._since_last_result(entries, number)
+    for number in sorted(queue.ready_numbers(list(issues.values()))):
+        history = queue.since_last_result(entries, number)
         if number in pulls or not history or history[-1].run == working:
             continue
         attempts = sum(entry.event == runlog.START for entry in history)
@@ -231,7 +231,7 @@ def _working_run(log: list[Entry], now: datetime) -> str | None:
 
 def _undos(items: list[dict]) -> list[str]:
     """Pull requests that undo a change. The queue waits for them."""
-    branches = [(queue._branch(item) or "", item) for item in items if "head" in item]
+    branches = [(queue.branch_of(item) or "", item) for item in items if "head" in item]
     return [
         _line(item["number"], item, item)
         for branch, item in branches

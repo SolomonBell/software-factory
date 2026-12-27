@@ -29,18 +29,20 @@ used in a real task.
 | [Model tuner](../.claude/specialists/model-tuner.md) | Looks for better settings of a model, and tells luck from progress | Not yet |
 | [Page builder](../.claude/specialists/page-builder.md) | Builds a new page with all its states, such as empty, full and broken | Not yet |
 | [Report writer](../.claude/specialists/report-writer.md) | Writes up results so that no sentence says more than the numbers | Not yet |
-
-## Planned
-
-These 14 come next, in small groups:
-
-| Kind of work | Specialists |
-| --- | --- |
-| Data | SQL writer |
-| Machine learning | Neural network builder, image model builder, text model builder |
-| Security | Login builder, secret keeper |
-| Apps | API builder, database designer, service connector |
-| Computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
+| [SQL writer](../.claude/specialists/sql-writer.md) | Answers a question with a database query that counts nothing twice | Not yet |
+| [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Not yet |
+| [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Not yet |
+| [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
+| [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Not yet |
+| [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Not yet |
+| [Algorithm solver](../.claude/specialists/algorithm-solver.md) | Solves puzzles such as a shortest path or a schedule, and proves the answer on small cases | Not yet |
+| [Neural network builder](../.claude/specialists/neural-network-builder.md) | Writes and trains a neural network, and shows if a simpler model does as well | Not yet |
+| [Image model builder](../.claude/specialists/image-model-builder.md) | Trains or uses a model that sorts pictures or finds things in them | Not yet |
+| [Text model builder](../.claude/specialists/text-model-builder.md) | Trains or uses a model that sorts texts or finds similar ones | Not yet |
+| [C memory fixer](../.claude/specialists/c-memory-fixer.md) | Repairs crashes, leaks and other memory mistakes in C and C++ | Not yet |
+| [Parallel code builder](../.claude/specialists/parallel-code-builder.md) | Lets a program do several things at once without mixing them up | Not yet |
+| [Network builder](../.claude/specialists/network-builder.md) | Builds programs that talk to each other directly, such as a chat server | Not yet |
+| [Simulation builder](../.claude/specialists/simulation-builder.md) | Imitates something real, such as a queue or a moving ball, and says how sure the answer is | Not yet |
 
 ## Where they fit in
 

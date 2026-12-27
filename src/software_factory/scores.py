@@ -77,7 +77,10 @@ def load(root: Path) -> Scores:
 
 
 def first_tries(root: Path) -> tuple[Version, ...]:
-    """One sum for each version and model, in the order in which they first appear."""
+    """One sum for each version and model, in the order in which they first appear.
+
+    If a version had two rounds, each task counts twice.
+    """
     versions: dict[tuple[str, str], list[dict]] = {}
     for result in _results(root / FIRST_TRIES, is_first_try=True):
         commit, model = result["commit"], result["model"]
@@ -194,7 +197,11 @@ def _runs(root: Path, results: list[dict], today: set[str]) -> list[_Group]:
 
 
 def _expected_at(root: Path, commit: object) -> set[str] | None:
-    """What a finished run had at a commit, or None if that can't be found."""
+    """What a finished run had at a commit, or None if that can't be found.
+
+    A copy without the full Git history lacks old commits. The user can get them with
+    git fetch --unshallow.
+    """
     if not _is_commit(commit):
         return None
     try:

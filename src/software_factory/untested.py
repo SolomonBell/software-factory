@@ -1,4 +1,9 @@
-"""Lists the lines that no test ran, from a coverage report in the LCOV format."""
+"""Lists the lines that no test ran, from a coverage report in the LCOV format.
+
+Only lines in the report count. Python's coverage leaves out blank lines and comments,
+but Node lists them, and Node 22 lists the test files too. A file that no test loads is
+missing from Node's report. With --source, coverage includes it.
+"""
 
 import re
 from pathlib import Path, PurePosixPath
