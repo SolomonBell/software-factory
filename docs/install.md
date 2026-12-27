@@ -63,8 +63,8 @@ If it is older, delete the `.venv` folder and use a newer one by name, such as
 `python3.13 -m venv .venv`.
 
 **The activation lasts only until you close the terminal.** In each new terminal, go to
-the `software-factory` folder and run the activate line again (not the `venv` line). Then you can go to
-any folder.
+the `software-factory` folder and run the activate line again (not the `venv` line)
+before you use `factory` or update it. Then you can go to any folder.
 
 Then install the command, and leave the folder, so that your project doesn't end up inside it:
 
