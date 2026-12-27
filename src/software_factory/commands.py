@@ -411,7 +411,7 @@ def run_experiment_final(args) -> list[str]:
 def run_experiment_compare(args) -> list[str]:
     found = experiment.load_plan(args.folder)
     tries = experiment.load_tries(args.folder, found)
-    data = training.current_data(args.folder, found)
+    data, _ = training.current_fingerprints(args.folder, found)
     results = experiment.load_results(args.folder)
     _print_safely(comparison.page(found, tries, results, data))
     return []

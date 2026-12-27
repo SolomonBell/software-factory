@@ -436,11 +436,12 @@ def _what_was_done(
     newest = experiment.trained(results, data)
     listed = {one.id for one in tries}
     failed = [one for one in newest.values() if one.status == FAILED]
-    took = _in_words(experiment.used_hours(results) * 3600)
+    seconds = experiment.used_hours(results) * 3600
+    took = "less than 1 second" if seconds < 1 else experiment.in_words(seconds)
     if plan.hours < 1:
-        limit = _amount(f"{plan.hours * 60:g}", "minute")
+        limit = experiment.amount(f"{plan.hours * 60:g}", "minute")
     else:
-        limit = _amount(f"{plan.hours:g}", "hour")
+        limit = experiment.amount(f"{plan.hours:g}", "hour")
     lines = [
         f"- {len(groups)} of {len(tries)} choices of settings on the list have a "
         f"score, with {plan.repeats} trainings each.",
@@ -499,20 +500,6 @@ def _time(seconds: float) -> str:
     if seconds < 60:
         return f"{seconds:.1f} s"
     return f"{seconds / 60:.1f} min" if seconds < 3600 else f"{seconds / 3600:.1f} h"
-
-
-def _in_words(seconds: float) -> str:
-    if seconds < 1:
-        return "less than 1 second"
-    for length, unit in ((1, "second"), (60, "minute")):
-        # Rounded first, so that 59.99 seconds are 1 minute and not 60 seconds.
-        if round(seconds / length, 1) < 60:
-            return _amount(f"{seconds / length:.1f}".removesuffix(".0"), unit)
-    return _amount(f"{seconds / 3600:.1f}".removesuffix(".0"), "hour")
-
-
-def _amount(number: str, unit: str) -> str:
-    return f"{number} {unit}" if number == "1" else f"{number} {unit}s"
 
 
 def _size(size: float) -> str:
