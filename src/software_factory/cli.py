@@ -40,6 +40,7 @@ from software_factory import (
     schedule,
     scores,
     settings,
+    specialists,
     summary,
     task,
     together,
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         online.OnlineError,
         outdated.OutdatedError,
         review.ReviewError,
+        specialists.SpecialistError,
         pulls.PullsError,
         untested.UntestedError,
     ) as error:
@@ -274,12 +276,25 @@ def _parser() -> argparse.ArgumentParser:
     )
     about = f"for {runlog.BUILD}: the model that the builder runs on"
     record.add_argument("--model", choices=runlog.MODELS, help=about)
+    record.add_argument(
+        "--specialist",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help=f"for {runlog.BUILD}: a specialist whose instructions the builder has. "
+        "Use it again for a second one",
+    )
     add_root(record)
     add_project(record)
 
     reasons = add("lessons", _lessons, "show why the reviewer sent work back")
     add_root(reasons)
     add_project(reasons)
+
+    knows = add("specialists", _specialists, "list the specialists, or show some")
+    knows.add_argument("names", nargs="*", metavar="name")
+    about = "whose part of the instructions to show"
+    knows.add_argument("--for", dest="reader", choices=specialists.READERS, help=about)
 
     own = add("copy", _copy, "copy the last commit to a new folder, for a review")
     own.add_argument("folder", type=Path)
@@ -757,9 +772,19 @@ def _record(args) -> list[str]:
         return [f"{runlog.CHANGES} needs --why, and nothing else takes it"]
     if args.model and args.event != runlog.BUILD:
         return [f"only {runlog.BUILD} takes --model"]
+    if args.specialist and args.event != runlog.BUILD:
+        return [f"only {runlog.BUILD} takes --specialist"]
+    specialists.check(specialists.load(), args.specialist)
     why = tuple(args.why)
     runs.record(
-        args.root, args.name, args.task, args.event, args.project, why, args.model
+        args.root,
+        args.name,
+        args.task,
+        args.event,
+        args.project,
+        why,
+        args.model,
+        tuple(args.specialist),
     )
     print(f"task {args.task}: {args.event}")
     return []
@@ -767,6 +792,17 @@ def _record(args) -> list[str]:
 
 def _lessons(args) -> list[str]:
     _print_safely(lessons.text(_entries(args)))
+    return []
+
+
+def _specialists(args) -> list[str]:
+    if bool(args.names) != bool(args.reader):
+        return ["a name and --for go together"]
+    found = specialists.load()
+    if args.names:
+        _print_safely(specialists.instructions(found, args.names, args.reader))
+    else:
+        _print_safely(specialists.choices(found))
     return []
 
 
