@@ -84,8 +84,8 @@ use: A column holds dates.
 1. The first step
 ```
 
-Five specialists have skills so far: the data cleaner, the security hole fixer, the phone layout
-fixer, the accessibility fixer and the chart maker. The other 27 come next.
+Twenty-one of the 32 have skills so far. Their names have a folder in
+[`.claude/specialists`](../.claude/specialists). The others come next.
 
 ## Does a longer page help?
 

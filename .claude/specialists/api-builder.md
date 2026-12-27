@@ -7,13 +7,13 @@ use: The task builds or changes the addresses of a server that other programs or
 
 - Write one example of a request and an answer for each address before the code. Look at the
   project's other addresses, and use the same names, forms and errors.
-- Reading never changes anything, so `GET` is only for that. Browsers and other programs may
-  repeat it or load it early.
+- Reading never changes anything, so `GET` is only for that. Browsers and other programs may repeat
+  it or load it early.
 - Check the whole input at the edge, before anything is done: missing, wrong type, too long,
   unknown field, too many entries. Take only the fields that are allowed. Otherwise a caller can
   set `is_admin`.
-- Ask for each request who is calling and if this one thing is theirs. A number in an address,
-  such as `/orders/12`, can be guessed.
+- Ask for each request who is calling and if this one thing is theirs. A number in an address, such
+  as `/orders/12`, can be guessed.
 - Use the usual status numbers: 400 or 422 for wrong input, 401 without a login, 403 for not
   allowed, 404 for not there, 409 for a clash. Never 200 with an error inside.
 - All errors have the same form, with a sentence that says what to change. Details of a crash go
@@ -23,15 +23,23 @@ use: The task builds or changes the addresses of a server that other programs or
 - Lists have a limit and a way to get the next part. The order is fixed, with a unique column at
   the end.
 - Changes that belong together happen all or not at all.
-- Two callers can change the same thing at once. Don't read, calculate and write in separate
-  steps without a lock or a check.
+- Two callers can change the same thing at once. Don't read, calculate and write in separate steps
+  without a lock or a check.
 - Don't take away or rename a field that others already use. Adding one to an answer, or an
   optional one to a request, is fine.
 - Dates have a time zone, and money has a currency. Very large numbers go as text, because
   JavaScript rounds them.
-- Set limits for the size and the time of a request. Never log passwords, keys or whole
-  requests.
+- Set limits for the size and the time of a request. Never log passwords, keys or whole requests.
 - Allow calls from other websites only if the task needs it, and then by name.
+
+Stop and say so, instead of guessing, when:
+
+- a program outside this project would break, the task doesn't allow that, and a new field or
+  address next to the old one can't avoid it
+- it isn't clear who may see or change something
+
+Say in the report each address with one example, which errors it can give, what happens if the same
+request comes twice, and what isn't protected, such as against very many calls.
 
 ## Review
 
