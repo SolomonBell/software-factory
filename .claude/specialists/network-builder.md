@@ -9,8 +9,8 @@ use: The task works directly with connections between computers, such as sockets
   order, the largest size, and what follows an error.
 - TCP is a stream and knows no messages. One `recv` can give half a message or two and a half.
   Collect bytes, and cut them by a length in front or an end mark.
-- `send` may send only a part. Use `sendall` or a loop. An empty answer from `recv` means that
-  the other side is done.
+- `send` may send only a part. Use `sendall` or a loop. With TCP, an empty answer from `recv`
+  means that the other side is done.
 - Check a length that came from outside before you make room for it.
 - UDP packets get lost, come twice or in another order. Add numbers, repeats and a limit if that
   matters. Keep them below about 1,200 bytes.

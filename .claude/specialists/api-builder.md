@@ -25,7 +25,8 @@ use: The task builds or changes the addresses of a server that other programs or
 - Changes that belong together happen all or not at all.
 - Two callers can change the same thing at once. Don't read, calculate and write in separate
   steps without a lock or a check.
-- Don't take away or rename a field that others already use. Adding one is fine.
+- Don't take away or rename a field that others already use. Adding one to an answer, or an
+  optional one to a request, is fine.
 - Dates have a time zone, and money has a currency. Very large numbers go as text, because
   JavaScript rounds them.
 - Set limits for the size and the time of a request. Never log passwords, keys or whole

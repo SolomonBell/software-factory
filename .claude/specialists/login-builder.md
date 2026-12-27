@@ -8,9 +8,12 @@ use: The task builds or changes how people sign up, sign in, stay signed in, res
 - Use what the project's framework offers, or a widely used free library. Never invent how
   passwords, tokens or signatures work.
 - Save passwords only with a slow method made for them, such as Argon2id, scrypt or bcrypt, with
-  the library's current settings. bcrypt ignores what comes after 72 bytes.
-- Follow today's advice for passwords: at least 8 letters, better 15, long ones allowed, pasting
-  allowed, no rule about special characters.
+  the library's current settings. bcrypt takes only 72 bytes. Some versions silently ignore the
+  rest, and others stop with an error. Prefer Argon2id, or refuse longer passwords with a clear
+  message.
+- Ask for at least 15 characters if the password is all that is needed, or 8 with a second
+  factor. Allow at least 64, spaces and pasting. Have no rule about special characters. Refuse
+  very common passwords with a list saved in the project.
 - Wrong password and unknown address give the same answer and take about as long. That also
   counts for "forgot my password" and for signing up.
 - Limit the tries for each account and each sender, and make the wait longer. Never lock an

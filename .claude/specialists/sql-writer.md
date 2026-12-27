@@ -1,6 +1,6 @@
 ---
 name: sql-writer
-use: The task answers a question with a database query, or repairs a query that gives wrong or slow results. Not for designing the tables, or for closing an SQL injection.
+use: The task answers a question with a database query, or repairs a query that gives a wrong result. Not for a query that is right but slow, for designing the tables, or for closing an SQL injection.
 ---
 
 ## Build
@@ -11,15 +11,16 @@ use: The task answers a question with a database query, or repairs a query that 
   month". Every join and group must keep that true.
 - A join to a table with several matches repeats rows, and then sums and counts are too large.
   Add up each side alone first, and join afterwards.
-- A left join turns into an inner one if `WHERE` asks something about its right side. Put that
-  condition into `ON`.
+- A left join turns into an inner one if `WHERE` compares a column of its right side with a
+  value. Put that condition into `ON`. Only `IS NULL`, to find rows without a match, belongs in
+  `WHERE`.
 - `NULL` is neither equal nor unequal to anything. `NOT IN` finds nothing if its list has one
   `NULL`, so use `NOT EXISTS`. `COUNT(column)` leaves gaps out, and `COUNT(*)` counts them.
 - Decide what a group with no rows shows: 0, a gap or no line at all.
 - For a time span, use "from this moment on, and before that one", never `BETWEEN` with a last
   day. Say which time zone a day belongs to.
 - Dividing two whole numbers drops the rest in many databases. Watch for a division by zero.
-- `LIMIT` without a full `ORDER BY` gives different rows each time. Break ties with a unique
+- `LIMIT` without a full `ORDER BY` can give different rows each time. Break ties with a unique
   column.
 - Name the columns you need instead of `*`. Break a long query into named steps with `WITH`.
 - Use only what this project's database can do. SQLite, PostgreSQL and MySQL differ in dates,
