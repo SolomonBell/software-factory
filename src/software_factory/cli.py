@@ -120,10 +120,6 @@ def _add_setup(add: Add) -> None:
 
 def _add_checks(add: Add) -> None:
     """Look for problems in a project, a change or a website."""
-    protects = add("protects", commands.run_protects, "say if a path is off limits")
-    protects.add_argument("path")
-    _add_root(protects)
-
     scan = add(
         "secrets", commands.run_secrets, "find passwords and keys in new commits"
     )

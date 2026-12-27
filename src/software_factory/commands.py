@@ -223,12 +223,6 @@ def _text_or_not_set(text: str | None) -> str:
     return textwrap.indent(text or "", "  ").strip() or "not set"
 
 
-def run_protects(args) -> list[str]:
-    protected = settings.load(args.root).protects(args.path)
-    print(f"{args.path}: {'protected' if protected else 'not protected'}")
-    return []
-
-
 def run_secrets(args) -> list[str]:
     return _guard("secrets", args)
 
