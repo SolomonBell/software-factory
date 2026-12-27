@@ -57,6 +57,8 @@ The database designer and the SQL writer planned [a small library](examples/libr
 answered questions with it.
 The algorithm solver planned [a small conference](examples/timetable/README.md) with as few time
 slots as possible.
+The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md), with
+one and with two people serving.
 The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
