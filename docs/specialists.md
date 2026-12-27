@@ -12,14 +12,14 @@ used in a real task.
 | Specialist | What it is for | Used in a real task |
 | --- | --- | --- |
 | [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Once, for [a table of penguins](../examples/penguins) |
-| [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Not yet |
+| [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Once, for [the sex of a penguin](../examples/penguins) |
 | [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | [Once](status.md#13-specialists) |
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | [Once](status.md#13-specialists) |
 | [Accessibility fixer](../.claude/specialists/accessibility-fixer.md) | Makes a page usable with a keyboard or a screen reader, and with enough contrast | [Once](status.md#13-specialists) |
 | [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Once, for [a chart of penguins](../examples/penguins) |
 | [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
 | [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
-| [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Not yet |
+| [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Once, for [the sex of a penguin](../examples/penguins) |
 | [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
 | [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | Not yet |
 | [Package updater](../.claude/specialists/package-updater.md) | Moves a project to newer versions of what it uses, or takes out what it doesn't need | Not yet |
