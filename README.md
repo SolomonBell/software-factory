@@ -66,6 +66,7 @@ not tried. You can look at most of what they made:
 | [Handwritten digits](examples/digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder |
 | [Chat](examples/chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder |
 | [Library page](examples/library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder |
+| [Library sign-in](examples/library-login/README.md) | The same page, where only signed-in staff can return a book. An example to learn from, not ready for a real website | Login builder, secret keeper |
 | [Wine](examples/wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner |
 | [Old C library](examples/c-memory/README.md) | A real memory mistake in C, made visible and repaired | C memory fixer |
 

@@ -179,6 +179,7 @@ explains the design.
 | [`examples/digit-network`](../examples/digit-network) | A small neural network that reads handwritten digits, next to a simpler model |
 | [`examples/chat`](../examples/chat) | A tiny chat between several windows on one computer, with its own server |
 | [`examples/library-page`](../examples/library-page) | A web page for the made-up library, with its own small server and API |
+| [`examples/library-login`](../examples/library-login) | The same page with a sign-in, so that only the staff can return a book |
 | [`examples/wine-columns`](../examples/wine-columns) | Four versions of a small wine model, and whether new columns or better settings help more than luck |
 | [`examples/c-memory`](../examples/c-memory) | A real memory mistake in an old C library, its repair, and how to see both |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
