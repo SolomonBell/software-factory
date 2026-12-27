@@ -55,7 +55,6 @@ the first launch, TestIdea.
 - **Vercel also makes a preview of each branch** that is pushed, before anyone merges it. With
   Vercel's normal settings, a preview asks for a login to your Vercel account, so strangers
   can't open it. Don't switch that protection off.
-
 - **Anyone with the link can open the app,** so nothing private belongs in it.
 - **Undo works for the website too.** Merging the pull request from `/undo-change`
   puts the earlier version back.
