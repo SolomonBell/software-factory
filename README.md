@@ -7,7 +7,7 @@ you, [these words](docs/using-it.md#words-to-know) help.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
-**So far,** by December 27, 2026, it has built 66 small tasks for this repo and one whole app from
+**So far,** by December 27, 2026, it has built 68 small tasks for this repo and one whole app from
 a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
 the factory. Nobody should rely on it, and its code is in a private repo.
 
@@ -54,7 +54,7 @@ rules, a list of when to stop, checks for the reviewer, and step-by-step skills 
 opens when a task needs them. You can [change them for a project or add your
 own](docs/your-specialists.md).
 
-By December 27, 2026, thirteen have done a real task. For example, the data cleaner cleaned
+By December 27, 2026, fifteen have done a real task. For example, the data cleaner cleaned
 [a table of penguins](examples/penguins/README.md), the security hole fixer made TestIdea run only
 its own files, and the database designer and the SQL writer planned
 [a small library](examples/library/README.md) and answered questions with it. The algorithm solver
@@ -84,7 +84,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [13 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other 19, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [15 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other 17, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

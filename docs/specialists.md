@@ -36,14 +36,14 @@ The table says which ones were used in a real task.
 | [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
 | [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Not yet |
 | [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Not yet |
-| [Algorithm solver](../.claude/specialists/algorithm-solver.md) | Solves puzzles such as a shortest path or a schedule, and proves the answer on small cases | Not yet |
+| [Algorithm solver](../.claude/specialists/algorithm-solver.md) | Solves puzzles such as a shortest path or a schedule, and proves the answer on small cases | Once, for [a small conference](../examples/timetable) |
 | [Neural network builder](../.claude/specialists/neural-network-builder.md) | Writes and trains a neural network, and shows if a simpler model does as well | Not yet |
 | [Image model builder](../.claude/specialists/image-model-builder.md) | Trains or uses a model that sorts pictures or finds things in them | Not yet |
 | [Text model builder](../.claude/specialists/text-model-builder.md) | Trains or uses a model that sorts texts or finds similar ones | Not yet |
 | [C memory fixer](../.claude/specialists/c-memory-fixer.md) | Repairs crashes, leaks and other memory mistakes in C and C++ | Not yet |
 | [Parallel code builder](../.claude/specialists/parallel-code-builder.md) | Lets a program do several things at once without mixing them up | Not yet |
 | [Network builder](../.claude/specialists/network-builder.md) | Builds programs that talk to each other directly, such as a chat server | Not yet |
-| [Simulation builder](../.claude/specialists/simulation-builder.md) | Imitates something real, such as a queue or a moving ball, and says how sure the answer is | Not yet |
+| [Simulation builder](../.claude/specialists/simulation-builder.md) | Imitates something real, such as a queue or a moving ball, and says how sure the answer is | Once, for [the waiting line of a cafe](../examples/waiting-line) |
 
 ## Where they fit in
 

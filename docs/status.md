@@ -109,7 +109,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Thirteen specialists, each used in a real task that named it. Only the data cleaner's
+- **Working:** Fifteen specialists, each used in a real task that named it. Only the data cleaner's
   page was [compared with an older one](specialists.md#does-a-longer-page-help). In a real task, the planner has never
   picked a specialist that the task didn't name. It did so once in a made-up project
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -147,6 +147,11 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   - The database designer and the SQL writer, in this repo. They planned [the database of a small
     made-up library](../examples/library/README.md), moved it to a better structure without losing
     anything, and answered three questions with it
+  - The algorithm solver, in this repo. It planned [a small made-up
+    conference](../examples/timetable/README.md) in 6 time slots and proved that 5 aren't enough
+  - The simulation builder, in this repo. It imitated [the waiting line of a made-up
+    cafe](../examples/waiting-line/README.md) and says how sure its answer is. The reviewer sent
+    it back once, because two columns of the output ran together for a very quiet cafe
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
