@@ -1,17 +1,32 @@
 # Software factory
 
-You write a task on GitHub, and a team of Claude agents plans it, builds it, tests it and
-reviews it. You get finished work with an explanation, and decide if it goes in. It works by
-itself, on a schedule, with Claude usage that would otherwise be left over. If GitHub is new to
-you, [these words](docs/using-it.md#words-to-know) help.
+You describe a task on GitHub. A team of Claude agents plans it, builds it, tests it and reviews it,
+and hands you the finished work with an explanation. You decide if it goes in. It runs by itself on a
+schedule, with Claude usage that would otherwise be left over.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
-**So far,** by December 27, 2026, it has built 77 small tasks for this repo and one whole app from
-a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
-the factory. Nobody should rely on it, and its code is in a private repo.
-
 <img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
+
+*[TestIdea](https://testidea.vercel.app), a planner that the factory built from a written idea and that
+is online. It only tests the factory, so nobody should rely on it.*
+
+## What it has done
+
+By December 27, 2026, three days after the first line of code:
+
+- **78 small tasks** built for this repo, each as a pull request with tests and a review. By the last
+  [count](docs/status.md#the-numbers-so-far), the reviewer had approved 53 of 73 at the first try.
+- **One whole app,** in 17 steps, with [hidden tests](docs/status.md#the-two-apps-from-an-idea) that the
+  builder never saw.
+- **Real work for 31 of its 32 specialists,** from a database to a memory mistake in C. [Thirteen
+  examples](examples/README.md) show most of it.
+
+**Start with these three** if you have five minutes:
+
+1. [One real task, step by step](docs/status.md#one-real-task-step-by-step), from the issue to the merge.
+2. [Decisions and failures](docs/decisions.md): why it is built this way, and what went wrong.
+3. [The old C library](examples/c-memory/README.md), an example of what it can do.
 
 ## How it works
 
@@ -30,129 +45,100 @@ flowchart TD
     pull --> merge["<b>7. Merge</b><br/>you decide"]
 ```
 
-- **The planner, the builder and the reviewer** are Claude three times, each with its own job.
-  They don't share a conversation, so the reviewer isn't influenced by what the builder thought.
-- **The automatic checks** are ordinary Python code. Rules that matter shouldn't depend on an
-  agent reading its instructions well.
-- **A schedule** starts the work, and up to three builders can work at the same time.
-- **For a whole app,** you write an idea instead of a task. A planner turns it into steps, and at
-  the end a tester uses the app like a visitor would, with checks that the builder isn't given.
+- **Three agents, three conversations.** The reviewer gets the task and a copy of the work, but not the
+  builder's explanation. An explanation can make a mistake sound right.
+- **Code decides what matters most.** Ordinary Python checks the tests, looks for passwords and refuses
+  changes to protected files, because an agent can misread an instruction.
+- **Specialists add know-how.** The planner can pick up to two of [32 pages](docs/specialists.md), each
+  for one narrow kind of work, such as cleaning a table. The builder gets the typical mistakes, and the
+  reviewer gets the checks. You can [change them or add your own](docs/your-specialists.md).
+- **It works in parallel.** Up to three builders work at once, each in its own copy.
+- **For a whole app,** you write an idea instead of a task. It becomes a plan with steps, and at the end
+  a tester uses the app like a visitor would.
 
-The solid lines have done real work many times. The dotted lines are new: only a few
-tasks have used them so far.
+The solid lines have done real work many times. The dotted lines are newer: for real tasks, the
+planner has only used specialists that the task named.
 
-[How it works](docs/how-it-works.md) follows one task through all the parts.
-
-## The specialists
-
-A specialist is a page of know-how for one narrow kind of work: what usually goes wrong there,
-and how to check it. The planner picks up to two for a task. The builder follows the first half
-of the page, and the reviewer checks the second. If none fits, the builder works alone.
-
-There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Each has
-rules, a list of when to stop, checks for the reviewer, and step-by-step skills that the builder
-opens when a task needs them. You can [change them for a project or add your
-own](docs/your-specialists.md).
-
-By December 27, 2026, 29 have done a real task. The other three are written and reviewed, but
-not tried. You can look at most of what they made:
-
-| Example | What it shows | Built with |
-| --- | --- | --- |
-| [Penguins](examples/penguins/README.md) | A messy table, cleaned and drawn, and a model that guesses the sex of a penguin | Data cleaner, chart maker, table model builder, model checker |
-| [Library page](examples/library-page/README.md) | A small library in the browser, with a search and the late books | API builder, page builder |
-| [Old C library](examples/c-memory/README.md) | A real memory mistake in C, made visible and repaired | C memory fixer |
-| [Wine](examples/wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner |
-
-[All examples](examples/README.md) are in one table, with what you need to try them.
-
-[Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
-real task.
-
-## What exists today
-
-**Working** means it has done real work. **Not proven yet** means it is built and tested, but
-hasn't done its real job, or not completely.
-
-| Phase | Working | Not proven yet | Not built |
-| --- | --- | --- | --- |
-| 1. Foundation | Task form, tests, check for passwords | GitHub's lock on `main`, which is only free for public repos | |
-| 2. One task at a time | Planner, builder, reviewer | | |
-| 3. Runs by itself | Schedule, task list, pausing, going on after Claude's usage limit | A new run that takes over from a dead one | |
-| 4. Idea to app | A small app from a written idea | | |
-| 5. Get it online | Launch with Vercel | Undoing a bad change | |
-| 6. Measure | Report, dashboard, benchmark | | |
-| 7. Improve itself | Testing its own new rules, and rejecting one | A rule that makes it better | |
-| 8. Parallel builders | Up to three at once | | |
-| 9. Many projects | Two projects in one run | | |
-| 10. Checking agents | Suggestions for security, docs, tests and packages | | |
-| 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
-| 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [29 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other three, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
-
-[What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
-comes next.
+[How it works](docs/how-it-works.md) follows one task through all the parts, and shows where to start
+in the [code](src/software_factory). The program needs only Python and git, and no other packages.
 
 ## What keeps it safe
 
-- **A run never puts its own work into the project.** That takes a separate step afterwards. It
-  is the owner's choice. For now, the owner has handed it to Claude for work from the project's
-  outline that the tests and the reviewer passed.
+- **A run never merges its own work.** That is a separate step and the owner's choice. For now, the
+  owner lets Claude do it for planned work that the tests and the reviewer passed.
 - **Agents can't quietly change their own rules.** A check fails if a task touches the agents'
   instructions, the schedule or the checks that GitHub runs.
 - **It never spends money.** It uses a Claude subscription and otherwise only free things.
 - **Nothing goes online without a yes** to an app's first launch.
-- **It stops instead of guessing.** After two rounds of review without approval, or when something
-  is unclear, the task goes back to the owner.
+- **It stops instead of guessing.** If something is unclear, or the reviewer isn't happy after two
+  rounds of repairs, the task goes back to the owner.
 
-Some of these are checked by code, and some are only instructions to an agent. [How it
-works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
+Code checks some of these, and others are only instructions to an agent. [This
+list](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
+
+## What works today
+
+**Works** means it has done real work. **Not yet** is not built, or built and tested but without a real
+job so far. [What exists, in detail](docs/status.md) has the evidence for each line.
+
+| Phase | Works | Not yet |
+| --- | --- | --- |
+| 1. Foundation | Task form, tests, check for passwords | GitHub's lock on `main`, which is only free for public repos |
+| 2. One task at a time | Planner, builder, reviewer | |
+| 3. Runs by itself | Schedule, task list, pausing, going on after Claude's usage limit | Taking over from a run that was cut off for good |
+| 4. Idea to app | A small app from a written idea | |
+| 5. Get it online | Launch with Vercel | Undoing a bad change |
+| 6. Measure | Report, dashboard, benchmark | |
+| 7. Improve itself | Testing a rule that it wrote for itself, and rejecting it | A rule that makes it better |
+| 8. Parallel builders | Up to three at once | |
+| 9. Many projects | Two projects in one run | |
+| 10. Checking agents | Suggestions for security, docs, tests and packages | |
+| 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it, and a license for others |
+| 12. Full-size app | A planner for a whole semester | |
+| 13. Specialists | [31 of 32](docs/specialists.md#the-list) in real tasks | The last one, a real project's own changes to them, and machine learning on a real project |
 
 ## What it can't do
 
 - **Guarantee good work.** The reviewer is a Claude agent too, and can miss a mistake.
-- **Judge if an idea is good.** It builds what the task says. Claude wrote most of the tasks and
-  both ideas for TestIdea, so it isn't proven how well it works with someone's own idea.
-- **See how much Claude usage is left.** It works until it is cut off.
-- **Improve itself, as far as is known.** No change that it made to its own instructions has
-  raised its score yet.
+- **Judge if an idea is good.** Claude wrote most of the tasks and both ideas for TestIdea, so it isn't
+  proven how well it works with someone's own idea.
+- **See how much Claude usage is left.** It works until it is cut off, and goes on after the reset.
+- **Improve itself, as far as is known.** No change that it made to its own instructions has raised its
+  score yet.
 - **Try an app on a real phone.** It uses a browser on a computer, set to a phone's size.
 - **Work for a team.** It takes tasks only from the one owner of the repo.
 
-[Decisions and failures](docs/decisions.md) has an honest list of what went wrong.
+## Run the program
 
-## Try the program
-
-The [license](LICENSE) lets you read the code, but not copy, change or use it without written
-permission from Solomon Bell. The owner starts like this, in a copy made with `git clone`, with
-Python 3.11 or newer on a Mac or Linux:
+The [license](LICENSE) lets you read everything here. To run, copy or change it, you need written
+permission from Solomon Bell. Then you need Python 3.11 or newer and git, on a Mac or Linux. [Windows](docs/using-it.md#working-on-the-factory-itself)
+has its own lines.
 
 ```sh
+git clone https://github.com/SolomonBell/software-factory
+cd software-factory
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest            # the tests
-factory report    # what the factory built. It reads the log from GitHub
+factory report    # what the factory built, from its log on GitHub
+pytest            # the tests, about two minutes or longer
 ```
-
-[Using the factory](docs/using-it.md) explains the daily use, such as giving it a task or pausing
-it, and the setup on Windows.
 
 ## Guides
 
-| Guide | For |
-| --- | --- |
-| [Using the factory](docs/using-it.md) | Giving it work, and what is in which folder |
-| [What exists, in detail](docs/status.md) | Every phase, the numbers and what comes next |
-| [How it works](docs/how-it-works.md) | One task from start to finish, and the design |
-| [Decisions and failures](docs/decisions.md) | Why it is built this way, and what failed |
-| [Specialists](docs/specialists.md) | What each one is for, and how they work |
-| [Change or add a specialist](docs/your-specialists.md) | Give one your own rules or steps, or write a new one |
-| [From an idea to an app](docs/ideas.md) | Having it build an app |
-| [Putting an app online](docs/launch.md) | The launch steps |
-| [Machine learning experiments](docs/experiments.md) | Searching for the best model |
-| [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
-| [Commands](docs/commands.md) | The `factory` commands, with examples |
-| [Install in another repo](docs/install.md) | Using it on another project |
-| [The list of projects](docs/projects.md) | Letting it work on several projects |
-| [Schedule](docs/schedule.md) and [merge rules](docs/merge-rules.md) | Settings on Claude and GitHub |
+- **Use it:** [daily use](docs/using-it.md), [from an idea to an app](docs/ideas.md), [putting an app
+  online](docs/launch.md), [all commands](docs/commands.md)
+- **Understand it:** [how it works](docs/how-it-works.md), [decisions and failures](docs/decisions.md),
+  [the benchmark](docs/benchmark.md), [what exists, in detail](docs/status.md)
+- **Specialists:** [the list](docs/specialists.md), [change or add one](docs/your-specialists.md),
+  [examples of their work](examples/README.md), [searching for the best machine learning
+  model](docs/experiments.md)
+- **Set it up:** [install it in another repo](docs/install.md), [several projects](docs/projects.md),
+  [the schedule](docs/schedule.md), [merge rules](docs/merge-rules.md)
+
+New to GitHub? [These words](docs/using-it.md#words-to-know) help.
+
+## Who made it
+
+Solomon Bell had the idea, set the goal and the rules, and decides what the factory may do. Claude
+agents wrote most of the code and the guides, partly through the factory itself.
