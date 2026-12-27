@@ -457,8 +457,57 @@ def test_a_stopped_task_that_goes_on_after_the_other_one_is_no_second_stop():
     one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
     two = log((1, "start"), (10, "build"), (81, "start"), (90, "pull-request"), task=2)
     lines = text(one + two).splitlines()
-    assert wait_line("1 time", 50) in lines
-    assert lines[-2:] == waiting_pace(1, 2, 40, "3.0")
+    assert wait_line("1 time", 51) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 39, "3.1")
+
+
+@pytest.mark.parametrize(
+    ("other", "waited", "average", "hourly"),
+    [
+        ([(59, "start"), (90, "pull-request")], 54, 36, "3.3"),
+        ([(30, "start"), (40, "pull-request")], 45, 35, "3.4"),
+    ],
+)
+def test_time_before_another_task_first_starts_is_part_of_the_wait(
+    other, waited, average, hourly
+):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    lines = text(one + log(*other, task=2)).splitlines()
+    assert wait_line("1 time", waited) in lines
+    assert lines[-2:] == waiting_pace(1, 2, average, hourly)
+
+
+@pytest.mark.parametrize(("last", "waited"), [(55, 5), (56, 0)])
+def test_only_a_long_silence_counts_while_another_task_has_no_restart(last, waited):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log((1, "start"), (last, "check"), (70, "pull-request"), task=2)
+    lines = text(one + two).splitlines()
+    assert (wait_line("1 time", waited) in lines) == bool(waited)
+    assert any("went on by themselves" in line for line in lines) == bool(waited)
+
+
+def test_a_long_wait_after_the_first_restart_is_a_second_stop():
+    one = log((0, "start"), (5, "build"), (60, "start"), (61, "pull-request"))
+    two = log(
+        (1, "start"), (10, "build"), (120, "start"), (130, "pull-request"), task=2
+    )
+    lines = text(one + two).splitlines()
+    assert wait_line("2 times", 109) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 21, "5.7")
+
+
+@pytest.mark.parametrize(("again", "times"), [(84, "1 time"), (85, "2 times")])
+def test_a_pause_between_two_restarts_is_a_new_stop_from_five_minutes(again, times):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log((1, "start"), (10, "build"), (again, "start"), task=2)
+    assert wait_line(times, 50 + again - 80) in text(one + two).splitlines()
+
+
+def test_idle_time_before_a_counted_stop_ended_is_no_second_stop():
+    # Task 2 first starts at 10 and goes on first, so only task 1 waited from 0 to 10.
+    one = log((0, "start"), (61, "start"), (80, "pull-request"))
+    two = log((10, "start"), (60, "start"), (70, "pull-request"), task=2)
+    assert wait_line("1 time", 60) in text(one + two).splitlines()
 
 
 def test_without_a_restart_nothing_is_said_about_waits():

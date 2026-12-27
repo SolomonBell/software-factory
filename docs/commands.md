@@ -40,14 +40,18 @@ agents use.
   Runs that stopped and went on by themselves: 1 time, waiting 47 min in all. This wait isn't working time.
   ```
 
-  If several tasks were stopped together, that is one stop. This line counts only the
-  time in which the run worked on no task at all. It appears only if there was such a
-  wait, covers only the project shown, and is not on the web page.
+  This line counts only the time in which the run worked on no task at all. If several
+  tasks were stopped together, that is one stop, even if they go on one after the other.
+  But if nothing happens for 5 minutes or more before the next one goes on, that counts
+  as another stop. The line appears only if there was such a wait, covers only the
+  project shown, and is not on the web page.
 
   The log has its limits. It doesn't say why a run stopped. If a task went on without a
   new `start`, the log doesn't show the stop, so the wait stays in that task's working
-  time. Waiting for your answer is not such a wait: if the same run starts a task again
-  after it went back to you, the time in between still counts.
+  time. The line above still counts it if another task got a new `start` and the run
+  recorded nothing for the 5 minutes or more right before that.
+  Waiting for your answer is not such a wait: if the same run starts a task again after
+  it went back to you, the time in between still counts.
 
   This is time, not Claude usage. The times of tasks built at the same time overlap,
   so the total can be longer than the time that really passed.
