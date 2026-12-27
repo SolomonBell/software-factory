@@ -109,7 +109,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Twenty specialists, each used in a real task that named it. Only the data cleaner's
+- **Working:** Twenty-four specialists, each used in a real task that named it. Only the data cleaner's
   page was [compared with an older one](specialists.md#does-a-longer-page-help). In a real task, the planner has never
   picked a specialist that the task didn't name. It did so once in a made-up project
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -161,6 +161,14 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   - The network builder and the parallel code builder, in this repo. They made [a tiny
     chat](../examples/chat/README.md). In a test, 100 people at once each got every message of the
     others exactly once and in the right order
+  - The API builder and the page builder, in this repo. They put [the small library on a web
+    page](../examples/library-page/README.md). It was tried in one browser on a computer, and not
+    on a real phone or with a screen reader
+  - The feature maker and the model tuner, in this repo. They tried to improve [a small wine
+    model](../examples/wine-columns/README.md) with new columns and better settings. Nothing
+    helped more than luck
+  - The data collector stopped once, and rightly so: the task named an address that the site's
+    owner closes to programs. So it doesn't count as used yet
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and

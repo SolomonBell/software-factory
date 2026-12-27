@@ -26,13 +26,13 @@ The table says which ones were used in a real task.
 | [Package updater](../.claude/specialists/package-updater.md) | Moves a project to newer versions of what it uses, or takes out what it doesn't need | Not yet |
 | [README writer](../.claude/specialists/readme-writer.md) | Writes a first page or guide that a newcomer can follow | Once, for the guides about [projects](projects.md) and [experiments](experiments.md) |
 | [Data collector](../.claude/specialists/data-collector.md) | Gets data from a public source, politely and with its license | Not yet |
-| [Feature maker](../.claude/specialists/feature-maker.md) | Makes new columns that help a model, without giving away the answer | Not yet |
-| [Model tuner](../.claude/specialists/model-tuner.md) | Looks for better settings of a model, and tells luck from progress | Not yet |
-| [Page builder](../.claude/specialists/page-builder.md) | Builds a new page with all its states, such as empty, full and broken | Not yet |
+| [Feature maker](../.claude/specialists/feature-maker.md) | Makes new columns that help a model, without giving away the answer | Once, for [a wine model](../examples/wine-columns) |
+| [Model tuner](../.claude/specialists/model-tuner.md) | Looks for better settings of a model, and tells luck from progress | Once, for [a wine model](../examples/wine-columns) |
+| [Page builder](../.claude/specialists/page-builder.md) | Builds a new page with all its states, such as empty, full and broken | Once, for [a web page for a small library](../examples/library-page) |
 | [Report writer](../.claude/specialists/report-writer.md) | Writes up results so that no sentence says more than the numbers | Once, for [a report about penguins](../examples/penguins/report.md) |
 | [SQL writer](../.claude/specialists/sql-writer.md) | Answers a question with a database query that counts nothing twice | Once, for [a small library](../examples/library) |
 | [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Once, for [a small library](../examples/library) |
-| [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Not yet |
+| [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Once, for [a web page for a small library](../examples/library-page) |
 | [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
 | [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Not yet |
 | [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Not yet |
