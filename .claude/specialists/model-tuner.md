@@ -5,9 +5,12 @@ use: The task looks for better settings of a kind of model that was chosen alrea
 
 ## Build
 
-- First train with the usual settings, several times with other seeds. The spread shows which
-  improvements are only luck.
-- Fix the score, the splits and the time limit before the first try, and don't change them later.
+- First train with the usual settings, several times. Each new seed also makes a new split of the
+  training rows, because some models give the same score each time otherwise. The spread shows
+  which improvements are only luck.
+- Fix the score, the splits for the search and the time limit before the first try, and don't
+  change them later. Only the repeats at the start and the end use new splits, the same ones for
+  every choice.
 - Try only the two to four settings that matter most for this kind of model. For boosted trees,
   those are the learning rate together with the number of trees, the depth, and the share of rows
   and columns.
