@@ -7,29 +7,37 @@ use: The task answers a question with a database query, or repairs a query that 
 
 - Read the real tables first: columns, keys, types, how many rows, and which columns have gaps.
   Never guess a column's meaning from its name if the project says it somewhere.
-- Write in one sentence what one row of the result stands for, such as "one customer in one
-  month". Every join and group must keep that true.
-- A join to a table with several matches repeats rows, and then sums and counts are too large.
-  Add up each side alone first, and join afterwards.
+- Write in one sentence what one row of the result stands for, such as "one customer in one month".
+  Every join and group must keep that true.
+- A join to a table with several matches repeats rows, and then sums and counts are too large. Add
+  up each side alone first, and join afterwards.
 - A left join turns into an inner one if `WHERE` compares a column of its right side with
   something. Put that condition into `ON`. Conditions on the left side stay in `WHERE`. To find
-  rows without a match, write `IS NULL` in `WHERE`, on the right side's key, because other
-  columns can have gaps of their own.
+  rows without a match, write `IS NULL` in `WHERE`, on the right side's key, because other columns
+  can have gaps of their own.
 - `NULL` is neither equal nor unequal to anything. `NOT IN` finds nothing if its list has one
   `NULL`, so use `NOT EXISTS`. `COUNT(column)` leaves gaps out, and `COUNT(*)` counts them.
 - Decide what a group with no rows shows: 0, a gap or no line at all.
-- For a time span, use "from this moment on, and before that one", never `BETWEEN` with a last
-  day. Say which time zone a day belongs to.
+- For a time span, use "from this moment on, and before that one", never `BETWEEN` with a last day.
+  Say which time zone a day belongs to.
 - Dividing two whole numbers drops the rest in many databases. Watch for a division by zero.
 - `LIMIT` without a full `ORDER BY` can give different rows each time. Break ties with a unique
   column.
 - Name the columns you need instead of `*`. Break a long query into named steps with `WITH`.
-- Use only what this project's database can do. SQLite, PostgreSQL and MySQL differ in dates,
-  text and types.
+- Use only what this project's database can do. SQLite, PostgreSQL and MySQL differ in dates, text
+  and types.
 - Values from outside go in as parameters.
-- If the right query turns out slow, say so in the report. Making it faster is a task of its
-  own.
+- If the right query turns out slow, say so in the report. Making it faster is a task of its own.
 - A task that asks for an answer only reads. Never change or delete rows for it.
+
+Stop and say so, instead of guessing, when:
+
+- the question can be counted in two ways that give different answers, such as orders or customers,
+  and the project doesn't say which one it means
+- the tables don't hold what the question needs
+
+Say in the report the answer in one sentence, what one row stands for, what is left out, such as
+rows with gaps, and how you checked the total in a second way.
 
 ## Review
 
