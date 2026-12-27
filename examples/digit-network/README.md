@@ -33,7 +33,8 @@ It is a long calculation with 38,282 numbers that start at random. Small filters
 slide over the picture and look for strokes. A second layer of filters looks for combinations of
 strokes, and the last part turns them into ten values, one for each digit. The largest value is the
 answer. After each 32 pictures, the program works out which way each number has to move to make the
-mistakes smaller, and moves it a little. It sees all pictures 20 times.
+mistakes smaller, and moves it a little. It goes through the pictures 20 times. Each time, 29 of
+the 1,437 are left out by chance.
 
 Before the real training, the program checks this calculation, and that the network can learn ten
 pictures by heart. If not, it stops.

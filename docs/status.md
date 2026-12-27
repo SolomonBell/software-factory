@@ -109,7 +109,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Fifteen specialists, each used in a real task that named it. Only the data cleaner's
+- **Working:** Twenty specialists, each used in a real task that named it. Only the data cleaner's
   page was [compared with an older one](specialists.md#does-a-longer-page-help). In a real task, the planner has never
   picked a specialist that the task didn't name. It did so once in a made-up project
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -152,6 +152,15 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   - The simulation builder, in this repo. It imitated [the waiting line of a made-up
     cafe](../examples/waiting-line/README.md) and says how sure its answer is. The reviewer sent
     it back once, because two columns of the output ran together for a very quiet cafe
+  - The neural network builder and the image model builder, in this repo. They trained [a small
+    network that reads handwritten digits](../examples/digit-network/README.md). It got about 342 of
+    360 pictures right, and a simple model 345, so it isn't better
+  - The report writer, in this repo. It summed up [what the penguins
+    showed](../examples/penguins/report.md) on one page. The reviewer sent it back once with three
+    corrections, such as a sentence that said more than the programs show
+  - The network builder and the parallel code builder, in this repo. They made [a tiny
+    chat](../examples/chat/README.md). In a test, 100 people at once each got every message of the
+    others exactly once and in the right order
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
