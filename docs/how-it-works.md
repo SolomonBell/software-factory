@@ -82,10 +82,12 @@ that are merged later can need a small fix.
 
 **Two hours of silence.** A run that hits the usage limit is cut off and can't say so.
 Claude can wake the same run after the limit's reset, and it then goes on with its task.
-That has worked once, on December 26, 2026. If a run doesn't come back, another one may
-take over after two hours without a log entry, which hasn't happened yet. No single step
-should take that long. If another run has taken over and the old run wakes up, its next
-`factory record` fails, which tells it to stop.
+That has worked twice, on December 26 and 27, 2026. If a run doesn't come back, another one may
+take over after two hours without a log entry. If the old run is still alive, its next
+`factory record` fails, which tells it to stop. That happened on December 27: a builder measured
+for more than two and a half hours, so its run was silent for too long. The next run took over its
+three tasks, and the old run stopped and pushed nothing. Since then, a builder has the rule to
+reply within an hour. A takeover from a run that was really cut off hasn't happened yet.
 
 **Hours and limits.** A run can't see how much Claude usage is left. So
 [`schedule.toml`](../schedule.toml) sets the working hours and a number of tasks per

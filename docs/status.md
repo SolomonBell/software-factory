@@ -29,9 +29,12 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   went on by itself. No finished work was lost, but two reviews had to start again. The limit has not
   yet stopped a task in another project. The wait for the owner's answer
   within a run doesn't count either. Pausing: with a pause issue open, a run stopped at once,
-  although three tasks were waiting
-- **Built, not tried:** The normal night hours, a new run that takes over from one that never
-  came back
+  although three tasks were waiting. On December 27, a run was silent for two hours, because one
+  builder measured for longer than that. The next run took over its three tasks, and the slow run
+  noticed that and stopped without changing anything. Builders now have the rule to reply within
+  an hour
+- **Built, not tried:** The normal night hours, a new run that takes over from one that was cut
+  off and never came back
 
 ### 4. Idea to app
 
