@@ -1,6 +1,7 @@
 """Turns the run log into a table that people can read."""
 
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import pairwise
@@ -40,7 +41,12 @@ def text(entries: list[Entry]) -> str:
     by_task = group_by_task(entries)
     if not by_task:
         return table(entries)
-    totals = [*_step_line(by_task), *_totals(by_task), *_pace_lines(entries)]
+    totals = [
+        *_step_line(by_task),
+        *_wait_line(entries),
+        *_totals(by_task),
+        *_pace_lines(entries),
+    ]
     models = _model_lines(by_task)
     if models:
         totals += ["", *models]
@@ -65,19 +71,73 @@ def group_by_task(entries: list[Entry]) -> dict[int, list[Entry]]:
 def step_times(by_task: dict[int, list[Entry]]) -> dict[str, timedelta]:
     """The working time of all tasks, split into the steps and "other".
 
-    A step lasts until the next entry of the same task in the same run, so the parts
-    add up to the working time.
+    A step lasts until the next entry of the same task in the same run, unless that is
+    a restart. So the parts add up to the working time.
     """
     times = dict.fromkeys((*TIMED_STEPS, "other"), timedelta())
     for entries in by_task.values():
-        runs = defaultdict(list)
-        for entry in entries:
-            runs[entry.run].append(entry)
-        for run in runs.values():
-            for entry, after in pairwise(sorted(run, key=lambda e: e.at)):
-                step = entry.event if entry.event in TIMED_STEPS else "other"
-                times[step] += after.at - entry.at
+        for entry, after in _worked(entries):
+            step = entry.event if entry.event in TIMED_STEPS else "other"
+            times[step] += after.at - entry.at
     return times
+
+
+def _worked(entries: list[Entry]) -> Iterator[tuple[Entry, Entry]]:
+    """Each entry of one task with the next one of the same run.
+
+    Left out are the pairs with a wait between them, which ended with a restart.
+    """
+    for run in _by_run(entries).values():
+        for entry, after in pairwise(sorted(run, key=lambda e: e.at)):
+            if not _restarted(entry, after):
+                yield entry, after
+
+
+def _by_run(entries: list[Entry]) -> dict[str, list[Entry]]:
+    runs = defaultdict(list)
+    for entry in entries:
+        runs[entry.run].append(entry)
+    return runs
+
+
+def _restarted(before: Entry, entry: Entry) -> bool:
+    """Whether a run that was stopped went on with a task here.
+
+    before is the previous entry of the same task in the same run. After a result, the
+    run was done with the task, so a new start isn't a restart.
+    """
+    return entry.event == runlog.START and before.event not in runlog.RESULTS
+
+
+def _waits(run: list[Entry]) -> list[timedelta]:
+    """How long one run waited each time it was stopped and went on by itself.
+
+    A wait is only the time in which the run wrote nothing for any task. If several
+    tasks were stopped together, their restarts count as one stop.
+    """
+    waits = []
+    last = {}  # The last entry of each task.
+    before = went_on = None  # The last entry of any task, and the last counted restart.
+    for entry in sorted((e for e in run if e.task), key=lambda e: e.at):
+        own = last.get(entry.task)
+        if own and _restarted(own, entry) and (not went_on or own.at >= went_on.at):
+            waits.append(entry.at - before.at)
+            went_on = entry
+        last[entry.task] = before = entry
+    return waits
+
+
+def _wait_line(entries: list[Entry]) -> list[str]:
+    """The line about runs that were stopped and went on, if any waited."""
+    waits = [wait for run in _by_run(entries).values() for wait in _waits(run)]
+    whole = minutes(sum(waits, timedelta()))
+    if not whole:
+        return []
+    times = "1 time" if len(waits) == 1 else f"{len(waits)} times"
+    return [
+        f"Runs that stopped and went on by themselves: {times}, "
+        f"waiting {whole} min in all. This wait isn't working time."
+    ]
 
 
 def _step_line(by_task: dict[int, list[Entry]]) -> list[str]:
@@ -133,26 +193,27 @@ def average_minutes(by_task: dict[int, list[Entry]]) -> int | None:
 def _pace_lines(entries: list[Entry]) -> list[str]:
     """How many tasks fit in an hour of a run, going by the runs that finished one.
 
-    Each run's time counts once, however many tasks it built at the same time.
+    Each run's time counts once, however many tasks it built at the same time. The
+    waits of a run that was stopped and went on don't count.
     """
-    runs = defaultdict(list)
-    for entry in entries:
-        runs[entry.run].append(entry)
     count = tasks = 0
-    total = timedelta()
-    for run in runs.values():
+    total = waited = timedelta()
+    for run in _by_run(entries).values():
         by_task = group_by_task(run).values()
         finished = sum(result(e) == "pull-request" for e in by_task)
         if finished:
             count += 1
             tasks += finished
             times = [entry.at for entry in run]
-            total += max(times) - min(times)
+            waits = sum(_waits(run), timedelta())
+            total += max(times) - min(times) - waits
+            waited += waits
     if not count:
         return ["No run has finished a task yet, so what fits in an hour isn't known."]
+    without = ", without the waits" if waited else ""
     first = (
         f"Runs that finished a task: {count}, tasks finished: {tasks}, "
-        f"average run from first to last entry: {minutes(total / count)} min"
+        f"average run from first to last entry{without}: {minutes(total / count)} min"
     )
     if not minutes(total):
         return [
@@ -276,11 +337,11 @@ def minutes(time: timedelta) -> int:
 
 
 def working_time(entries: list[Entry]) -> timedelta:
-    """Add up each run by itself, so the wait between two runs doesn't count."""
-    times = defaultdict(list)
-    for entry in entries:
-        times[entry.run].append(entry.at)
-    return sum((max(t) - min(t) for t in times.values()), timedelta())
+    """The time that runs worked on one task.
+
+    The wait between two runs doesn't count, and neither does the wait before a restart.
+    """
+    return sum((after.at - e.at for e, after in _worked(entries)), timedelta())
 
 
 def recent_text(entries: list[Entry], days: int, now: datetime) -> str:
