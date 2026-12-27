@@ -12,8 +12,8 @@ use: A column holds dates or times.
 4. The order is known if it reads all rows or all but a few, and each other order fails on many
    more. The few are gaps, each with its own line in the report. One odd row can't prove an order,
    and it must not change how the other rows are read.
-5. If two orders read about as many rows, the order is not known. Look for other proof: rows that
-   are sorted by time, a second date in the same row, or years that only make sense in one order.
+5. Otherwise the order is not known. Look for other proof: rows that are sorted by time, a second
+   date in the same row, or years that only make sense in one order.
    Without proof, stop, or leave these dates empty and list them, if the task allows gaps.
 6. Read each format with its own exact pattern, one after the other. Don't use a function that
    guesses, because it can switch the order from row to row.
