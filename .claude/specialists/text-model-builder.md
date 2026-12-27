@@ -42,8 +42,8 @@ kinds of texts it was tried.
 ## Review
 
 - Compare with the simple model, and with always giving the most common class, on the same split.
-- Look at the ten strongest words for each class. A name, a date or a signature there means the
-  answer leaks.
+- Look at the ten strongest words for each class. A name, a date or a signature there is a leak if
+  it came in with the label or the source, or if new texts won't have it.
 - Search for the same text, apart from spaces and capital letters, in two parts of the split.
 - Try: an empty text, only emojis, another language, a very long one with the important part at the
   end, and spelling mistakes.
