@@ -351,7 +351,7 @@ git or create anything on GitHub. To connect the new project to the factory, run
 To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
 explains it from the start. The files are installed in one other repo so far, a small
-test app, but the installed agents haven't built anything there by themselves yet.
+test app, where the installed copy has built one task by itself.
 
 If the project has no `factory.toml` yet, give the command that runs its tests:
 
