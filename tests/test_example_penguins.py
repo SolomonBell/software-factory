@@ -325,15 +325,12 @@ def test_the_readme_names_the_python_that_the_packages_need():
 
 
 def test_the_docs_say_that_the_data_cleaner_was_used():
-    main_readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    lines = main_readme.splitlines()
-    [example] = [one for one in lines if one.startswith(f"| [Penguins]({LINK})")]
+    lines = (ROOT / "examples" / "README.md").read_text(encoding="utf-8").splitlines()
+    [example] = [one for one in lines if one.startswith("| [Penguins](penguins/README")]
     assert "Data cleaner" in example
-    [phase] = [one for one in lines if one.startswith("| 13. ")]
-    assert "(docs/specialists.md#the-list)" in phase.split("|")[2]
+    for name in ("README.md", "docs/status.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "specialists.md#the-list)" in text
     guide = (ROOT / "docs" / "specialists.md").read_text(encoding="utf-8")
     [row] = [one for one in guide.splitlines() if one.startswith("| [Data cleaner]")]
-    assert "(../examples/penguins)" in row
-    status = (ROOT / "docs" / "status.md").read_text(encoding="utf-8")
-    [part] = [one for one in status.split("\n#") if one.startswith("## 13.")]
-    assert f"(../{LINK})" in part
+    assert f"(../{LINK})" in row

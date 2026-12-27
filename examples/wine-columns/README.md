@@ -4,9 +4,6 @@
 the average error only 0.008 smaller, from 0.434 to 0.427 (all numbers are rounded). The real gain can
 be anywhere between -0.028 and +0.044, and below 0 means worse. So the model stays as it is.
 
-It was built with the help of two of the factory's [specialists](../../docs/specialists.md#the-list):
-the feature maker and the model tuner.
-
 ## What a column and a setting are here
 
 The model guesses how much alcohol a wine has, in percent, from 12 lab measurements. It learns from
@@ -40,8 +37,8 @@ that of the model as it is.
 - **The two groups of new columns alone,** only shown and not judged: 0.430 with just the logarithms,
   and 0.428 with just the ratios.
 - **The chosen settings changed a lot.** The most common choice was C 1, gamma 0.3 and epsilon 0.1. It
-  won 26 of 50 times with the old columns and 22 of 50 with the new ones. This shows that many
-  choices are about equally good.
+  won 26 of 50 times with the old columns and 22 of 50 with the new ones. So many choices are about
+  equally good.
 
 ## The six new columns
 
@@ -65,11 +62,11 @@ flavanoids are natural substances in the grapes. A measurement of 0 or less stop
 - **50 splits:** the 140 wines were shuffled ten times and cut into five parts. Each part was once the
   one that gives the score. All models got the same splits.
 - **32 choices of settings in each search.** The search was done again in each split, only with the
-  wines that the model learns from. So no choice saw the wines that score it.
+  wines that the model learns from. So no choice saw the wines that score it. `factory experiment`
+  can't do that, so it isn't used here.
 - **All six columns were fixed before and stay in,** so there was nothing to choose.
 - **The splits share wines,** so the range is made wider for that (the correction of Nadeau and Bengio,
-  2003). Four comparisons give luck four chances, so the rule is stricter for that too.
-- The search doesn't use `factory experiment`, because that can't search again inside each split.
+  2003). It is also stricter because four comparisons give luck four chances.
 
 ## The final test
 
@@ -96,7 +93,7 @@ This is close to the average of the 50 splits. But 38 wines are few, so luck pla
 - **A trial on the 140 wines while planning** had shown about what comes out. The columns, settings and
   the rule were written before it and stayed.
 - **The list of settings may be too short.** In 17 of 100 searches, the chosen C or gamma was the
-  smallest or largest of the list. It wasn't made longer, because it was fixed before the first look.
+  smallest or largest of the list.
 - All wines are from one region in Italy. No Mac, no Windows and no graphics card was tried.
 
 ## The data
@@ -105,20 +102,15 @@ The 178 wines are part of the scikit-learn package. **Source:** Aeberhard, S. & 
 [Wine](https://archive.ics.uci.edu/dataset/109/wine) [Dataset]. UCI Machine Learning Repository.
 <https://doi.org/10.24432/C5PC7J>. **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 **Changed here:** alcohol is the number to guess, the grower is left out, the wines are shuffled and
-split, and six columns are added. [The first wine example](../wine/README.md#the-data) says more.
+split, and six columns are added.
 
 ## Do it yourself
 
-Use the main folder of this repo for all commands. On a Mac or Linux, make a separate place for the
-packages, and install what the example needs (about 220 MB, free):
+Do [the steps for every example](../README.md#before-you-start) first. Then install the packages:
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r examples/wine-columns/requirements.txt
 ```
-
-On Windows, the first two lines are `py -m venv .venv` and `.venv\Scripts\activate`.
 
 To compare everything, without the 38 wines:
 
@@ -133,9 +125,9 @@ Otherwise the program refuses, because the final test is meant to be done once:
 python examples/wine-columns/train.py --final
 ```
 
-Four runs took 30 to 44 seconds, with or without the final test (Linux, Python 3.13, one core of a
-2.1 GHz Intel Xeon). The comparison gave the same numbers each time. Another kind of computer may give
-slightly different ones, which wasn't tried.
+Four runs took 30 to 44 seconds, with or without the final test, on one processor core. The comparison
+gave the same numbers each time. Another kind of computer may give slightly different ones, which
+wasn't tried.
 
 To see the saved result again, without any package:
 
@@ -150,4 +142,4 @@ python examples/wine-columns/rules.py
 | `train.py` | Trains and compares the models, and does the final test with `--final` |
 | `rules.py` | The new columns, the splits, the choice of settings, and what counts as more than luck |
 | `result.json` | The saved result with every score and guess. `train.py` writes it |
-| `requirements.txt` | The packages, with exact versions. The factory itself doesn't need them |
+| `requirements.txt` | The packages, with exact versions |

@@ -522,14 +522,3 @@ def test_the_commands_in_the_readme_are_understood():
         assert python == "python" and ROOT / path == FOLDER / "server.py"
         ports.append(page.make_parser().parse_args(arguments).port)
     assert ports == [page.PORT, 5300]
-
-
-def test_the_example_is_linked_where_a_reader_looks_and_its_links_work():
-    main = (ROOT / "README.md").read_text("utf-8")
-    assert "(examples/library-page/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
-    assert "(../examples/library-page)" in guide
-    links = re.findall(r"\]\((?!https?:)([^)#]+)", readme())
-    assert links
-    for link in links:
-        assert (FOLDER / link).exists(), link

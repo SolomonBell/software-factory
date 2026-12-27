@@ -151,6 +151,6 @@ def test_each_number_of_what_was_left_out_has_the_right_command(report):
 
 
 def test_a_reader_finds_it(readme):
-    assert "](examples/penguins/report.md)" in read(ROOT / "README.md")
+    assert "](penguins/report.md)" in read(ROOT / "examples" / "README.md")
     assert "](report.md)" in readme.partition("\n## ")[0]
     assert "[`report.md`](report.md)" in section(readme, "The files")

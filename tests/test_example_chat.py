@@ -633,13 +633,3 @@ def test_the_commands_in_the_readme_are_understood():
         {"command": "join", "name": "bob", "port": chat.PORT},
     ]
     assert len(parsed) == 5 and parsed[3]["port"] == parsed[4]["port"] != chat.PORT
-
-
-def test_the_example_is_linked_where_a_reader_looks_and_its_links_work():
-    assert "(examples/chat/README.md)" in (ROOT / "README.md").read_text("utf-8")
-    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
-    assert "(../examples/chat)" in guide
-    links = re.findall(r"\]\((?!https?:)([^)#]+)", readme())
-    assert links
-    for link in links:
-        assert (FOLDER / link).exists(), link

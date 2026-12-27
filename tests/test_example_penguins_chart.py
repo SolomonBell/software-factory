@@ -451,8 +451,4 @@ def test_the_readme_shows_the_chart_with_a_description(program):
 def test_the_docs_say_that_the_chart_maker_was_used():
     guide = (ROOT / "docs" / "specialists.md").read_text(encoding="utf-8")
     [line] = [one for one in guide.splitlines() if one.startswith("| [Chart maker]")]
-    assert "(../examples/penguins)" in line
-    status = (ROOT / "docs" / "status.md").read_text(encoding="utf-8")
-    [part] = [one for one in status.split("\n#") if one.startswith("## 13.")]
-    assert "The chart maker" in part
-    assert "(../examples/penguins/README.md#what-sets-the-species-apart)" in part
+    assert "(../examples/penguins/README.md#what-sets-the-species-apart)" in line
