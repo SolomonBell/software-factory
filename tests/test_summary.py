@@ -436,8 +436,8 @@ Open for more than 24 hours:
 - me/game #11: Pull for 11 {link(11)}
 
 Closed or no longer labeled ready:
-- me/factory #3
-- me/game #7
+- me/factory: 1 task (#3)
+- me/game: 1 task (#7)
 
 Unfinished:
 - me/factory #5: Half done
@@ -475,8 +475,72 @@ def test_a_task_closed_in_one_project_can_be_open_in_another():
     lists = {"me/factory": [], "me/game": [issue(title="Theirs")]}
     entries = [log(7), log(7, project="me/game")]
     assert text_of_all(lists, [HOME, GAME], entries, NOW) == (
-        "Closed or no longer labeled ready:\n- me/factory #7\n\n"
+        "Closed or no longer labeled ready:\n- me/factory: 1 task (#7)\n\n"
         "Unfinished:\n- me/game #7: Theirs"
+    )
+
+
+FINISHED = "Closed or no longer labeled ready:"
+
+
+def finished(count, project=None):
+    """Tasks 1 to count that GitHub no longer lists, logged newest first."""
+    return [log(number, project=project) for number in range(count, 0, -1)]
+
+
+@pytest.mark.parametrize(
+    ("count", "line"),
+    [
+        (1, "1 task (#1)"),
+        (10, "10 tasks (#1, #2, #3, #4, #5, #6, #7, #8, #9, #10)"),
+        (11, "11 tasks (#2, #3, #4, #5, #6, #7, #8, #9, #10, #11 and 1 more)"),
+    ],
+)
+def test_finished_tasks_take_one_line_for_a_project(count, line):
+    found = text_of_all({"me/factory": []}, [HOME], finished(count), NOW)
+    assert found == f"{FINISHED}\n- me/factory: {line}"
+
+
+def test_each_project_has_its_own_line_of_finished_tasks():
+    lists = {"me/factory": [], "me/game": []}
+    entries = [*finished(11), *finished(3, project="me/game")]
+    assert text_of_all(lists, [HOME, GAME], entries, NOW) == (
+        f"{FINISHED}\n"
+        "- me/factory: 11 tasks (#2, #3, #4, #5, #6, #7, #8, #9, #10, #11 and 1 more)\n"
+        "- me/game: 3 tasks (#1, #2, #3)"
+    )
+
+
+def test_everything_that_needs_the_owner_keeps_its_own_line():
+    undos, ready, asked = range(20, 31), range(31, 42), range(42, 53)
+    old, stuck = range(53, 64), range(64, 75)
+    items = [
+        *(undo(n) for n in undos),
+        *(issue(number=n, title=f"Ready {n}") for n in ready),
+        *(pull(n) for n in ready),
+        *(asking(n, title=f"Ask {n}") for n in asked),
+        *(pull(n, age=2 * DAY) for n in old),
+        *(issue(number=n, title=f"Stuck {n}") for n in stuck),
+    ]
+    entries = [*finished(11), *(log(n) for n in (*ready, *asked))]
+    for number in stuck:
+        entries += starts(number)
+    lines = text_of_all({"me/factory": items}, [HOME], entries, NOW).split("\n")
+    expected = [
+        *(f"- me/factory #{n + 100}: Undo {n} {link(n)}" for n in undos),
+        *(f"- me/factory #{n}: Ready {n} {link(n)}" for n in ready),
+        *(f"- me/factory #{n}: Ask {n}" for n in asked),
+        *(f"- me/factory #{n}: Pull for {n} {link(n)}" for n in old),
+        "- me/factory: 11 tasks (#2, #3, #4, #5, #6, #7, #8, #9, #10, #11 and 1 more)",
+        *(f"- me/factory #{n}: Stuck {n}" for n in stuck),
+    ]
+    assert [line for line in lines if line.startswith("- ")] == expected
+
+
+def test_one_project_alone_names_every_finished_task():
+    assert text([], finished(11), NOW) == (
+        "Closed or no longer labeled ready: "
+        "#1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11"
     )
 
 
@@ -581,6 +645,7 @@ def test_the_docs_show_the_summary_of_every_project():
         log(12, "pull-request"),
         log(12, "needs-owner", 5 * DAY, project="owner/website"),
         log(9, project="owner/website"),
+        *(log(number, project="owner/website") for number in (5, 7, 8)),
     ]
     found = projects.parse(tomllib.loads(listing))
     assert text_of_all(lists, found, entries, NOW) + "\n" == output
