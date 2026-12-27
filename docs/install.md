@@ -1,29 +1,41 @@
 # Install the factory in another repo
 
-The software factory turns a GitHub issue into a pull request. You describe a piece
-of work, and Claude agents plan it, build it, test it and review it. You read the
-result and decide whether to merge it. [How it works](how-it-works.md) follows one
-task from start to finish.
+The software factory turns a GitHub issue into a pull request. Claude agents plan, build,
+test and review the work, and you decide whether to merge it.
+[How it works](how-it-works.md) follows one task from start to finish.
 
-**This guide hasn't been followed from start to end in another repo yet.** Only Claude has
-installed the files so far, in the repo of a small test app. There, the installed copy
-built one task by itself, up to a reviewed pull request. Its agents loaded too late, so
-general agents followed their instructions. The installed check on GitHub hasn't been used
-yet. Try it on a project where a mistake doesn't matter.
+**This guide hasn't been followed from start to end in another repo yet.** Claude typed
+the Linux commands as written, with small test projects and a stand-in for GitHub, but not
+the steps on websites, Windows or a Mac. An installed copy has built one task by itself. Its
+agents loaded too late, so general agents followed their instructions. The installed check
+on GitHub hasn't been used yet. Start with a project where a mistake doesn't matter.
 
-You need:
+**What you will have at the end:** a project where you describe a task in a GitHub issue,
+and Claude builds it during the hours that you choose.
+
+**What you need:**
 
 - Written permission from Solomon Bell, because the [license](../LICENSE) doesn't
   allow copying or using the factory without it.
 - A Claude subscription that includes Claude Code.
 - Python 3.11 or newer, and git.
-- A project on GitHub with a command that runs its tests. The repo must belong to your
-  own account, not to an organization, because the factory only accepts issues
-  that GitHub marks as written by the owner. Its default branch must be `main`.
+- A GitHub account, and a project with a command that runs its tests. Part 1 can also
+  start a new one. The repo must belong to your account, not to an organization, because
+  the factory only accepts issues from the repo's owner. Its default branch must be `main`.
+
+**What only the project's owner can do:** get the permission, and in part 2 the secret, the
+labels, the rule for `main` and the scheduled task.
+
+Do parts 1 to 3 once for each project. The other parts are for later.
+
+[These words](using-it.md#words-to-know) help. A **terminal** is the window where you type
+commands. To **commit** is to save changes in git, and to **push** is to send them to
+GitHub. A **label** is a tag on an issue.
 
 ## 1. Run the command
 
-Get the `factory` command:
+Get the factory. While its repo is private, git must be signed in to a GitHub account that
+may read it:
 
 ```sh
 git clone https://github.com/SolomonBell/software-factory
@@ -49,14 +61,13 @@ py -m venv .venv
 ```
 
 If Ubuntu or Debian says that `ensurepip` is not available, run
-`sudo apt install python3-venv`, and create the environment again. `python3 --version`
-must show 3.11 or newer. If it is older, use a newer one by name, such as
-`python3.13 -m venv .venv`. If you already made a `.venv` folder with the older one,
-delete it first.
+`sudo apt install python3-venv`, and try again. `python3 --version` must show 3.11 or newer.
+If it is older, delete the `.venv` folder and use a newer one by name, such as
+`python3.13 -m venv .venv`.
 
 **The activation lasts only until you close the terminal.** In each new terminal, go to
 the `software-factory` folder and run the activate line again (not the `venv` line)
-before you use `factory` or update it. After that, you can go to any folder.
+before you use `factory` or update it. Then you can go to any folder.
 
 Then install the command:
 
@@ -64,16 +75,14 @@ Then install the command:
 pip install .
 ```
 
-Then give it the folder of your project. It must be a git repo. If the project has no
-`factory.toml` yet, also give the command that runs its tests:
+Leave the folder, so that your own project doesn't end up inside it:
 
 ```sh
-factory install path/to/project --test "npm test"
+cd ..
 ```
 
-If the project already has a `factory.toml`, leave out `--test`. Every project made by
-[`factory new`](commands.md#starting-a-new-project) has one, so this starts a project
-and installs the factory in it:
+**For a new project,** this creates a small Python project, here called `my-app`, and
+installs the factory in it:
 
 ```sh
 factory new my-app
@@ -81,76 +90,116 @@ git init -b main my-app
 factory install my-app
 ```
 
-The command writes these files, and lists each one:
+**For a project that you already have,** give its folder and the command that runs its
+tests. `path/to/project` stands for your project's folder in this guide. Type its full
+path instead, such as `/home/ada/my-app`, which works from every folder. It must be the
+main folder of a git repo:
+
+```sh
+factory install path/to/project --test "npm test"
+```
+
+If it already has a `factory.toml`, leave out `--test`. A valid file is
+kept exactly as it is. If it isn't valid, the command says what to fix. `--test` and
+`--name "my-app"`, which sets the project's name, only work for a new file.
+
+If another file with other content is in the way, nothing is changed at all, and the
+command lists every such file. Rename or move them, and try again.
+
+The output starts like this:
+
+```text
+Wrote 27 files in my-app:
+  .claude/agents/builder.md
+```
 
 | Files | What they are for |
 | --- | --- |
-| `factory.toml`, if there is none | Tells the agents how to test the project and what to leave alone |
+| `factory.toml`, if there is none | How to test the project and what agents must leave alone |
 | `.claude/agents/` | The instructions for each agent |
 | `.claude/skills/` | The commands you type in Claude Code, such as `/run-task` |
-| `.github/ISSUE_TEMPLATE/` | The forms for a task (`task.yml`), an idea (`idea.yml`) and a pause (`pause.yml`) |
+| `.github/ISSUE_TEMPLATE/` | The forms `task.yml`, `idea.yml` and `pause.yml` for new issues |
 | `.github/workflows/factory.yml` | Checks every pull request on GitHub |
-| `.claude/factory-files.json` | Remembers what the command wrote, so that a later [update](#update-the-files) can tell which files you changed. Commit it, and don't edit it |
+| `.claude/factory-files.json` | The list of what the command wrote, for a later [update](#update-the-files). Don't edit it |
 
-A new `factory.toml` gets the folder's name as the project's name, unless you add
-`--name "my-app"`. The command never commits, pushes or contacts GitHub.
+The command never commits, pushes or contacts GitHub.
 
-**If the project has a `factory.toml`** that is valid, it is kept exactly as it is,
-and the command says so. If it isn't valid, the command says why and changes nothing.
-Fix the file, then run it again.
+Open `factory.toml` and make it fit the project. If the tests need something installed, set
+`setup`. `protected_paths` lists what agents must not change. If you had this file before,
+make sure that it lists all six, as a new one does: `"factory.toml"`, `"schedule.toml"`,
+`".github/**"`, `".claude/**"`, `"**/CLAUDE.md"` and `"**/.mcp.json"`.
+Then check that this says `settings are valid`:
 
-**`--test` and `--name` are only for a new `factory.toml`.** If there is one already,
-the command refuses them, even if they match the file. The file sets both, and the
-command doesn't edit it.
-
-**If another file is already there** with other content, nothing is changed at all, and
-the command lists every such file that is in the way. Rename or move those files, then
-run it again.
-
-**If you run it again** when everything is there, it changes nothing and says so. Leave
-out `--test` and `--name`, because `factory.toml` is there now.
-
-Open `factory.toml` and make it fit the project. If the project has to install
-something before its tests work, set `setup`. A new `factory.toml` already stops agents
-from changing itself, `.github/`, the hours in `schedule.toml` and their own instructions
-in `.claude/`, `CLAUDE.md` and `.mcp.json`. If your file was kept, make sure that its
-`protected_paths` lists all six: `"factory.toml"`, `"schedule.toml"`, `".github/**"`,
-`".claude/**"`, `"**/CLAUDE.md"` and `"**/.mcp.json"`. Check the result with
-`factory check path/to/project`. After the steps below, `factory doctor path/to/project`
-also says whether `"schedule.toml"` or one of the last three is missing.
+```sh
+factory check path/to/project
+```
 
 ## 2. Finish the setup
 
-The command ends with this list. Do the steps in order.
+The command ends with this list. Do the steps in order. If your project isn't on GitHub
+yet, first create an [empty repo](https://github.com/new) there, without a README, license
+or `.gitignore`.
 
-1. **Add the secret `FACTORY_TOKEN`.** The checks download the factory from its repo.
-   While that repo is private, they need a key to read it. Its owner creates a
+1. **Add the secret `FACTORY_TOKEN`.** A secret is a value that GitHub keeps hidden,
+   here a token, which is a key. The checks need it to download the factory while its repo is
+   private. That repo's owner creates a
    [fine-grained token](https://github.com/settings/personal-access-tokens/new) for
    only the `software-factory` repo, with **Contents** set to **Read-only**. In your
-   project, save it under **Settings > Secrets and variables > Actions** with the name
-   `FACTORY_TOKEN`. Never put it in a file. Once the factory's repo is public, you
-   don't need it.
-2. **Commit and push.** Look through the new files, commit them and push them to
-   `main`. If git doesn't list the files in `.claude`, your `.gitignore` leaves them
-   out, so change that first.
+   project on GitHub, save it under **Settings > Secrets and variables > Actions** with the
+   name `FACTORY_TOKEN`. Never put it in a file. Once that repo is public, you don't need it.
+2. **Commit and push.** First add a `schedule.toml` with your hours, as in part 1 of
+   [Set up the schedule](schedule.md#1-choose-the-hours). Then look at what is new:
+
+   ```sh
+   cd path/to/project
+   git status
+   ```
+
+   If `.claude/` is missing, take it out of your `.gitignore` first. Add private files, such
+   as ones with passwords, to `.gitignore`. Then commit:
+
+   ```sh
+   git add --all
+   git commit -m "Add the software factory"
+   ```
+
+   If git asks who you are, run the two `git config` lines that it shows, with your name
+   and email, and commit again. If the repo on GitHub is new, connect it with its address:
+
+   ```sh
+   git remote add origin https://github.com/your-name/my-app.git
+   ```
+
+   Then push:
+
+   ```sh
+   git push -u origin main
+   ```
+
 3. **Add the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
-   **Issues > Labels**. An issue starts only when you add `ready`. The factory adds `needs-owner`
-   when it needs you. An open issue with `pause` stops new tasks. `idea` is for
-   [a whole small app](ideas.md). `suggestion` marks a task that the factory suggests
-   with `/find-work`. It starts only when you add `ready` too. The idea and pause forms add
-   their own label, but only if it exists in the repo.
-4. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset
-   for the default branch. Require a pull request with 0 approvals, and require the
-   status check `factory`. [Merge rules](merge-rules.md) explains why no approval is
-   required. GitHub doesn't enforce rulesets in private repos on its free plan. Don't
-   pay for this. Instead, merge only when the check is green.
-5. **Choose the hours.** Add a `schedule.toml` to your project, as described in
-   [Set up the schedule](schedule.md), and push it to `main` too.
-6. **Create the scheduled task** at
-   [claude.ai/code/routines](https://claude.ai/code/routines), as described in the
-   same guide, with the prompt below. Give the task access to your project, and to
-   the factory's repo while that is private. Keep
-   [usage credits](https://claude.ai/settings/usage) off, because with them on, runs
+   **Issues > Labels**. An issue starts only when you add `ready`. The factory adds
+   `needs-owner` when it needs you. An open issue with `pause` stops new tasks. `idea` is
+   for [a whole small app](ideas.md). `suggestion` marks a task from `/find-work`, which also
+   waits for `ready`. The idea and pause forms add their own label, but only if it exists.
+4. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset (a
+   set of rules) for the default branch. Require a pull request with 0 approvals, and the
+   status check `factory`, which GitHub runs on each pull request.
+   [Merge rules](merge-rules.md) explains the 0. GitHub doesn't enforce rulesets in private
+   repos on its free plan. Don't pay for this. Instead, merge only when the check is green.
+5. **Choose the hours.** You did this in step 2. Now check everything on your computer:
+
+   ```sh
+   factory doctor path/to/project
+   ```
+
+   Each line should start with `ok`. If it only can't find `pytest` or another test program,
+   that is fine when the project's own virtual environment has it.
+6. **Create the scheduled task.** First do [part 3](#3-try-one-task), to watch one
+   task. Then create it at
+   [claude.ai/code/routines](https://claude.ai/code/routines), as in
+   [part 2 of the schedule guide](schedule.md#2-create-the-scheduled-task), with the prompt
+   below. Give it access to your project, and to the factory's repo while that is private.
+   Keep [usage credits](https://claude.ai/settings/usage) off, because with them on, runs
    continue past your limit and cost money.
 
    ```text
@@ -158,28 +207,26 @@ The command ends with this list. Do the steps in order.
    /run-queue now instead.
    ```
 
-   The installed recipes already say where the `factory` command comes from, so the
-   prompt doesn't have to.
-
 ## 3. Try one task
 
-Before you switch on the schedule, watch one task. Open an issue with the **Factory
-task** form and add the `ready` label. Open your project in Claude Code and type this,
-with your issue number:
+Open an issue with the **Factory task** form and add the `ready` label. Open your project
+in Claude Code and type this, with your issue number:
 
 ```text
 /run-task 12
 ```
 
+At the end, there is a pull request for you to read, or a question on the issue.
+
 ## Update the files
 
-When the factory gets better, you can bring your project up to date without losing
-your own changes. This was used once for real, in the repo of TestIdea, the factory's test app.
+This keeps your own changes. It was used once for real, in the repo of TestIdea, the
+factory's test app.
 
 In a new terminal, first go to the folder where you cloned the factory and
 [activate the virtual environment](#1-run-the-command) again.
 
-Then get the newest factory, in the same folder:
+Get the newest factory, in the same folder:
 
 ```sh
 git pull
@@ -187,120 +234,122 @@ git clean -fdX build
 pip install .
 ```
 
-The second line deletes only the `build` folder that `pip` left there last time. Don't
-skip it: `pip` would also pack the old files from that folder, so files that the factory
-no longer has would still seem to be part of it.
+Don't skip the second line. It deletes only the `build` folder from last time, whose old
+files `pip` would pack again.
 
-Then give the command the folder of your project:
+In your project's folder, run `git switch main` and `git pull`, to start from its newest
+version. Then update it:
 
 ```sh
 factory install path/to/project --update
 ```
 
-It compares each file with `.claude/factory-files.json`, the list from the install, and
-prints what it did in groups:
+It prints, for example:
 
-- **Replaced:** you hadn't changed these files, so they now have the newest version.
-  The list itself is here too when it changed.
-- **Added:** these files are new in the factory.
-- **Left as they are:** you changed these files, or they were never from the factory. An
-  update never overwrites them. To get the improvements too, compare your file with the
-  one in the factory's folder and copy what you want by hand. The factory's version
-  of `factory.yml` is `src/software_factory/checks.yml`. In the recipes `run-task`,
-  `run-queue`, `find-work` and `run-benchmark`, the sentence about where the `factory`
-  command comes from is different there on purpose. Don't copy that sentence.
-- **Not brought back:** you deleted these files, so they stay away.
-- **No longer in the factory:** the factory doesn't have these files anymore. The command
-  never deletes them. Do that yourself if you don't use them.
+```text
+Replaced with the newest version:
+  .claude/skills/take-pictures/SKILL.md
 
-`factory.toml` is never changed by an update. The command doesn't use git or contact
-GitHub, so look through the changes, commit them and push them to `main` yourself.
+Left as they are, because you changed them or they aren't from the factory:
+  .claude/skills/run-task/SKILL.md
+```
 
-**If your recipes are from an older version,** they say to install the `factory` command
-from "this repo", which is wrong in your project. Update once before you use the short
-prompts in this guide. If `run-task`, `run-queue`, `find-work` or `run-benchmark` is
-listed under "Left as they are", open its `SKILL.md` and look for the sentence about
-where the `factory` command comes from. If it doesn't name
-`https://github.com/SolomonBell/software-factory`, change it by hand, so that it says to
-use the main branch of that repo, cloned into a new folder outside the project.
+It can also name files that it added, that stay away because you deleted them, or that the
+factory no longer has. Delete those last ones yourself if you don't use them. The list
+`.claude/factory-files.json` tells it which files you changed.
 
-**If your `factory.toml` is from an older version,** agents may be able to change their
-own instructions or the hours when they work. Add `".claude/**"`, `"**/CLAUDE.md"`,
-`"**/.mcp.json"` and `"schedule.toml"` to `protected_paths` yourself, and push that to `main`. To see whether something is
-missing, run `factory doctor path/to/project`.
+To get the improvements in a file that was left as it is, compare it with the one in the
+factory's folder and copy what you want by hand.
+The factory's version of `factory.yml` is `src/software_factory/checks.yml`. In the
+recipes `run-task`, `run-queue`, `find-work` and `run-benchmark`, the sentence about
+where the `factory` command comes from is different there on purpose. Don't copy it.
 
-**If something fails halfway,** the command puts every file back as it was. If it can't
-put one back, it tells you where the old file is saved. After a power cut, run the
-update again to finish it. You can then delete a leftover folder whose name starts with
-`.factory-update-`.
+`factory.toml` is never changed by an update. Look through the changes and get them into
+`main`. If you protected `main`, that goes through a branch and a pull request:
 
-**If your project has no list,** the update refuses, because it can't tell which files
-you changed. Run `factory install path/to/project` again, without `--test` and `--name`.
-It keeps your `factory.toml`. If all other files are still the same as the factory's,
-that only adds the list. Otherwise it names the files that are in the way. Rename those
-and install again. Then put your own changes back.
+```sh
+cd path/to/project
+git switch -c update-factory
+git add --all
+git commit -m "Update the factory"
+git push -u origin update-factory
+```
+
+Open the pull request on GitHub, and merge it when the check is green. In a branch whose
+name starts with `claude/factory-`, the check refuses changes to protected files.
+
+In rare cases:
+
+- **Your recipes are from an older version.** They install the `factory` command from
+  "this repo", which is wrong in your project, so update before you use this guide's
+  prompts. If one of the four recipes above is left as it is and its `SKILL.md` doesn't name
+  `https://github.com/SolomonBell/software-factory`, change that sentence to say: use the
+  main branch of that repo, cloned into a new folder outside the project.
+- **Your `factory.toml` is from an older version.** Agents may be able to change their own
+  instructions or hours. If `factory doctor path/to/project` says so, add `".claude/**"`,
+  `"**/CLAUDE.md"`, `"**/.mcp.json"` and `"schedule.toml"` to `protected_paths`.
+- **Something fails halfway.** The command puts every file back, or says where the old file
+  is saved. After a power cut, update again. Then you can delete a leftover folder whose
+  name starts with `.factory-update-`.
+- **Your project has no list,** so the update refuses. Run `factory install path/to/project`
+  without `--test` and `--name` to add the list. If it names files in the way, rename those,
+  install again, and put your own changes back.
 
 ## Take it out again
 
-One command deletes what the install wrote. This is tested, but it hasn't been used on a
-real project yet.
-
-In a new terminal, first go to the folder where you cloned the factory and
-[activate the virtual environment](#1-run-the-command) again. Then give the command the
-folder of your project:
+This is tested, but it hasn't been used on a real project yet. In a new terminal,
+[activate the virtual environment](#1-run-the-command) again and get your project's newest
+`main`, as for an update. Then run:
 
 ```sh
 factory install path/to/project --remove
 ```
 
-It deletes the files on the list `.claude/factory-files.json` that are still as the
-factory wrote them, then the list itself, and the folders that are empty after that. It
-prints the name of everything it deleted. These stay:
+It deletes the files that are still as the factory wrote them, the list
+`.claude/factory-files.json` and the folders that this empties. It names them, and then
+what stays:
 
-- **Files that you changed.** The command lists them. Delete them by hand if you don't
-  need them. If `factory.yml` is one of them, it still runs on every pull request, so
-  delete it too.
-- **Links, and files in a linked folder.** The command lists these too, and never
-  follows a link.
-- **`factory.toml` and `schedule.toml`,** because they hold your own settings. You can
-  delete them by hand.
-- **Everything that isn't on the list.** The command never touches it.
+```text
+Left as they are, because you changed them after the factory wrote them:
+  .claude/agents/planner.md
+```
 
-The command never commits, pushes or contacts GitHub. It ends with this list of what is
-left to do. Do the steps in order.
+- **Files that you changed:** delete them by hand if you don't need them. A `factory.yml`
+  that stays still runs on every pull request, so delete it too.
+- **Links, and files in a linked folder:** the command never follows a link.
+- **`factory.toml` and `schedule.toml`:** your own settings. You can delete them by hand.
+- **Everything that isn't on the list.**
+
+The command ends with this list. Do the steps in order.
 
 1. **Stop the scheduled task.** Delete it at
    [claude.ai/code/routines](https://claude.ai/code/routines). If it also works on other
    projects, only take this project out of it.
 2. **Take the check out of the rule for `main`.** Under **Settings > Rules > Rulesets**,
-   open the rule and remove the required check `factory`, or delete the whole rule.
-   Otherwise GitHub waits for a check that no longer exists, and no pull request can be
-   merged anymore.
-3. **Commit the deletions.** Look through them, commit them and get them into `main`.
+   remove the required check `factory`, or delete the whole rule. Otherwise GitHub waits for
+   a check that no longer exists, and no pull request can be merged.
+3. **Commit the deletions.** Look through them and get them into `main`, as
+   [after an update](#update-the-files), but with a branch name such as `remove-factory`.
 4. **Delete the secret `FACTORY_TOKEN`** under **Settings > Secrets and variables >
    Actions**.
 5. **Delete the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
    **Issues > Labels**, if you don't use them.
 
-**If something fails halfway,** the command puts everything back as it was. If it can't
-put a file back, it tells you where that file is saved. After a power cut, run the
-command again. Once it has finished, you can delete a leftover folder whose name starts
-with `.factory-remove-`. If the command says that there is no list anymore, it had
-already deleted all its other files too, so you can delete that folder as well.
+In rare cases:
 
-**If your project has no list,** the command refuses, because it can't tell which files
-are the factory's. Do what the last paragraph of [Update the files](#update-the-files)
-says, then use `--remove`. If the list is damaged, restore it from git.
-
-**To install the factory again,** run the normal install without `--test`, unless you
-deleted `factory.toml`. A changed file that stayed is then in the way, so rename or
-delete it first.
+- **Something fails halfway.** The command puts everything back, or says where a file is
+  saved. After a power cut, run it again. Once it has finished, or says that there is no
+  list, you can delete a leftover folder whose name starts with `.factory-remove-`.
+- **Your project has no list,** so the command refuses. Do what the end of
+  [Update the files](#update-the-files) says, then use `--remove`. If the list is damaged,
+  restore it from git.
+- **You want the factory back.** Rename or delete changed files that stayed, and install it
+  again, without `--test` if `factory.toml` is still there.
 
 ## Limits
 
-- `/run-benchmark` is installed too, but it only works in the factory's own repo.
+- `/run-benchmark` only works in the factory's own repo.
 - The checks run on Linux with Python 3.13. If your project needs something else, add
-  it to `factory.yml`. After that, an update leaves the file alone, and a normal
-  `factory install` lists it as different.
-- Pull requests from forks can't read `FACTORY_TOKEN`, so their check fails while the
-  factory's repo is private.
+  it to `factory.yml`. After that, an update leaves the file alone.
+- Pull requests from forks (other people's copies of your repo) can't read `FACTORY_TOKEN`,
+  so their check fails while the factory's repo is private.

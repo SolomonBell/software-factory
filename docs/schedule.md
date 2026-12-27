@@ -4,7 +4,7 @@ Nothing runs on a schedule until both of these steps are done.
 
 ## 1. Choose the hours
 
-Add a `schedule.toml` to the root of this repo:
+Create a file called `schedule.toml` in your project's main folder, with this text:
 
 ```toml
 timezone = "America/New_York"
@@ -16,9 +16,10 @@ tasks_per_night = 2           # early in the week
 unlimited_nights = 2          # the last days before the reset have no limit
 ```
 
-These are example values. `end` is when the last task may start, so a task can
-finish a little later. `unlimited_nights = 0` always keeps the limit, and
-`tasks_per_night = 0` runs only on the unlimited nights.
+These are example values, so change them to yours. `timezone` is a name from
+[this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). `end` is when
+the last task may start, so a task can finish a little later. `unlimited_nights = 0` always
+keeps the limit, and `tasks_per_night = 0` runs only on the unlimited nights.
 
 For a week off, add the last day of it, without quotes:
 
@@ -43,11 +44,16 @@ after the others. Several at once finish sooner but use as much of your allowanc
 Each counts towards `tasks_per_night`. The number can be 1, 2 or 3, and without the line
 it is 1. An idea for a whole app is always built alone.
 
-After changing the hours, check the next seven nights:
+After changing the hours, check the next seven nights. Go to your project's main folder in a
+terminal where the [virtual environment is active](install.md#1-run-the-command):
 
 ```sh
 factory schedule
 ```
+
+On Windows, if it says that `timezone` must be a name although yours is right, run
+`pip install tzdata`, because Python has no list of time zones there. This wasn't tried on
+Windows yet.
 
 On the afternoon of Monday 2027-01-04, the example settings give:
 
@@ -61,15 +67,19 @@ Saturday 2027-01-09, 23:00 to 07:00 America/New_York, no limit
 Sunday 2027-01-10, 23:00 to 07:00 America/New_York, 2 tasks
 ```
 
-Each night is named by the day it starts, and its limit is the one at that
-moment. During working hours, a line above the list says so. The list shows only
-the schedule, not a pause or whether the scheduled task below is switched on.
+Each night is named by the day it starts, and its limit is the one at that moment. During
+working hours, or through the day in `nonstop_until`, a line above the list says so. The list
+shows only the schedule, not a pause or whether the scheduled task below is switched on.
+
+The file counts once it is in `main`. If you protected `main`, a later change needs a branch
+and a pull request, as [after an update](install.md#update-the-files).
 
 ## 2. Create the scheduled task
 
-1. Add the labels `ready`, `needs-owner` and `pause` to the repo.
+1. Add the labels `ready`, `needs-owner` and `pause` to the repo on GitHub. If you come from
+   the [install guide](install.md#2-finish-the-setup), you already did.
 2. At [claude.ai/code/routines](https://claude.ai/code/routines), create a task
-   for this repo with an hourly schedule and this prompt:
+   for your project with an hourly schedule and this prompt:
 
    ```text
    Run /run-queue. If the run was started with the text "now", run
@@ -77,7 +87,8 @@ the schedule, not a pause or whether the scheduled task below is switched on.
    ```
 
 3. Edit it and choose the **Custom** schedule, so it only starts during your
-   hours. For the example above, `7 0-6,23 * * *` with your time zone.
+   hours. For the example above, `7 0-6,23 * * *` with your time zone: at minute 7 of
+   each hour from 0 to 6 and at 23.
 4. Remove every connector it doesn't need.
 5. Keep [usage credits](https://claude.ai/settings/usage) off. With them on, runs
    continue past your limit and cost money.
