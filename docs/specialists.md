@@ -21,7 +21,7 @@ used in a real task.
 | [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
 | [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Once, for [the sex of a penguin](../examples/penguins) |
 | [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
-| [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | Not yet |
+| [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | [Once](status.md#13-specialists) |
 | [Package updater](../.claude/specialists/package-updater.md) | Moves a project to newer versions of what it uses, or takes out what it doesn't need | Not yet |
 | [README writer](../.claude/specialists/readme-writer.md) | Writes a first page or guide that a newcomer can follow | Not yet |
 | [Data collector](../.claude/specialists/data-collector.md) | Gets data from a public source, politely and with its license | Not yet |
