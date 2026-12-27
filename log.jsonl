@@ -794,3 +794,4 @@
 {"at": "2026-12-27T06:08:53.408397+00:00", "run": "20261227-0127-350a", "event": "check", "task": 15, "project": "SolomonBell/testidea"}
 {"at": "2026-12-27T06:09:00.109588+00:00", "run": "20261227-0127-350a", "event": "publish", "task": 15, "project": "SolomonBell/testidea"}
 {"at": "2026-12-27T06:09:03.838243+00:00", "run": "20261227-0127-350a", "event": "review", "task": 15, "project": "SolomonBell/testidea"}
+{"at": "2026-12-27T06:14:09.582578+00:00", "run": "20261227-0127-350a", "event": "changes", "task": 15, "project": "SolomonBell/testidea", "why": ["missed-case: Holding Enter on Delete deletes the entry and the repeated key brings it straight back", "missed-case: Pressing Escape twice quickly on Undo closes an open form without saving or empties the search"]}
