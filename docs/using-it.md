@@ -176,6 +176,7 @@ explains the design.
 | [`examples/library`](../examples/library) | The made-up database of a small library, and three questions to it |
 | [`examples/timetable`](../examples/timetable) | A made-up conference, planned with as few time slots as possible |
 | [`examples/waiting-line`](../examples/waiting-line) | The waiting line of a made-up cafe, imitated with one and with two people serving |
+| [`examples/digit-network`](../examples/digit-network) | A small neural network that reads handwritten digits, next to a simpler model |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](../factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](../schedule.toml) | When the factory may work |

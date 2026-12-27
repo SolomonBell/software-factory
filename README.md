@@ -59,8 +59,10 @@ By December 27, 2026, fifteen have done a real task. For example, the data clean
 its own files, and the database designer and the SQL writer planned
 [a small library](examples/library/README.md) and answered questions with it. The algorithm solver
 planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
-The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md). The
-others are written and reviewed, but not tried.
+The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md).
+The neural network builder and the image model builder trained
+[a small network that reads handwritten digits](examples/digit-network/README.md). The others
+are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
