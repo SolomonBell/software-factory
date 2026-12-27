@@ -1,0 +1,20 @@
+      <section id="staff" aria-labelledby="staff-title">
+        <h2 id="staff-title">For the staff</h2>
+        <p role="status" tabindex="-1">Loading…</p>
+        <button type="button" class="again" hidden>Try again</button>
+        <form method="post" action="/api/sign-in" hidden>
+          <label for="staff-name">Name</label>
+          <input id="staff-name" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          <label for="staff-password">Password</label>
+          <input id="staff-password" name="password" type="password" autocomplete="current-password" required>
+          <button>Sign in</button>
+        </form>
+        <div class="inside" hidden>
+          <div class="row">
+            <p>Signed in as <bdi class="title"></bdi></p>
+            <button type="button" class="out">Sign out</button>
+          </div>
+          <h3 id="loans-title">On loan now</h3>
+          <ul aria-labelledby="loans-title"></ul>
+        </div>
+      </section>
