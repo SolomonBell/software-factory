@@ -34,8 +34,8 @@ label `ready` and remove `needs-owner`. The next scheduled run then goes on with
 **Look at the result.** Read the pull request, and merge it if you're happy. If you
 don't want it, close both the pull request and its issue. For another try, close only the pull request,
 keep the label `ready`, and write in a comment on the issue what should be different. Then type
-`/run-task 12`. A pull request that a scheduled run opened isn't built again by itself. A task that you
-started by hand is, as long as its issue is open and `ready`.
+`/run-task 12`. A scheduled run or `/run-queue` doesn't build such a task again by itself. Only one that
+you had started with `/run-task` can start again, as long as its issue is open and `ready`.
 
 **Undo a change.** If a merged change breaks something, type `/undo-change`. It finds the change and
 suggests taking it out.
