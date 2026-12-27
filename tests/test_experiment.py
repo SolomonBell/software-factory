@@ -386,6 +386,40 @@ def test_the_final_test_needs_the_models(project, capsys):
     assert "not on this computer" in capsys.readouterr().err
 
 
+def delete_the_models(project):
+    for path in project.glob("height/models/*/model.txt"):
+        path.unlink()
+        path.parent.rmdir()
+
+
+def test_a_final_test_that_has_begun_needs_its_own_models(project, capsys):
+    assert factory(project, "run") == 0
+    commit(project, "test.py", "raise SystemExit(1)")
+    assert factory(project, "final") == 0
+    delete_the_models(project)
+    before = results(project)
+    capsys.readouterr()
+    assert factory(project, "final") == 1
+    # Training them again, as before the test, would no longer be fair.
+    error = capsys.readouterr().err
+    assert "test has begun" in error
+    assert "go on with it on the computer that trained them" in error
+    assert "trains them again" not in error
+    assert results(project) == before
+
+
+def test_results_that_cannot_be_read_are_not_taken_for_none(project, capsys):
+    assert factory(project, "run") == 0
+    path = project / "height/results.jsonl"
+    damaged = path.read_bytes() + b"\xff\n"
+    path.write_bytes(damaged)
+    for part in ("run", "final", "compare"):
+        capsys.readouterr()
+        assert factory(project, part) == 1
+        assert f"can't read {path}" in capsys.readouterr().err
+    assert path.read_bytes() == damaged
+
+
 def compare(project, capsys):
     capsys.readouterr()
     assert factory(project, "compare") == 0
@@ -410,6 +444,39 @@ def test_the_comparison_shows_the_best_first_and_picks_no_winner(project, capsys
     page = compare(project, capsys)
     assert "depth 3, model tree | 0.8 | 0.4 |" in page
     assert "Not final yet" not in page
+
+
+def test_the_comparison_counts_the_failed_ones_it_leaves_out(project, capsys):
+    depths = "[1, 2, 3, 4, 5, 6, 7, 8, 9]"
+    change(project, "height/tries.toml", '"tree"', '["tree", "forest"]')
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", depths)
+    change(project, "train.py", "depth == 4", "depth > 3")
+    assert factory(project, "run") == 0
+    page = compare(project, capsys)
+    # Depths 4 to 9 fail with both models, and 10 of these 12 are shown.
+    assert "- 12 failed or were not finished" in page
+    assert page.count("ended with 3") == 10
+    assert "\n  - 2 more failed.\n" in page
+
+
+@pytest.mark.parametrize(
+    ("size", "shown"),
+    [
+        (999, "999 bytes"),
+        (1_000, "1 KB"),
+        (25_000_000, "25 MB"),
+        (1_500_000_000, "1.5 GB"),
+        (2_000_000_000_000, "2000.0 GB"),
+    ],
+)
+def test_the_comparison_shows_the_size_of_a_model(project, capsys, size, shown):
+    change(project, "height/tries.toml", "depth = [1, 2, 3, 4]", "depth = 1")
+    assert factory(project, "run") == 0
+    path = project / "height/results.jsonl"
+    lines = [json.dumps(one | {"size": size}) for one in results(project)]
+    path.write_text("\n".join(lines) + "\n")
+    page = compare(project, capsys)
+    assert page.count(f" | {shown} | ") == 2
 
 
 def test_lower_can_be_better(project, capsys):

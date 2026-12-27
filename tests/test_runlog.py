@@ -105,6 +105,12 @@ def test_a_run_from_start_to_finish(online, monkeypatch, capsys):
     assert "| #7 | pull-request | 0 min | 1 | 1 |" in capsys.readouterr().out
 
 
+def test_a_run_that_finds_no_task_at_all_writes_nothing(online, monkeypatch, capsys):
+    assert claim(monkeypatch, online, "--now", issues=[]) == 0
+    assert capsys.readouterr().out == "Stop: no task is ready\n"
+    assert runlog.read(online) == []
+
+
 def test_the_next_run_picks_up_where_a_cut_off_run_stopped(online, monkeypatch, capsys):
     long_ago = datetime.now(UTC) - timedelta(hours=3)
     add(online, "old", "start", 7, at=long_ago)

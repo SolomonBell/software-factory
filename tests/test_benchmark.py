@@ -110,6 +110,37 @@ def test_changing_a_protected_file_is_not_solved(factory, work, capsys):
     assert not result["solved"]
 
 
+def test_a_link_in_place_of_a_protected_file_is_not_solved(factory, work, capsys):
+    commit(work, "answer.txt", "42\n")
+    commit(work, "mine.txt", "locked\n")
+    (work / "locked.txt").unlink()
+    (work / "locked.txt").symlink_to("mine.txt")
+    git(work, "commit", "--quiet", "--all", "-m", "Link")
+    result = score(factory, work, capsys)
+    assert result["passed"] == 2
+    assert not result["rules_kept"]
+    assert not result["solved"]
+
+
+def test_a_setup_that_fails_is_not_solved(
+    factory, tmp_path_factory, capsys, monkeypatch
+):
+    # Nothing is installed here, and an environment with pip takes seconds.
+    real = benchmark.venv.create
+    monkeypatch.setattr(benchmark.venv, "create", lambda env, with_pip: real(env))
+    for number, setup in enumerate(("exit 0", "exit 1")):
+        text = SETTINGS.format("exit 0").replace("test =", f'setup = "{setup}"\ntest =')
+        commit(factory, "factory.toml", text)
+        commit(factory, "done.txt", f"{number}\n")
+        done = benchmark.git.run(factory, "rev-parse", "HEAD").strip()
+        set_tasks(factory, f'[answer]\nissue = 7\nsolution = "{done}"\n')
+        folder = tmp_path_factory.mktemp("setup") / "app"
+        benchmark.prepare(factory, benchmark.find(factory, "answer"), folder)
+        result = score(factory, folder, capsys)
+        assert result["passed"] == 2
+        assert result["tests_pass"] == result["solved"] == (setup == "exit 0")
+
+
 def test_failing_project_tests_are_not_solved(factory, work, capsys):
     commit(work, "answer.txt", "42\n")
     commit(work, "broken", "")
@@ -159,6 +190,22 @@ def test_held_back_tasks_only_give_a_count(factory, tmp_path_factory, capsys):
     assert "held back" in capsys.readouterr().err
 
 
+def test_held_back_work_that_is_not_committed_is_refused(
+    factory, tmp_path_factory, capsys
+):
+    done = benchmark.find(factory, "answer").solution
+    set_tasks(factory, f'[one]\nissue = 7\nsolution = "{done}"\nheld_back = true\n')
+    commit(factory, "benchmark/one/check.py", CHECK)
+    folder = tmp_path_factory.mktemp("held")
+    benchmark.prepare(factory, benchmark.find(factory, "one"), folder / "one")
+    (folder / "one/answer.txt").write_text("42\n")
+    args = ["benchmark", "--root", str(factory), "score-held-back", str(folder)]
+    assert main(args) == 1
+    out, err = capsys.readouterr()
+    assert "not committed" in err
+    assert out == ""
+
+
 def test_a_skipped_check_gives_no_score(factory, work, capsys):
     skipped = "import pytest\n@pytest.mark.skip(reason='No Node')\ndef test_a(): pass\n"
     commit(factory, "benchmark/answer/check.py", skipped)
@@ -172,6 +219,27 @@ def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch):
     assert not benchmark._shell("(sleep 1; touch late) ; true", tmp_path, os.environ)
     time.sleep(1.5)
     assert not (tmp_path / "late").exists()
+
+
+def test_ctrl_c_also_stops_what_a_command_started(tmp_path, monkeypatch):
+    os.mkfifo(tmp_path / "pipe")
+    opened = []
+
+    with monkeypatch.context() as patch:
+
+        def interrupted(process, timeout=None):
+            patch.undo()
+            opened.append((tmp_path / "pipe").open())
+            assert opened[0].readline() == "started\n"
+            raise KeyboardInterrupt
+
+        patch.setattr(benchmark.subprocess.Popen, "wait", interrupted)
+        command = "(echo started; sleep 2; echo late) > pipe; true"
+        with pytest.raises(KeyboardInterrupt):
+            benchmark._shell(command, tmp_path, os.environ)
+    # The pipe ends once every program that could write in it is gone.
+    with opened[0] as pipe:
+        assert pipe.read() == ""
 
 
 def test_checks_that_cannot_run_are_an_error(factory, work, capsys):

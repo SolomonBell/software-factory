@@ -47,6 +47,35 @@ def test_problems_fail(project, capsys):
     assert err == "error: protected file changed: safe/rules.md\n"
 
 
+def as_github_does(root, check):
+    """Run a check as its own program, because GitHub only sees how that ends."""
+    command = [sys.executable, "-I", "-m", "software_factory.guard", check]
+    return subprocess.run(
+        [*command, "--base", "main"], cwd=root, capture_output=True, text=True
+    )
+
+
+@pytest.mark.parametrize("check", guard.CHECKS)
+def test_the_program_that_github_starts_ends_with_the_result(project, check):
+    commit(project, "app.py", "x = 1\n")
+    clean = as_github_does(project, check)
+    assert (clean.returncode, clean.stderr) == (0, "")
+    commit(project, "safe/rules.md", "AKIA" + "A1B2" * 4)
+    bad = as_github_does(project, check)
+    assert (bad.returncode, bad.stdout) == (1, "")
+    assert "safe/rules.md" in bad.stderr
+
+
+def test_broken_rules_on_main_are_not_taken_for_no_rules(project, capsys):
+    git(project, "checkout", "--quiet", "main")
+    commit(project, "factory.toml", "[project")
+    git(project, "checkout", "--quiet", "-B", "work")
+    assert guard.main(["changes", "--base", "main"]) == 1
+    out, err = capsys.readouterr()
+    assert "factory.toml is not valid TOML" in err
+    assert out == ""
+
+
 @pytest.mark.parametrize("base", ["nowhere", ""])
 @pytest.mark.parametrize("check", guard.CHECKS)
 def test_a_check_that_could_not_run_fails(project, capsys, check, base):
