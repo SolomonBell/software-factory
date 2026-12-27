@@ -151,7 +151,7 @@ def test_check_refuses_changes_to_an_unknown_specialist(tmp_path, capsys):
     "name, text, problem",
     [
         ("wizard/magic.md", SKILL, "wizard/magic.md belongs to no specialist"),
-        ("tea-maker/green.md", "Just wait.\n", "tea-maker/green.md needs a use"),
+        ("tea-maker/green.md", "Just wait.\n", "tea-maker/green.md needs a line with"),
         (
             "data-cleaner.md",
             FILE.replace("tea-maker", "data-cleaner"),
@@ -254,6 +254,16 @@ def test_the_command_lists_all_of_them(capsys):
     assert main(["specialists"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.partition(": ")[0] for line in lines] == NAMES
+
+
+def test_the_command_says_when_it_sees_no_project(tmp_path, capsys):
+    root = project(tmp_path)
+    below = root / "data"
+    below.mkdir()
+    assert main(["specialists", "--root", str(below)]) == 0
+    assert "no factory.toml in" in capsys.readouterr().err
+    assert main(["specialists", "--root", str(root)]) == 0
+    assert capsys.readouterr().err == ""
 
 
 def test_the_command_shows_two_at_once(capsys):
