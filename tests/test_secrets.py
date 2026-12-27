@@ -50,6 +50,25 @@ def test_other_forms_of_a_kind_are_found(repo, kind, key):
     assert [f.kind for f in scan(repo, "main")] == [kind]
 
 
+@pytest.mark.parametrize(
+    ("kind", "key"),
+    [
+        ("Anthropic key", "sk-ant-" + "a1-b_" * 7),
+        ("OpenAI key", "sk-proj-" + "a1-b_" * 8),
+        ("Google key", "AIza" + "a1-b_" * 7),
+        *(("Slack token", f"xox{one}-" + "1234567890") for one in "aeoprs"),
+        ("password in a URL", "postgresql+psycopg2://admin:" + "hunter22@db/app"),
+        ("password in a URL", "https://ada:" + "hunt3r@example.com"),  # 6 characters.
+        ("password or key", 'passwd = "' + 'correct1horse2"'),
+        ("password or key", 'SECRET_KEY_BASE = "' + 'correct1horse2"'),
+        ("password or key", 'token = "' + 'abcdefghij12"'),  # 12 characters.
+    ],
+)
+def test_keys_with_other_letters_names_and_lengths_are_found(repo, kind, key):
+    commit(repo, "app.py", f"{key}\n")
+    assert [f.kind for f in scan(repo, "main")] == [kind]
+
+
 def test_renaming_a_file_to_an_environment_file_is_found(repo):
     git.run(repo, "switch", "main")
     commit(repo, "settings.txt", "DEBUG=1\n")
@@ -103,6 +122,22 @@ def test_a_signature_cannot_confuse_the_place_in_a_message(repo):
 def test_an_environment_file_in_a_folder_with_an_accent_is_found(repo):
     commit(repo, "d\u00e9/.env", "DEBUG=1\n")
     assert [f.path for f in scan(repo, "main")] == ["d\u00e9/.env"]
+
+
+def test_an_environment_file_in_a_folder_with_a_space_is_found(repo):
+    # Git puts a tab after such a path.
+    commit(repo, "my app/.env", "DEBUG=1\n")
+    assert [f.path for f in scan(repo, "main")] == ["my app/.env"]
+
+
+@pytest.mark.parametrize("odd", ["\f", "\r", "\x0b", "\x1c", "\x85", "\u2028"])
+def test_a_key_after_an_odd_line_break_is_found_on_its_line(repo, odd):
+    # Python would start a new line at each of these, but git doesn't.
+    text = f"first\nbefore{odd}{FAKE_KEYS['AWS key']}\nlast\n"
+    (repo / "app.py").write_bytes(text.encode())
+    git.run(repo, "add", "app.py")
+    git.run(repo, "commit", "-m", "Odd")
+    assert [(f.kind, f.line) for f in scan(repo, "main")] == [("AWS key", 2)]
 
 
 @pytest.mark.parametrize("line", ['api_key = "KEY"', "{'api_key': 'KEY'}"])
