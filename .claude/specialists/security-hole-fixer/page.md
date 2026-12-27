@@ -24,8 +24,9 @@ use: Text from strangers is shown in a web page, a link or an email with HTML.
 8. Test each kind of place with a value that gets out of it, and look at the page's title in a real
    browser. No single value shows all holes:
    - normal text: `<img src=x onerror="document.title='hole'">`
-   - attribute: `" autofocus onfocus="document.title='hole'`, and the same with single quotes as
-     the outer ones
-   - link: `javascript:document.title='hole'`, also with a tab inside the first word. Click it
+   - attribute in double quotes: `" tabindex="0" autofocus onfocus="document.title='hole'`
+   - attribute in single quotes: `' tabindex='0' autofocus onfocus='document.title="hole"`
+   - link: `javascript:void(document.title='hole')`, also with a tab inside the first word. Click
+     it
    - data in a script: `</script><svg onload=document.title='hole'>`
 9. Do that for text that comes from the address, from a form and from the database.
