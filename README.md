@@ -65,6 +65,7 @@ not tried. You can look at most of what they made:
 | [Cafe](examples/waiting-line/README.md) | A waiting line, imitated with one and with two people serving | Simulation builder |
 | [Handwritten digits](examples/digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder |
 | [Chat](examples/chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder |
+| [Library page](examples/library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder |
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.

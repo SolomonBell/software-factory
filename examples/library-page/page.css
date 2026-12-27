@@ -1,0 +1,144 @@
+/* The colors and the font are the ones of the factory's dashboard. */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --text: #1f2933;
+  --quiet: #52606d;
+  --border: #d5dae1;
+  --accent: #1d4ed8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #12161c;
+    --text: #e6e9ee;
+    --quiet: #a8b3c1;
+    --border: #374151;
+    --accent: #93c5fd;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0.5rem 0;
+}
+
+.quiet,
+label {
+  color: var(--quiet);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+input,
+button {
+  min-height: 2.75rem; /* 44 pixels, enough for a finger. */
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--quiet);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  background: var(--background);
+  color: var(--text);
+}
+
+button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.again,
+.more {
+  background: var(--background);
+  color: var(--accent);
+}
+
+.more {
+  margin-top: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+li p {
+  margin: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+/* Without scripts, "Loading…" would stay for ever. */
+@media (scripting: none) {
+  [role="status"] {
+    display: none;
+  }
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+  }
+}
