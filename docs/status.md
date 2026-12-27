@@ -108,7 +108,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 - **Built, not tried:** [Know-how for one narrow kind of work](specialists.md). The planner
   picks up to two specialists for a task, the builder follows them, and the reviewer uses
-  their checks. [Eight are written](specialists.md#the-list). No task has used one yet. For
+  their checks. [Thirteen are written](specialists.md#the-list). No task has used one yet. For
   machine learning, there are also [tools that search for the best model](experiments.md):
   they try many settings, record every result and compare the best ones, close ones also
   repeat by repeat, and the first one with a simple guess that you can mark. You pick the
@@ -116,8 +116,8 @@ The [README](../README.md#what-exists-today) has the short version of this page.
   digits](../examples/digits/README.md) and [the alcohol of a
   wine](../examples/wine/README.md), but not on a graphics card. The mark for the simple guess
   came later and was only tried in tests
-- **Not built:** [24 more specialists](specialists.md#planned), such as for databases, logins
-  and slow code. Machine learning on a real project
+- **Not built:** [19 more specialists](specialists.md#planned), such as for databases, logins
+  and neural networks. Machine learning on a real project
 
 ## What comes next
 

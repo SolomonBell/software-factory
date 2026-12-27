@@ -19,20 +19,24 @@ better.
 | [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Not yet |
 | [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
 | [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
+| [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Not yet |
+| [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
+| [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | Not yet |
+| [Package updater](../.claude/specialists/package-updater.md) | Moves a project to newer versions of what it uses, or takes out what it doesn't need | Not yet |
+| [README writer](../.claude/specialists/readme-writer.md) | Writes a first page or guide that a newcomer can follow | Not yet |
 
 ## Planned
 
-These 24 come next, in small groups:
+These 19 come next, in small groups:
 
 | Kind of work | Specialists |
 | --- | --- |
 | Data | Data collector, feature maker, SQL writer |
-| Machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
-| Security | Login builder, secret keeper, package updater |
+| Machine learning | Neural network builder, image model builder, text model builder, model tuner |
+| Security | Login builder, secret keeper |
 | Apps | Page builder, API builder, database designer, service connector |
-| Better code | Bug hunter, speed fixer |
 | Computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
-| Writing | README writer, report writer |
+| Writing | Report writer |
 
 ## Where they fit in
 
