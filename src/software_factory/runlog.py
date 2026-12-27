@@ -42,6 +42,7 @@ class Entry:
     project: str | None = None  # As owner/repo. None is the repo that has the log.
     why: tuple[str, ...] = ()  # For CHANGES, each as "KIND: what was wrong".
     model: str | None = None  # For BUILD, if the run said which one builds.
+    specialists: tuple[str, ...] = ()  # For BUILD, whose instructions the builder has.
 
 
 def read(root: Path) -> list[Entry]:
@@ -88,12 +89,17 @@ def _parse(line: str) -> Entry:
     at = datetime.fromisoformat(data.pop("at"))
     if at.tzinfo is None:
         raise ValueError("a time has no time zone")
-    why = data.pop("why", [])
-    if not isinstance(why, list) or not all(isinstance(w, str) for w in why):
-        raise ValueError("the reasons are not a list of texts")
+    why = _texts(data.pop("why", []), "the reasons")
+    specialists = _texts(data.pop("specialists", []), "the specialists")
     if not isinstance(data.get("model"), str | None):
         raise ValueError("the model is not a text")
-    return Entry(at=at, why=tuple(why), **data)
+    return Entry(at=at, why=why, specialists=specialists, **data)
+
+
+def _texts(found: object, what: str) -> tuple[str, ...]:
+    if not isinstance(found, list) or not all(isinstance(one, str) for one in found):
+        raise ValueError(f"{what} are not a list of texts")
+    return tuple(found)
 
 
 def file_line(root: Path, name: str, text: str) -> str:
@@ -110,6 +116,8 @@ def _as_dict(entry: Entry) -> dict:
         del data["why"]
     if entry.model is None:
         del data["model"]
+    if not entry.specialists:
+        del data["specialists"]
     return data
 
 

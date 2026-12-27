@@ -1,6 +1,6 @@
 ---
 name: find-work
-description: Lets specialist agents look for security, documentation, test and package problems and for the next useful task, and suggests a few as GitHub issues that the owner accepts or rejects. Use only when the owner asks for suggestions or a check-up.
+description: Lets agents look for security, documentation, test and package problems and for the next useful task, and suggests a few as GitHub issues that the owner accepts or rejects. Use only when the owner asks for suggestions or a check-up.
 ---
 
 # Find work worth doing

@@ -292,6 +292,19 @@ The copy isn't connected to GitHub. `factory unchanged` looks at the last commit
 that aren't committed, and at the branch on GitHub. It finds a change, but can't prevent
 one.
 
+## Specialists
+
+A [specialist](specialists.md) is extra knowledge for one narrow kind of work. `/run-task`
+uses these commands:
+
+```sh
+factory specialists                                # lists them, and when to use each one
+factory specialists data-cleaner --for builder     # shows what the builder gets
+factory specialists data-cleaner --for reviewer    # shows what the reviewer checks
+```
+
+One command can show up to two specialists. More than two for one task are refused.
+
 ## Finding tasks that could be built at the same time
 
 `factory together` shows which waiting tasks change different files, so that they
@@ -352,8 +365,9 @@ git or create anything on GitHub. To connect the new project to the factory, run
 
 To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
-explains it from the start. The files are installed in one other repo so far, a small
-test app, but the installed agents haven't built anything there by themselves yet.
+explains it from the start. Only Claude has installed the files so far, in one small test app.
+The installed copy built one task there, up to a reviewed pull request. Its agents loaded too
+late, so general agents followed their instructions.
 
 If the project has no `factory.toml` yet, give the command that runs its tests:
 
@@ -564,8 +578,8 @@ What it can't see:
   it asked for.
 - If the page works. It compares files and doesn't use the page.
 
-It needs git, which reads `.vercelignore`. It hasn't been tried on a real website yet,
-only with a small server on one computer.
+It needs git, which reads `.vercelignore`. It was used on one real website, for the
+launch of TestIdea and after the next merge.
 
 ## Finding code that no test runs
 

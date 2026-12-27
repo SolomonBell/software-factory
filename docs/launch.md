@@ -47,11 +47,14 @@ yours, and that private files such as the tests can't be opened. What to do with
   address. The longer address of a single deployment asks for a Vercel login, which is right.
 
 [Commands](commands.md#checking-a-website-after-its-launch) explains what it checks and
-what it can't see. `/launch-app` uses this command too. It hasn't been tried on a
-real website yet.
+what it can't see. `/launch-app` uses this command too. It worked for
+the first launch, TestIdea.
 
 ## Good to know
 
+- **Vercel also makes a preview of each branch** that is pushed, before anyone merges it. With
+  Vercel's normal settings, a preview asks for a login to your Vercel account, so strangers
+  can't open it. Don't switch that protection off.
 - **Anyone with the link can open the app,** so nothing private belongs in it.
 - **Undo works for the website too.** Merging the pull request from `/undo-change`
   puts the earlier version back.
