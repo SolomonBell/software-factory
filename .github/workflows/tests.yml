@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: read
+  # For the last step.
+  pull-requests: read
+  checks: read
 
 jobs:
   tests:
@@ -38,3 +41,11 @@ jobs:
       - run: ruff check .
       - run: pytest
       - run: factory check
+      # Without the merge rules (docs/merge-rules.md), GitHub can't refuse a push to main. This
+      # tells the owner afterwards: the commit gets a red mark, and GitHub sends an email.
+      - name: Every change to main came from a pull request that passed the tests
+        if: github.event_name == 'push' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: .github/came_through_a_pull_request.sh "$BEFORE" "$GITHUB_SHA"

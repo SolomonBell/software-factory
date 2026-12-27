@@ -9,7 +9,8 @@ ruleset** and choose that file. GitHub does not read the file by itself, so
 import it again after changing it.
 
 GitHub only enforces these rules in a public repo, or with a paid plan. Until then, merge
-only when the checks are green.
+only when the checks are green. GitHub's check on `main` also fails afterwards if a change came
+without a pull request, or if that hadn't passed the tests. That is an alarm, not a lock.
 
 ## Why no approval is required
 

@@ -101,7 +101,8 @@ fails for another reason, try once more, then stop.
      one `--why "KIND: what was wrong"` for each point. KIND is the reviewer's word for
      it. Say the rest in one plain sentence of at most 200 characters, without quoting
      code or anything secret. Then send the points to the builder, and repeat from step 5.
-     After two rounds of changes, stop as described below.
+     After two rounds of changes, stop as described below. `factory record` refuses a third
+     one.
 8. **Take pictures** with `/take-pictures` if the change can be seen in a browser.
 9. **Open the pull request.** First run `factory unchanged claude/factory-N COMMIT` once
    more, with the commit that was approved. If it fails, go back to step 5. Open it for

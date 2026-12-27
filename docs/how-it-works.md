@@ -170,6 +170,11 @@ the commands:
   type `/run-task` with its number, or split it into smaller tasks and close it.
   `/run-queue now` ignores the hours and the nightly limit.
 - **Who may write to the log.** `factory record` refuses a run that was replaced.
+- **How often the reviewer may send work back.** After the third time in a row, `factory record`
+  refuses to build on, so the task goes to the owner.
+- **What reached `main`.** After every change there, GitHub looks if it came from a pull request that
+  had passed the tests. If not, the commit gets a red mark. This finds a wrong push, but can't
+  prevent one. [Merge rules](merge-rules.md) could.
 - **What was reviewed.** `factory unchanged` fails if the work, or its branch on GitHub,
   is no longer the commit that the reviewer got.
 - **What is in the change.** Tests, protected files and secrets are checked before
@@ -185,7 +190,7 @@ Only an instruction to an agent:
   general agent has to stand in for one, but they can run commands. A change by the reviewer or the tester gets found, but nothing
   stops them from looking for the original or using GitHub.
 - Keeping the builder's explanation from the reviewer.
-- Stopping after two rounds of review, and choosing the builder's model.
+- Choosing the builder's model.
 - Never merging, never spending money, and putting an app online only after the
   owner's yes.
 

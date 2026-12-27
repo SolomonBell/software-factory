@@ -22,6 +22,11 @@ SILENCE = timedelta(hours=2)
 # A task that keeps getting cut off could otherwise use up every night.
 MAX_ATTEMPTS = 5
 
+# So often may a builder repair what the reviewer found, before the owner decides.
+MAX_ROUNDS = 2
+NEEDS_OWNER = "needs-owner"  # One of runlog.RESULTS.
+APPROVED = ("review", "publish")  # What a run records if the reviewer had no wishes.
+
 
 # The last place on Earth where a date begins. Without a schedule to name a time
 # zone, a pause lasts until its end date has begun there too.
@@ -185,6 +190,29 @@ def check_owner(
     replaced = not starts or starts[-1].run != run
     if replaced or (runlog.key(project), number) not in _started_by(entries, run):
         raise Stop(f"run {run} is not working on task {number} any more")
+
+
+def check_rounds(entries: list[Entry], number: int, project: str | None = None) -> None:
+    """Refuse more work on something that the reviewer keeps sending back.
+
+    An idea has a review for each step, so only answers in a row count. After an
+    approval, the run publishes the work. Handing the task to the owner starts the
+    count again.
+    """
+    rounds, last = 0, None
+    for entry in runlog.of(entries, project):
+        if entry.task != number:
+            continue
+        if entry.event == runlog.CHANGES:
+            rounds += 1
+        elif entry.event == NEEDS_OWNER or (last, entry.event) == APPROVED:
+            rounds = 0
+        last = entry.event
+    if rounds > MAX_ROUNDS:
+        raise Stop(
+            f"the reviewer sent task {number} back {rounds} times in a row, so it goes "
+            "to the owner now. Stop as /run-task describes"
+        )
 
 
 def _task_of(entry: Entry) -> tuple[str | None, int | None]:
