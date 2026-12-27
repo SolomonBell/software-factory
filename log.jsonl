@@ -751,3 +751,4 @@
 {"at": "2026-12-27T04:51:41.454853+00:00", "run": "20261227-0127-350a", "event": "build", "task": 161, "model": "opus", "specialists": ["data-cleaner"]}
 {"at": "2026-12-27T04:57:11.812895+00:00", "run": "20261227-0127-350a", "event": "publish", "task": 168}
 {"at": "2026-12-27T04:57:17.773677+00:00", "run": "20261227-0127-350a", "event": "pull-request", "task": 168}
+{"at": "2026-12-27T04:57:20.540188+00:00", "run": "20261227-0127-350a", "event": "changes", "task": 169, "why": ["missed-case: The update steps use one fixed branch name, so they only work the first time and the second update silently stays out of the pull request", "missed-case: The guide never says that Claude Code on your own computer needs GitHub's command line program, signed in"]}
