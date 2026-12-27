@@ -104,6 +104,12 @@ What needs you comes first, for all projects together: a pull request that undoe
 broken change, pull requests ready for your yes, questions, and factory pull requests
 open for more than 24 hours. Then come the finished tasks (closed, or no longer labeled
 ready), the unfinished ones and those that were given up. Each line names its project.
+
+Finished tasks take one line for each project, so the message stays short on a busy day.
+The line says how many there are and names their numbers. With more than 10, it names
+the 10 highest numbers, which are the newest tasks, and says how many more there are.
+All other tasks have their own line each, however many there are.
+
 Unlike the summary of one project, it lists a question until you answer it, also one
 that is older than 24 hours.
 
@@ -115,6 +121,9 @@ Ready for your yes:
 
 Waiting for an answer:
 - owner/website #12: Pick a color
+
+Closed or no longer labeled ready:
+- owner/website: 3 tasks (#5, #7, #8)
 
 Unfinished:
 - owner/website #9: Fix the menu

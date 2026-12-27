@@ -31,6 +31,8 @@ ALL_PAUSED = "Every project is paused, and nothing waits for you."
 # The groups that wait for the owner, and all groups in the order for all projects.
 NEEDS_YOU = (BROKEN, READY, WAITING, OLD)
 ORDER = (*NEEDS_YOU, CLOSED, UNFINISHED, GIVEN_UP)
+# How many numbers of finished tasks one project's line names, for all projects.
+MOST_NUMBERS = 10
 
 
 def text(
@@ -80,6 +82,9 @@ def text_of_all(
             continue
         if not any(found.values()):
             groups[NO_NEWS].append(project.name)
+        closed = found.pop(CLOSED)
+        if closed:
+            groups[CLOSED].append(f"{project.name}: {_counted(closed)}")
         for heading, lines in found.items():
             groups[heading] += [f"{project.name} {line}" for line in lines]
 
@@ -89,6 +94,15 @@ def text_of_all(
         if lines
     ]
     return "\n\n".join(parts) or ALL_PAUSED
+
+
+def _counted(numbers: list[str]) -> str:
+    """Say how many tasks there are and name the newest, which count highest."""
+    total = len(numbers)
+    named = ", ".join(numbers[-MOST_NUMBERS:])
+    if total > MOST_NUMBERS:
+        named += f" and {total - MOST_NUMBERS} more"
+    return f"{total} task{'' if total == 1 else 's'} ({named})"
 
 
 def _by_name(
