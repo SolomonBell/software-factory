@@ -144,6 +144,21 @@ hours of the plan are used.
   repeat. So the setting that differs seems to make no difference. If the project saves no
   mistakes, only the scores were compared, which is a weaker sign. If their final tests differ,
   the page says that they are not the same model.
+- **"Too close to call":** the scores of these choices overlap with those of the first model, so
+  the order between them can be luck. Below that, the page compares up to ten of them with the first
+  model, repeat by repeat. In the wine example, it says "`0479e2986c` was better than `9120082d58`
+  in 3 of 5 repeats". It compares only trainings with the same seed, and counts equal scores
+  apart. It always uses the scores from training, also after the final test.
+- **What that count can't show:** it only means something if the project uses the seed in the same
+  way for every choice, and the page can't check that. The first model also has a head start: it
+  is in first place because of these same scores. Even a win in every repeat can be luck. The count
+  changes no order and doesn't choose what gets the final test.
+- **The columns after "Size":** these are the details that the project saved. With several repeats,
+  each number is their average in training. So "largest error" isn't the largest error of all
+  repeats, and a single repeat can be higher.
+- **The range on kept-aside data:** all repeats are tested on the same kept-aside data. So the range
+  shows how much the trained models differ. It doesn't show how much luck there is in which data was
+  kept aside. The page says so if there are several repeats.
 
 If such choices are among the best three, they use up more than one of the three places in the
 final test. The page warns about that before `final`, while you can still change it: add tries
@@ -161,6 +176,10 @@ folder and learn what to do from three variables:
 | `FACTORY_SETTINGS` | A JSON file with the `settings` of this try and a `seed` for everything random |
 | `FACTORY_MODEL` | The folder where `train` saves the model and `test` finds it |
 | `FACTORY_RESULT` | The JSON file to write the result to |
+
+**Use the seed in the same way for every choice.** For example, seed 0 always holds back the same
+part of the data for the score, whatever the settings are. Otherwise the page's count of who was
+better in how many repeats means nothing.
 
 The result needs a `score`. It can also have `details` (numbers by name, such as answers per
 second) and `mistakes` (up to ten short texts about where the model is wrong):

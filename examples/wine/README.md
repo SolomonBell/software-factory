@@ -98,23 +98,26 @@ trainings. Only the times differ. Two things weren't tried:
 
 ## What was awkward in the tools
 
-These are weak spots of the factory's experiment tools that came up here. None of them is fixed yet.
+These are weak spots of the factory's experiment tools that came up here. Two of them are
+fixed now, one is partly fixed and three are still open.
 
-- **The simple guess isn't on the comparison page.** Its table shows only the best ten choices, and
+- **Still open: the simple guess isn't on the comparison page.** Its table shows only the best ten choices, and
   the simple guess came last of 27. So the page doesn't show how much better the models are than
   a simple guess.
-- **The simple guess has no final test.** Only the best three get one. So nothing shows how far off
+- **Still open: the simple guess has no final test.** Only the best three get one. So nothing shows how far off
   it is on the kept-aside wines, and 0.45 has nothing to be compared with.
-- **"Too close to call" is a rough check.** It only looks if the ranges of scores overlap, which is
-  true for 25 of the other 26 choices. But all choices were scored on the same five parts of the
-  wines. Comparing them part by part would say more.
-- **The range of the final scores looks too certain.** All five trainings of a choice are tested on
+- **Fixed: "too close to call" was the only check.** It only looks if the ranges of scores overlap,
+  which is true for 25 of the other 26 choices. But all choices were scored on the same five parts
+  of the wines. Now the page also says in how many of the five repeats the first choice was better,
+  for ten of these 25. That is only a hint and doesn't make one of them the winner.
+- **Fixed: the range of the final scores looked too certain.** All five trainings of a choice are tested on
   the same 38 wines. So a range such as 0.432 to 0.471 doesn't show how much luck there is in which
-  wines were kept aside. The page doesn't say that.
-- **"Largest error" on the page is an average.** The page shows the average of the five trainings for
-  every detail. For the first choice it says 1.209, but the largest error was 1.5165. After
-  the final test, it still shows only the details from training.
-- **The mistakes are made for things that can be counted.** "3 read as 8" is a clear mistake, but a
+  wines were kept aside. Now the page says that.
+- **Partly fixed: "largest error" on the page is an average.** The page shows the average of the five
+  trainings for every detail, and now it says so. For the first choice it shows 1.209, but the
+  largest error was 1.5165. It still doesn't show that largest value. After the final test, it still
+  shows only the details from training.
+- **Still open: the mistakes are made for things that can be counted.** "3 read as 8" is a clear mistake, but a
   number is always a bit off. So this example had to make up groups (weak, medium and strong wine)
   and a limit of 0.5.
 

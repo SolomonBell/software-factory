@@ -176,7 +176,23 @@ def test_a_person_can_repeat_it():
 
 
 def test_the_readme_says_what_was_awkward():
-    assert section("What was awkward in the tools")
+    text = section("What was awkward in the tools")
+    assert "None of them is fixed yet" not in text
+    points = re.findall(r"^- \*\*(Fixed|Partly fixed|Still open): ", text, re.M)
+    assert len(points) == len(re.findall(r"^- ", text, re.M))
+    assert [points.count(one) for one in ("Fixed", "Partly fixed")] == [2, 1]
+
+
+def test_the_page_compares_close_choices_repeat_by_repeat():
+    page = (FOLDER / experiment.PAGE).read_text(encoding="utf-8")
+    line = "`0479e2986c` was better than `9120082d58` in 3 of 5 repeats"
+    assert f"- {line}" in page.splitlines()
+    assert "- `0479e2986c` was better than `df90c81ef8` in 4 of 5 repeats\n" in page
+    assert '"largest error" are averages over the repeats' in page
+    assert "used the same kept-aside data" in page
+    guide = (ROOT / "docs" / "experiments.md").read_text(encoding="utf-8")
+    assert line in " ".join(guide.split())
+    assert "Use the seed in the same way for every choice" in guide
 
 
 def test_the_example_is_linked():
