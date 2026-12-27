@@ -12,8 +12,9 @@ What is left out: opening and closing, rush hours, breaks, groups, and guests wh
 What goes in, both made up: the guests per hour and the average minutes to serve one.
 Everything else is counted in minutes.
 
-The exact averages are A. K. Erlang's formulas for the lines called M/M/1 and M/M/2. They
-are in sections 4.3 and 5.2 of "Queueing Systems" by Ivo Adan and Jacques Resing (2015).
+The exact averages are A. K. Erlang's formulas for the lines called M/M/1 and M/M/2.
+They are in sections 4.3 and 5.2 of "Queueing Systems" by Ivo Adan and Jacques
+Resing (2015).
 """
 
 import argparse
