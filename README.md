@@ -1,32 +1,46 @@
 # Software factory
 
 You describe a task on GitHub. A team of Claude agents plans it, builds it, tests it and reviews it,
-and hands you the finished work with an explanation. You decide if it goes in. It runs by itself on a
-schedule, with Claude usage that would otherwise be left over.
+and hands you the finished work with an explanation. It runs by itself on a schedule. The aim is to use
+the part of a Claude subscription that would otherwise be left over.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
+**Built with** Python (standard library only), Claude Code agents and skills, and GitHub Actions. New to
+GitHub? [These words](docs/using-it.md#words-to-know) help.
+
 <img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
 
-*[TestIdea](https://testidea.vercel.app), a planner that the factory built from a written idea and that
-is online. It only tests the factory, so nobody should rely on it.*
+*[TestIdea](https://testidea.vercel.app), a planner that the factory built from a written idea. It is
+online, but only to test the factory, so nobody should rely on it. Claude made up the idea too, and the
+code is in a private repo.*
+
+## Who did what
+
+- **Solomon Bell** had the idea, set the goal and decides what the factory may do. That includes the
+  many narrow specialists, the hours, the rule to never spend money, and what needs a person's yes.
+- **Claude** wrote most of the code and the guides. About half of the changes in this repo were built by
+  the factory itself, the others by Claude in a direct conversation.
+- **Merging** is the owner's choice. For now, the owner lets Claude merge planned work that the tests and
+  the reviewer passed, so no person reads each change first.
 
 ## What it has done
 
 By December 27, 2026, three days after the first line of code:
 
-- **78 small tasks** built for this repo, each as a pull request with tests and a review. By the last
-  [count](docs/status.md#the-numbers-so-far), the reviewer had approved 53 of 73 at the first try.
-- **One whole app,** in 17 steps, with [hidden tests](docs/status.md#the-two-apps-from-an-idea) that the
-  builder never saw.
-- **Real work for 31 of its 32 specialists,** from a database to a memory mistake in C. [Thirteen
-  examples](examples/README.md) show most of it.
+- **78 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
+  about [one in four](docs/status.md#the-numbers-so-far) back at least once.
+- **One app, built twice:** first small, in 7 steps, and then full-size, in 10 more. Each time, it
+  passed [12 hidden tests](docs/status.md#the-two-apps-from-an-idea) that the builder wasn't given.
+- **At least one task for 31 of its 32 specialists,** many of them practice. [Thirteen
+  examples](examples/README.md) show most of it, from a small database to a known memory mistake in an
+  old C library.
+- **It also failed.** It wrote itself a new rule, tested it, and threw it away because it didn't help.
+  Two good changes broke TestIdea's tests together. [Decisions and failures](docs/decisions.md) tells these
+  stories, and why the factory is built this way.
 
-**Start with these three** if you have five minutes:
-
-1. [One real task, step by step](docs/status.md#one-real-task-step-by-step), from the issue to the merge.
-2. [Decisions and failures](docs/decisions.md): why it is built this way, and what went wrong.
-3. [The old C library](examples/c-memory/README.md), an example of what it can do.
+**Start here:** [one real task, step by step](docs/status.md#one-real-task-step-by-step), from the issue
+to the merge. It takes two minutes to read.
 
 ## How it works
 
@@ -56,16 +70,15 @@ flowchart TD
 - **For a whole app,** you write an idea instead of a task. It becomes a plan with steps, and at the end
   a tester uses the app like a visitor would.
 
-The solid lines have done real work many times. The dotted lines are newer: for real tasks, the
-planner has only used specialists that the task named.
+The dotted lines are newer. So far, the task named the specialist each time. In a real task, the planner
+hasn't picked one by itself yet.
 
 [How it works](docs/how-it-works.md) follows one task through all the parts, and shows where to start
 in the [code](src/software_factory). The program needs only Python and git, and no other packages.
 
 ## What keeps it safe
 
-- **A run never merges its own work.** That is a separate step and the owner's choice. For now, the
-  owner lets Claude do it for planned work that the tests and the reviewer passed.
+- **A run never merges its own work.** That is a separate step afterwards.
 - **Agents can't quietly change their own rules.** A check fails if a task touches the agents'
   instructions, the schedule or the checks that GitHub runs.
 - **It never spends money.** It uses a Claude subscription and otherwise only free things.
@@ -78,22 +91,22 @@ list](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
 
 ## What works today
 
-**Works** means it has done real work. **Not yet** is not built, or built and tested but without a real
-job so far. [What exists, in detail](docs/status.md) has the evidence for each line.
+The project was planned in 13 phases. **Works** means it has done its job for real. **Not yet** is not
+built, or built and tested but without a real job so far. [What exists, in detail](docs/status.md) has the evidence for each line.
 
 | Phase | Works | Not yet |
 | --- | --- | --- |
-| 1. Foundation | Task form, tests, check for passwords | GitHub's lock on `main`, which is only free for public repos |
+| 1. Foundation | Task form, tests, check for passwords | GitHub's own block for unchecked merges, which is only free for public repos |
 | 2. One task at a time | Planner, builder, reviewer | |
-| 3. Runs by itself | Schedule, task list, pausing, going on after Claude's usage limit | Taking over from a run that was cut off for good |
+| 3. Runs by itself | Schedule, task list, pausing, going on after Claude's usage limit | Taking over from a run that was cut off for good, and the normal night hours |
 | 4. Idea to app | A small app from a written idea | |
 | 5. Get it online | Launch with Vercel | Undoing a bad change |
 | 6. Measure | Report, dashboard, benchmark | |
-| 7. Improve itself | Testing a rule that it wrote for itself, and rejecting it | A rule that makes it better |
+| 7. Improve itself | Testing a rule that it wrote for itself, and rejecting it | A rule that makes it better, and lessons from its reviews |
 | 8. Parallel builders | Up to three at once | |
 | 9. Many projects | Two projects in one run | |
 | 10. Checking agents | Suggestions for security, docs, tests and packages | |
-| 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it, and a license for others |
+| 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it, taking it out of a real project, and a license for others |
 | 12. Full-size app | A planner for a whole semester | |
 | 13. Specialists | [31 of 32](docs/specialists.md#the-list) in real tasks | The last one, a real project's own changes to them, and machine learning on a real project |
 
@@ -108,7 +121,7 @@ job so far. [What exists, in detail](docs/status.md) has the evidence for each l
 - **Try an app on a real phone.** It uses a browser on a computer, set to a phone's size.
 - **Work for a team.** It takes tasks only from the one owner of the repo.
 
-## Run the program
+## Run it (with permission)
 
 The [license](LICENSE) lets you read everything here. To run, copy or change it, you need written
 permission from Solomon Bell. Then you need Python 3.11 or newer and git, on a Mac or Linux. [Windows](docs/using-it.md#working-on-the-factory-itself)
@@ -121,8 +134,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 factory report    # what the factory built, from its log on GitHub
-pytest            # the tests, about two minutes or longer
+pytest            # over 3,000 tests, about 4 minutes
 ```
+
+`factory report` prints a table with one line for each task. `pytest` ends with a line that says `passed`.
 
 ## Guides
 
@@ -135,10 +150,3 @@ pytest            # the tests, about two minutes or longer
   model](docs/experiments.md)
 - **Set it up:** [install it in another repo](docs/install.md), [several projects](docs/projects.md),
   [the schedule](docs/schedule.md), [merge rules](docs/merge-rules.md)
-
-New to GitHub? [These words](docs/using-it.md#words-to-know) help.
-
-## Who made it
-
-Solomon Bell had the idea, set the goal and the rules, and decides what the factory may do. Claude
-agents wrote most of the code and the guides, partly through the factory itself.
