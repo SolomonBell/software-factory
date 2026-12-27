@@ -6,8 +6,10 @@ use: The old version has a known security hole.
    which part of the package it is in.
 2. Look if this project uses that part, directly or through another package. Say so, but update in
    both cases.
-3. If the package comes along with another one, update that one first. Fix the version of the inner
-   package by itself only if nothing else works, and write next to it why and until when.
+3. If the package comes along with another one, first let the package tool update only the inner
+   one, such as with `npm update NAME`, because the outer one often allows the closed version
+   already. If not, update the outer one. Fix the version of the inner one by hand only if nothing
+   else works, and write next to it why and until when.
 4. Take the smallest step that closes the hole, if a larger one would break things. Name the larger
    one as a later task.
 5. If no closed version exists: look for a setting that switches the part off, or for another

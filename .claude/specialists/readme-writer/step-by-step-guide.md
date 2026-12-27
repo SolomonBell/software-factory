@@ -15,5 +15,6 @@ use: The task is a guide that leads through something, such as setting it up.
 7. Warn before a step that deletes something, costs money or makes something public, and not after
    it.
 8. Say how to undo it all.
-9. Give the guide to somebody, or to an agent, who doesn't know the project and follows it word for
-   word. Repair each place where they had to guess.
+9. At the end, follow the finished text yourself in a new folder, and use only what stands in it.
+   Repair each place where you had to guess. Leave out the steps that put something online, cost
+   money or change a real account, and name them in the report.

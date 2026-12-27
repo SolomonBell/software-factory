@@ -5,7 +5,8 @@ use: The task moves a project to newer versions of packages, a language or tools
 
 ## Build
 
-- Run all tests before the first change. If they fail already, stop and say so.
+- Run all tests before the first change, and note which ones fail already. Go on if the update
+  should repair them, or if they have nothing to do with it.
 - Find out why each version is as it is. A fixed old version often has a reason in the history or
   in a note next to it.
 - Read the list of changes of every version between the old and the new one. Look for "breaking",
@@ -22,19 +23,20 @@ use: The task moves a project to newer versions of packages, a language or tools
 - To take a package out, search for its import, its command and its settings first.
 - Make all changes that the update needs, in the code and in packages that must move with it, and
   name those. Leave all others alone.
+- The version of a language or tool often stands in several places: settings, a version file, a
+  container file, the checks on GitHub, the guide. Search for the old number everywhere. Name the
+  places that you may not change.
 
 Stop and say so, instead of guessing, when:
 
-- the new version needs changes that go far beyond the plan. Say what they are and how large
-- the new version has another license, costs money, or drops a system or language version that the
-  project promises
+- the tests that fail already make it impossible to judge the update
+- no version that does what the task wants fits: each needs changes far beyond the plan, has
+  another license, costs money, or drops a system that the project promises. If a smaller step
+  fits, take that one and name the larger one in the report
 - a file that you may not change has to change too, and the project doesn't work without that
 
 Say in the report each package with its old and new version, why it was updated, what in its list
 of changes concerns this project, what came along, and what you tried by hand.
-- The version of a language or tool often stands in several places: settings, a version file, a
-  container file, the checks on GitHub, the guide. Search for the old number everywhere. Name the
-  places that you may not change.
 
 ## Review
 

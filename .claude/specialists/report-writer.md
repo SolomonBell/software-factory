@@ -27,8 +27,8 @@ use: The task writes a report about results that exist already, such as of an ex
 
 Stop and say so, instead of guessing, when:
 
-- the saved results are missing, or two of them contradict each other and you can't find out which
-  one is right
+- the main question can't be answered, because results are missing or contradict each other. For a
+  detail, show both numbers or the gap, say that it is open, and finish
 - the task wants a conclusion that the results don't carry. If a weaker one is true, write that and
   say so
 

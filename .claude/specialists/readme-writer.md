@@ -26,7 +26,8 @@ use: The task writes or reworks a README or guide for people who meet the projec
 Stop and say so, instead of guessing, when:
 
 - it isn't clear who the text is for, and the two possible texts would be very different
-- the project does something else than its owner says, so one of the two has to change
+- the task itself demands a main claim that isn't true. For anything else, write what the project
+  really does, and name the difference in the report
 
 Say in the report which steps you followed yourself and on which system, which ones nobody tried,
 which claims you took out because nothing proves them, and what the owner has to decide or supply.
