@@ -342,3 +342,40 @@ def test_a_damaged_model_is_refused():
     line = json.dumps(runlog._as_dict(Entry(NOW, "a", "build", 7)) | {"model": 5})
     with pytest.raises(ValueError, match="the model is not a text"):
         runlog._parse(line)
+
+
+def test_a_build_can_save_its_specialists(working):
+    command = ["record", "a", "7", "build", str(working)]
+    names = ["--specialist", "data-cleaner", "--specialist", "table-model-builder"]
+    assert main([*command, *names]) == 0
+    assert main(command) == 0
+    assert [entry.specialists for entry in runlog.read(working)] == [
+        (),
+        ("data-cleaner", "table-model-builder"),
+        (),
+    ]
+
+
+@pytest.mark.parametrize(
+    "event, names, problem",
+    [
+        ("review", ["data-cleaner"], "only build takes --specialist"),
+        ("build", ["wizard"], "no specialist called wizard"),
+        ("build", ["data-cleaner", "data-cleaner"], "named twice"),
+    ],
+)
+def test_wrong_specialists_are_not_recorded(working, capsys, event, names, problem):
+    options = [word for name in names for word in ("--specialist", name)]
+    assert main(["record", "a", "7", event, str(working), *options]) == 1
+    assert problem in capsys.readouterr().err
+    assert len(runlog.read(working)) == 1
+
+
+def test_entries_without_specialists_are_written_as_before():
+    assert "specialists" not in runlog._as_dict(Entry(NOW, "a", "build", 7))
+
+
+def test_damaged_specialists_are_refused():
+    data = runlog._as_dict(Entry(NOW, "a", "build", 7)) | {"specialists": "x"}
+    with pytest.raises(ValueError, match="the specialists are not a list of texts"):
+        runlog._parse(json.dumps(data))

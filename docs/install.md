@@ -173,7 +173,7 @@ with your issue number:
 ## Update the files
 
 When the factory gets better, you can bring your project up to date without losing
-your own changes. This is tested, but it hasn't been used on a real project yet.
+your own changes. This was used once for real, in the repo of TestIdea, the factory's test app.
 
 In a new terminal, first go to the folder where you cloned the factory and
 [activate the virtual environment](#1-run-the-command) again.

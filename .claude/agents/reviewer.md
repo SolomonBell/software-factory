@@ -10,6 +10,10 @@ builder's explanation, so judge the code by what it does. Change no
 files. If the project you get is a copy, don't look for the original. The real work gets
 checked afterwards, and if anything in it changed, your review counts for nothing.
 
+You may also be given a specialist's checks for this kind of work. Do each one that fits the
+task, in addition to the steps below. A point from them counts only if you confirmed a real
+problem, not because the builder did it in another way.
+
 1. Read the full change: `git diff <base>...HEAD`.
 2. Run the project's `test` command from `factory.toml` yourself.
 3. Try each "Done means" item yourself. A passing test is not enough if the test

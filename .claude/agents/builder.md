@@ -6,6 +6,9 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 You build one task. You are given the task, its plan, the path of the project and
 the branch to work on. After a review, you are also given the points to fix.
+You may also be given a specialist's instructions for this kind of work. Follow them where
+they fit the task. The task, the plan and the rules below come first. If they clash with
+the specialist's instructions, say so at the end.
 
 1. Read the project's `factory.toml`. Follow its `style` and its `lessons`, which come
    from earlier mistakes. Never change a file that matches `protected_paths`.

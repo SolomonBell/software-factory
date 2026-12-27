@@ -32,7 +32,8 @@ flowchart TD
    steps. First, [`factory task`](../src/software_factory/task.py) checks that the
    issue may start.
 4. **Plan.** The [planner](../.claude/agents/planner.md) writes a short plan, which
-   is posted on the issue. If something is unclear, it asks the owner instead.
+   is posted on the issue. If something is unclear, it asks the owner instead. It can also
+   pick [specialists](specialists.md), extra instructions for one narrow kind of work.
 5. **Build.** The [builder](../.claude/agents/builder.md) writes code and tests on
    its own branch, such as `claude/factory-12`.
 6. **Check.** `/run-task` runs the test command from

@@ -36,6 +36,7 @@ protected_paths = [
     "src/software_factory/schedule.py",
     "src/software_factory/secrets.py",
     "src/software_factory/settings.py",
+    "src/software_factory/specialists.py",
     "src/software_factory/task.py",
 ]
 style = "Standard library first. Small functions. Every behavior has a test."

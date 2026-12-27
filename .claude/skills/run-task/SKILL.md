@@ -26,7 +26,8 @@ If you are also given a run name, record your progress. Run `factory record RUN 
 STEP` just before steps 3, 4, 5 and 7, with the step names `plan`, `build`,
 `check` and `review`. Record them again when you repeat a step. Add `--model MODEL` to
 `build`, with the model that this builder runs on: `haiku`, `sonnet` or `opus`. Leave it
-out if it is another one or you don't know. Also record
+out if it is another one or you don't know. If the builder gets a specialist's instructions,
+add `--specialist NAME`, once for each. Also record
 `publish` right before every push, comment, label or pull request, even if you
 just recorded another step. If you are also given a project name, add
 `--project OWNER/REPO` to every `factory record`, and run it in the folder of the
@@ -49,11 +50,14 @@ fails for another reason, try once more, then stop.
    `setup` command in its own virtual environment, and its `test` command. If the
    tests already fail, main is broken and no task can start. Follow `/undo-change`
    instead, and end there unless it finds that the tests pass after all. Leave the
-   issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1.
+   issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1
+   and of `factory specialists`.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
 4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task
-   and the plan. Choose its model as described below. If it is stuck, stop as
+   and the plan. If the plan names specialists, also give it the output of
+   `factory specialists NAME --for builder`, with one or two names. If that fails, build
+   without them. Choose its model as described below. If it is stuck, stop as
    described below, unless it can still move to the stronger model.
 5. **Check the work.** Run all of these yourself, even if the builder says they
    pass. On any failure, send the output back to the builder. If your own model's
@@ -68,8 +72,9 @@ fails for another reason, try once more, then stop.
    - Run `factory copy NEW_FOLDER` in the project, with a folder outside it that doesn't
      exist yet. It prints the commit. Run the project's `setup` in the copy, in an
      environment of its own.
-   - Give the `reviewer` the task, the path of the copy, its environment and the base. Do
-     not pass on what the builder said, or where the original is.
+   - Give the `reviewer` the task, the path of the copy, its environment and the base. If
+     the builder had specialists, add `factory specialists NAME --for reviewer` with the
+     same names. Do not pass on what the builder said, or where the original is.
    - When it is done, run `factory unchanged claude/factory-N COMMIT` in the project,
      before you do anything with its answer. If that fails, the work changed during the
      review, so the review counts for nothing. Push nothing more, and stop as described
@@ -119,7 +124,7 @@ Never choose `fable` or another model that can be charged as extra usage.
     ## Why it was built this way
     ## How it was checked
     <each "Done means" item and the reviewer's check. If this run used a lighter model,
-    say so, and if the work had to move up>
+    say so, and if the work had to move up. Name the specialists, if there were any>
     ## New packages
     <name and reason, or "None">
 
