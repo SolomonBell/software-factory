@@ -106,22 +106,26 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
+- **Working:** The security hole fixer. On December 26, 2026, a task in TestIdea's repo named
+  it, and the planner picked it. The app's page now lets the browser run only its own files.
+  The reviewer loaded about 100 files with harmful or odd texts, and nothing ran. It approved
+  the work the first time. The planner has never picked a specialist that the task didn't name
 - **Built, not tried:** [Know-how for one narrow kind of work](specialists.md). The planner
   picks up to two specialists for a task, the builder follows them, and the reviewer uses
-  their checks. [Thirteen are written](specialists.md#the-list). No task has used one yet. For
-  machine learning, there are also [tools that search for the best model](experiments.md):
-  they try many settings, record every result and compare the best ones, close ones also
-  repeat by repeat, and the first one with a simple guess that you can mark. You pick the
-  winner. They were tried twice on real public data, with [handwritten
+  their checks. [Eighteen are written](specialists.md#the-list), and seventeen of them were
+  never used in a real task. For machine learning, there are also [tools that search for the
+  best model](experiments.md): they try many settings, record every result and compare the
+  best ones, close ones also repeat by repeat, and the first one with a simple guess that you
+  can mark. You pick the winner. They were tried twice on real public data, with [handwritten
   digits](../examples/digits/README.md) and [the alcohol of a
   wine](../examples/wine/README.md), but not on a graphics card. The mark for the simple guess
   came later and was only tried in tests
-- **Not built:** [19 more specialists](specialists.md#planned), such as for databases, logins
+- **Not built:** [14 more specialists](specialists.md#planned), such as for databases, logins
   and neural networks. Machine learning on a real project
 
 ## What comes next
 
-1. Phase 13: the first tasks that use a specialist.
+1. Phase 13: real tasks for the other specialists.
 2. Clean up the code and the guides until everything is thorough and clean. Then the owner makes
    this repo public.
 3. Phase 13: more specialists, in small groups.
