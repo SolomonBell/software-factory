@@ -1,0 +1,37 @@
+---
+name: test-writer
+use: The task's main point is tests for code that already works, such as closing a gap that a coverage report shows. Not for a bug, or for the tests that come with a new feature.
+---
+
+## Build
+
+- Read what the code promises: its guide, its name, its callers. Test that promise, and not how the
+  code does it. A test that breaks at every tidy-up does harm.
+- Start with what would hurt most if it broke, not with what is easiest to reach. A line that ran
+  isn't a line that was checked.
+- See each new test fail once: break the code on purpose, run the test, and put the code back.
+  A test that never failed proves nothing.
+- Try the edges: nothing, one, many, the limit itself and one beyond it, wrong types, odd
+  letters, the same thing twice, and a failure halfway.
+- Compare with a result that you worked out by hand or from the guide. Never copy the program's
+  own output into the test without checking it.
+- If the code does something wrong, don't write a test that calls it right. Say so in the report.
+  Fix it only if the task allows that.
+- Tests must not depend on their order, today's date, the time zone, the internet, a sleep or files on
+  one computer. Give them fixed times, and a new folder each.
+- Replace only what is slow, costs money or lies outside the project. The more you fake, the
+  less the test says.
+- Name each test after the behavior, so that a failure explains itself. Use the helpers and the
+  style that the project's tests have already.
+- Don't change the code only for the tests, unless there is no other way.
+
+## Review
+
+- Break the code in five sensible ways, such as `<` for `<=`, a missing check or a swapped value.
+  Each time, at least one of the new tests must fail. Name the breaks that nothing noticed.
+- Look for tests that can't fail: no check at all, a check inside a loop that never runs, a caught
+  error, or a comparison of a value with itself.
+- Run the new tests alone, in another order and three times.
+- Check the expected values against the guide, and not against the code.
+- Check that no old test was deleted, loosened or skipped.
+- Compare the time that all tests take before and after.
