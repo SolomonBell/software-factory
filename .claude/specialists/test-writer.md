@@ -27,8 +27,9 @@ use: The task's main point is tests for code that already works, such as closing
 
 Stop and say so, instead of guessing, when:
 
-- the guide and the code disagree about the main thing that the task wants tested. If it is only
-  one detail, leave that test out, report it and finish the rest
+- the guide and the code disagree about the main thing that the task wants tested, and the task
+  doesn't say which one is right. If it is only such a detail, leave that test out, report it and
+  finish the rest
 - the code can only be tested with a real account, real money or real people's data
 
 Say in the report which behavior is now protected, how you broke the code for each new test, what

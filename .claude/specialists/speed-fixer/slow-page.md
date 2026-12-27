@@ -24,6 +24,6 @@ use: A web page or app loads or reacts slowly.
 9. Let the browser keep files for a long time only if their name changes with their content.
    Otherwise visitors keep an old version.
 10. Look at the page before and after, use its functions, and read the console. Nothing may look or
-    work differently.
+    work differently, except what you changed on purpose and name in the report.
 11. Report how long it takes until the main thing can be seen and used, for the first and for the
     second visit.
