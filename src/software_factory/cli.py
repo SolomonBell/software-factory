@@ -326,10 +326,16 @@ def _parser() -> argparse.ArgumentParser:
         "--pulls",
         type=Path,
         metavar="FILE",
-        help="GitHub's list of open and closed pull requests, as JSON",
+        help="GitHub's list of open and closed pull requests, as JSON. With "
+        "--projects, an object with such a list for each project",
     )
     add_root(web)
     add_project(web)
+    web.add_argument(
+        "--projects",
+        action="store_true",
+        help="show every project in projects.toml on one page",
+    )
 
     about = "sum up the last day, given GitHub's issues and pull requests on stdin"
     day = add("summary", _summary, about)
@@ -837,22 +843,42 @@ def _report(args) -> list[str]:
 
 
 def _dashboard(args) -> list[str]:
+    if args.projects and args.project is not None:
+        return ["--projects shows every project, so it can't be used with --project"]
+    listed = projects.load(args.root) if args.projects else None
+    if args.projects and listed is None:
+        return [f"no {projects.FILENAME} in {args.root}"]
     # Make the whole page first, so an error leaves an old one alone.
-    found = None if args.pulls is None else pulls.load(args.pulls)
-    entries, timezone = _entries(args), _timezone(args.root)
-    page = dashboard.page(
-        entries,
-        timezone,
-        scores.load(args.root),
-        pulls=found,
-        first_tries=scores.first_tries(args.root),
-    )
+    page = _page(args) if listed is None else _page_of_all(args, listed)
     try:
         args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
     except OSError as error:
         return [f"can't write {args.out}: {error.strerror}"]
     _print_safely(f"wrote {args.out}")
     return []
+
+
+def _page(args) -> str:
+    found = None if args.pulls is None else pulls.load(args.pulls)
+    entries, timezone = _entries(args), _timezone(args.root)
+    return dashboard.page(
+        entries,
+        timezone,
+        scores.load(args.root),
+        pulls=found,
+        first_tries=scores.first_tries(args.root),
+    )
+
+
+def _page_of_all(args, listed: list[projects.Project]) -> str:
+    return dashboard.page_of_all(
+        listed,
+        runlog.read(args.root),
+        _timezone(args.root),
+        scores.load(args.root),
+        pulls=None if args.pulls is None else pulls.load_all(args.pulls, listed),
+        first_tries=scores.first_tries(args.root),
+    )
 
 
 def _summary(args) -> list[str]:

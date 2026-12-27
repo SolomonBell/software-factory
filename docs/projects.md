@@ -88,7 +88,9 @@ the others.
 
 To see what happened in one project, name it: `factory report --project owner/game`. The
 same option works with `factory history`, `factory dashboard` and `factory summary`.
-Without it, they show this repo only. To sum up all projects at once, use
+Without it, they show this repo only. To see all projects on one web page, use
+`factory dashboard --projects --out page.html`, which
+[the commands page](commands.md#seeing-what-the-factory-does) explains. To sum up all projects at once, use
 `factory summary --projects`, described next.
 
 ## Sum up every project
