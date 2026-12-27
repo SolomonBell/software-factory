@@ -5,6 +5,7 @@ import pytest
 
 from software_factory import cli, runlog
 from software_factory.cli import main
+from software_factory.dashboard import page
 from software_factory.report import group_by_task, step_times, table, text, working_time
 from software_factory.runlog import Entry
 
@@ -142,9 +143,26 @@ def test_the_time_of_each_step_is_shown_below_the_table():
     assert text(REVIEWED) == expected
 
 
+# The usage limit stopped this run for 47 minutes in the middle of its build.
+STOPPED = log(
+    (0, "start"),
+    (2, "plan"),
+    (12, "build"),
+    (59, "start"),
+    (60, "build"),
+    (70, "check"),
+    (80, "pull-request"),
+)
+
+
 @pytest.mark.parametrize(
     "entries",
-    [MIXED, REVIEWED, log((9, "check"), (0, "start"), (4, "build"), (11, "review"))],
+    [
+        MIXED,
+        REVIEWED,
+        log((9, "check"), (0, "start"), (4, "build"), (11, "review")),
+        STOPPED,
+    ],
 )
 def test_the_parts_add_up_to_the_working_time(entries):
     by_task = group_by_task(entries)
@@ -352,6 +370,161 @@ def test_days_leaves_other_tasks_out_of_the_pace(monkeypatch, capsys):
     entries = old + same_run + recent
     out = report(monkeypatch, capsys, entries, "--days", "7", now=NOW + DAY)
     assert out.splitlines()[-2:] == pace(1, 1, 40, "1.5")
+
+
+def wait_line(times, waited):
+    return (
+        f"Runs that stopped and went on by themselves: {times}, "
+        f"waiting {waited} min in all. This wait isn't working time."
+    )
+
+
+def waiting_pace(runs, tasks, average, hourly):
+    """The lines of pace, for runs that were stopped and went on."""
+    first, last = pace(runs, tasks, average, hourly)
+    return [first.replace("last entry:", "last entry, without the waits:"), last]
+
+
+def test_a_wait_in_the_middle_of_a_build_is_not_working_time():
+    assert parts(*STOPPED) == [10, 10, 10, 0, 3]
+    assert working_time(STOPPED) == timedelta(minutes=33)
+    lines = text(STOPPED).splitlines()
+    assert "| #1 | pull-request | 33 min | 1 | 0 |" in lines
+    assert lines[4:] == [
+        "Total working time 33 min: plan 10 min (31%), build 10 min (30%), "
+        "check 10 min (30%), review 0 min (0%), other 3 min (9%)",
+        wait_line("1 time", 47),
+        "Pull request: 1, back to the owner: 0, unfinished: 0",
+        "Average working time with a pull request: 33 min",
+        *waiting_pace(1, 1, 33, "1.8"),
+    ]
+
+
+def test_a_wait_does_not_count_on_the_dashboard_page():
+    shown = page(STOPPED, UTC)
+    assert "Total working time 33 min." in shown
+    assert '<th scope="row">#1</th><td>pull-request</td><td>33 min</td>' in shown
+
+
+def test_two_tasks_that_were_stopped_together_are_one_wait():
+    one = log(
+        (0, "start"), (5, "build"), (60, "start"), (61, "build"), (80, "pull-request")
+    )
+    two = log(
+        (1, "start"),
+        (6, "build"),
+        (10, "check"),
+        (62, "start"),
+        (63, "check"),
+        (90, "pull-request"),
+        task=2,
+    )
+    assert working_time(one) == timedelta(minutes=25)
+    assert working_time(two) == timedelta(minutes=37)
+    lines = text(one + two).splitlines()
+    assert wait_line("1 time", 50) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 40, "3.0")
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        [(1, "start"), (6, "build"), (40, "pull-request")],
+        [(1, "start"), (6, "build"), (40, "check"), (70, "pull-request")],
+    ],
+)
+def test_time_in_which_another_task_was_worked_on_still_counts(other):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log(*other, task=2)
+    assert working_time(one) == timedelta(minutes=25)
+    assert working_time(two) == timedelta(minutes=other[-1][0] - 1)
+    lines = text(one + two).splitlines()
+    assert wait_line("1 time", 20) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 60, "2.0")
+
+
+def test_every_stop_counts_also_in_a_run_that_finished_no_task():
+    entries = [
+        *log((0, "start"), (5, "build"), (35, "start"), (40, "build"), (60, "start")),
+        *log((0, "start"), (7, "start"), task=2, run="b"),
+    ]
+    assert wait_line("2 times", 50) in text(entries[:5]).splitlines()
+    assert wait_line("3 times", 57) in text(entries).splitlines()
+    assert text(entries).splitlines()[-1] == NO_PACE
+
+
+def test_a_stopped_task_that_goes_on_after_the_other_one_is_no_second_stop():
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log((1, "start"), (10, "build"), (81, "start"), (90, "pull-request"), task=2)
+    lines = text(one + two).splitlines()
+    assert wait_line("1 time", 51) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 39, "3.1")
+
+
+@pytest.mark.parametrize(
+    ("other", "waited", "average", "hourly"),
+    [
+        ([(59, "start"), (90, "pull-request")], 54, 36, "3.3"),
+        ([(30, "start"), (40, "pull-request")], 45, 35, "3.4"),
+    ],
+)
+def test_time_before_another_task_first_starts_is_part_of_the_wait(
+    other, waited, average, hourly
+):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    lines = text(one + log(*other, task=2)).splitlines()
+    assert wait_line("1 time", waited) in lines
+    assert lines[-2:] == waiting_pace(1, 2, average, hourly)
+
+
+@pytest.mark.parametrize(("last", "waited"), [(55, 5), (56, 0)])
+def test_only_a_long_silence_counts_while_another_task_has_no_restart(last, waited):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log((1, "start"), (last, "check"), (70, "pull-request"), task=2)
+    lines = text(one + two).splitlines()
+    assert (wait_line("1 time", waited) in lines) == bool(waited)
+    assert any("went on by themselves" in line for line in lines) == bool(waited)
+
+
+def test_a_long_wait_after_the_first_restart_is_a_second_stop():
+    one = log((0, "start"), (5, "build"), (60, "start"), (61, "pull-request"))
+    two = log(
+        (1, "start"), (10, "build"), (120, "start"), (130, "pull-request"), task=2
+    )
+    lines = text(one + two).splitlines()
+    assert wait_line("2 times", 109) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 21, "5.7")
+
+
+@pytest.mark.parametrize(("again", "times"), [(84, "1 time"), (85, "2 times")])
+def test_a_pause_between_two_restarts_is_a_new_stop_from_five_minutes(again, times):
+    one = log((0, "start"), (5, "build"), (60, "start"), (80, "pull-request"))
+    two = log((1, "start"), (10, "build"), (again, "start"), task=2)
+    assert wait_line(times, 50 + again - 80) in text(one + two).splitlines()
+
+
+def test_idle_time_before_a_counted_stop_ended_is_no_second_stop():
+    # Task 2 first starts at 10 and goes on first, so only task 1 waited from 0 to 10.
+    one = log((0, "start"), (61, "start"), (80, "pull-request"))
+    two = log((10, "start"), (60, "start"), (70, "pull-request"), task=2)
+    assert wait_line("1 time", 60) in text(one + two).splitlines()
+
+
+def test_without_a_restart_nothing_is_said_about_waits():
+    taken_over = [
+        *log((0, "start"), (5, "build")),
+        *log((300, "start"), (330, "pull-request"), run="b"),
+    ]
+    answered = log((0, "start"), (10, "needs-owner"), (97, "start"), (100, "build"))
+    for entries in (REVIEWED, taken_over, answered):
+        assert "wait" not in text(entries)
+    assert working_time(taken_over) == timedelta(minutes=35)
+    assert working_time(answered) == timedelta(minutes=100)
+
+
+def test_a_wait_of_less_than_half_a_minute_gets_no_line():
+    entries = log((0, "start"), (0.4, "start"), (10, "needs-owner"))
+    assert "went on by themselves" not in text(entries)
 
 
 def tries(task, *steps):
