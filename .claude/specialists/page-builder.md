@@ -14,7 +14,9 @@ use: The task builds a new web page or a new screen that people see and use. Not
 - Draw every state and not only the full one: empty, loading, one entry, very many, an error, and no internet. An
   empty page says what to do first.
 - Use a few sizes for text and space, and stick to them. Things that belong together stand closer.
-- Lines of text have about 45 to 80 letters. Real text goes in, never "lorem ipsum".
+- On a wide screen, a line of text has at most about 80 letters.
+- Write real labels and explanations, never "lorem ipsum". But never invent facts, quotes, numbers or
+  people. Name in your report what the owner has to supply.
 - A button says what it does, such as "Save the list" and not "OK". After a click, something visible
   happens at once.
 - Before something is deleted, let people undo it, or ask.
@@ -31,5 +33,6 @@ use: The task builds a new web page or a new screen that people see and use. Not
 - Bring up every state: empty, one, 500 entries, an error, no internet, a slow answer.
 - Click twice quickly, go back, load again in the middle of typing, and open it in two windows.
 - Type a text with 300 letters, `<b>hi</b>`, an emoji, and only spaces.
+- Look for claims, names and numbers that nobody gave.
 - Put a picture of it next to the project's other pages. It must look as if it belongs.
 - Look at the browser's console and network list for errors and for things loaded from outside.

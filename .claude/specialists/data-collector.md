@@ -8,12 +8,14 @@ use: The task gets data from outside the project, such as from a public API, a w
 - Read the source's license, terms and `robots.txt` first. If they forbid the use, or if you have to
   log in or pay, stop and say so. Prefer an official download or API to reading web pages.
 - Never collect private details about people unless the owner asked for exactly that.
-- Never send keys, names or other private data along in a request. A key comes from the
-  environment and never lands in the code, the log or a saved address.
+- Send a key only to the service that it belongs to, in a header if possible, and never on to another
+  address after a redirect. It comes from the environment, and never lands in the code, the log or a
+  saved address. Send no other private data.
 - Save what came back exactly as it came, with the address, the time and a checksum. Turn it into a table
   in a second step, so that nothing has to be fetched twice.
 - Be slow and polite: one request at a time, a pause between them, a time limit for each. For
-  the answers 429 and 503, wait as long as `Retry-After` says. Give up after a few tries.
+  the answers 429 and 503, wait as long as `Retry-After` says, or longer after each try if it is
+  missing. After a few tries, or if the wait is too long, stop, keep what is there and say so.
 - Test with one page first. Only then get everything.
 - Follow the pages to the end, and compare the number of rows with the total that the source names.
 - A page with an error text can still come with the answer 200. Check that the content is what you
@@ -22,11 +24,14 @@ use: The task gets data from outside the project, such as from a public API, a w
 - Write a new file under another name, and rename it when it is complete. Half a file never
   replaces a good one.
 - Tests use small saved answers and never the internet.
+- Being allowed to load data isn't being allowed to pass it on. Put it in the repo only if the license
+  allows that and it is small. Otherwise keep it out of git, and add only the program and the note.
 - Note next to the data where it is from, when, how much, and under which license.
 
 ## Review
 
-- Read the license and the terms yourself, and compare them with the note.
+- Read the license and the terms yourself. Compare them with the note, and with the data that is in
+  the commits.
 - Run it with a small limit. Count the requests and the time between them.
 - In a throwaway copy, answer with an error page, an empty list, half an answer, a slow answer and 429.
   What was saved before must stay good.
