@@ -10,8 +10,8 @@ use: The task trains a model that predicts something from rows and columns, such
 - Split the data before anything learns from it, also before filling gaps, scaling numbers,
   choosing columns or turning categories into numbers. Put those steps and the model in one
   pipeline that is fitted on the training rows only.
-- Rows that belong together stay on one side of the split, such as rows of the same person. If the
-  model will predict the future, train on earlier rows and test on later ones.
+- If the model will meet new people, shops or machines, all rows of one stay on one side of the
+  split. If the model will predict the future, train on earlier rows and test on later ones.
 - Start with the simplest guess: the average, or the most common answer. Then try a simple linear
   model. Then try decision trees that work together, such as a random forest or gradient boosting.
   For tables, those are usually hard to beat.
@@ -39,7 +39,8 @@ used for.
 
 - Look for leaks first. Is anything fitted before the split? Does a column hold the answer, or
   something that is only known later? A score that is nearly perfect is a warning.
-- Check that no row, and no person or group, is in both the training and the test part.
+- Check that no row is in both the training and the test part. The same goes for each person or
+  group if the model will meet new ones.
 - Train again with the same seed. The score must be the same. Then use another seed, and see if the
   claims still hold.
 - Shuffle the answers in the training rows and train once more. The score must not be clearly

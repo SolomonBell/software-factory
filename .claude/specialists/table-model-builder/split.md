@@ -10,8 +10,8 @@ use: The data has groups, dates or few rows, so it isn't clear how to split it f
 3. Time: train on the earlier part and test on the later one. If the answer is only known some days
    later, leave a gap of that length between them.
 4. If nothing else forbids it, keep the share of each answer about equal in both parts.
-5. The same rules hold for each split inside the training part. Cross-validation that ignores
-   groups gives a score that is too good.
+5. The same rules hold for each split inside the training part. If the model will meet new groups,
+   cross-validation that ignores them gives a score that is too good.
 6. Few rows, under about 1,000: cross-validation repeated with several seeds says more than one
    small part. Still keep some rows for one final test, if you can.
 7. Put the test rows away before you look at the data closely, and write down their ids.

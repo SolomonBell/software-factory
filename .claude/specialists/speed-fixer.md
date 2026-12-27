@@ -27,7 +27,8 @@ Stop and say so, instead of guessing, when:
 
 - you can't make it slow yourself, with data of the size that the task means
 - the goal can only be met by giving up something, such as exact results, a check or a test
-- the time is lost outside the project, such as in a service or the network
+- the time is lost in a service or the network, and fewer calls, calls at the same time or saved
+  results can't avoid it
 
 Say in the report the middle value and the spread before and after, on which computer and with how
 much data, what the profiler showed, and what you tried without success.
