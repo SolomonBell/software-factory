@@ -528,8 +528,9 @@ def test_quick_ctrl_c_end_the_client_like_a_single_one(times):
             assert (anna.returncode, *result) == (0, b"", b"")
 
 
-# Runs the program behind it, and presses Ctrl+C once more at a moment that quick
-# presses hit only sometimes: when Python has begun to end.
+# Runs the program behind it, and presses Ctrl+C twice more at moments that quick
+# presses hit only sometimes: when Python has begun to end, and at the very end, when
+# it has taken all handlers away. Only a blocked signal does no harm there.
 PRESS_AGAIN = """
 import os, runpy, signal, sys, threading
 
@@ -539,6 +540,8 @@ def press_and_end():
     os.kill(os.getpid(), signal.SIGINT)
     print("pressed again", flush=True)
     end()
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # As Python does a moment later.
+    os.kill(os.getpid(), signal.SIGINT)
 
 threading._shutdown = press_and_end
 sys.argv = sys.argv[2:]
