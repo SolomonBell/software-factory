@@ -4,14 +4,14 @@ The normal builder can build most things. A specialist gives it extra knowledge 
 narrow kind of work: what usually goes wrong there, and how to check it. Each specialist is
 one short file with instructions, and not another program or another Claude model.
 
-They are new. No task has been built with one yet, and it isn't known if they make the work
-better.
+They are new. Only one task has been built with one so far, and it isn't known if they make
+the work better.
 
 ## The list
 
 | Specialist | What it is for | Used in a real task |
 | --- | --- | --- |
-| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Not yet |
+| [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Once, for [a table of penguins](../examples/penguins) |
 | [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Not yet |
 | [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | Not yet |
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | Not yet |

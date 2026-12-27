@@ -38,7 +38,7 @@ flowchart TD
 - **For a whole app,** you write an idea instead of a task. A planner turns it into steps, and at
   the end a tester uses the app like a visitor would, with checks that the builder isn't given.
 
-The solid lines work today. The dotted lines are new, and no task has used them yet.
+The solid lines work today. The dotted lines are new, and only one task has used them so far.
 
 [How it works](docs/how-it-works.md) follows one task through all the parts.
 
@@ -51,7 +51,8 @@ of the page, and the reviewer checks the second. If none fits, the builder works
 Eight are written: data cleaner, table model builder, chart maker, security hole fixer, phone
 layout fixer, accessibility fixer, test writer and code simplifier. There will be [24
 more](docs/specialists.md#planned), each just as narrow, such as a database designer or a speed
-fixer. None was used in a finished task yet.
+fixer. Only the data cleaner was used in a real task so far: cleaning
+[a table of penguins](examples/penguins/README.md).
 
 [Specialists](docs/specialists.md) says what each one is for and how to add your own.
 
@@ -74,7 +75,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | | Eight specialists, and a search for the best machine learning model | 24 more specialists |
+| 13. Specialists | One specialist, the data cleaner, used for [a real task](examples/penguins/README.md) | The other seven specialists, and a search for the best machine learning model | 24 more specialists |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

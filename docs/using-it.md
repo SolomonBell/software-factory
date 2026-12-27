@@ -172,7 +172,7 @@ explains the design.
 | [`tests`](../tests) | The tests of that program |
 | [`docs`](.) | The guides |
 | [`benchmark`](../benchmark) | The tasks and results of the factory's own exam |
-| [`examples`](../examples) | Two complete searches for a machine learning model, on public data |
+| [`examples`](../examples) | Two complete searches for a machine learning model, and the cleaning of a messy table, all on public data |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](../factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](../schedule.toml) | When the factory may work |

@@ -106,10 +106,13 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Built, not tried:** [Know-how for one narrow kind of work](specialists.md). The planner
-  picks up to two specialists for a task, the builder follows them, and the reviewer uses
-  their checks. [Eight are written](specialists.md#the-list). No task has used one yet. For
-  machine learning, there are also [tools that search for the best model](experiments.md):
+- **Working:** One specialist, the data cleaner. It was used for one real task, which cleans
+  [a table of penguins](../examples/penguins/README.md). It isn't known if the work got better
+  because of it
+- **Built, not tried:** The other seven of the [eight that are written](specialists.md#the-list).
+  A specialist is [know-how for one narrow kind of work](specialists.md). The planner picks up
+  to two for a task, the builder follows them, and the reviewer uses their checks. For machine
+  learning, there are also [tools that search for the best model](experiments.md):
   they try many settings, record every result and compare the best ones, close ones also
   repeat by repeat, and the first one with a simple guess that you can mark. You pick the
   winner. They were tried twice on real public data, with [handwritten
@@ -121,7 +124,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ## What comes next
 
-1. Phase 13: the first tasks that use a specialist.
+1. Phase 13: more tasks that use a specialist. Only the data cleaner has had one.
 2. Clean up the code and the guides until everything is thorough and clean. Then the owner makes
    this repo public.
 3. Phase 13: more specialists, in small groups.
