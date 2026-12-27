@@ -3,9 +3,14 @@
 The factory can search for the best model for a project: it tries many models and settings,
 records every result and compares the best ones. **You pick the winner.**
 
-These tools are new. One whole search was done with real public data:
-[reading handwritten digits](../examples/digits/README.md), with small models that train in
-seconds. They were never tried with a real project or on a graphics card.
+These tools are new. Two whole searches were done with real public data, both with small models
+that train in seconds:
+
+- [Reading handwritten digits](../examples/digits/README.md), where a higher score is better.
+- [Guessing the alcohol of a wine](../examples/wine/README.md). This one predicts a number, so the
+  score is an error and lower is better. Its page also lists what was awkward in these tools.
+
+They were never tried with a real project or on a graphics card.
 
 ## How it goes
 
@@ -167,6 +172,10 @@ second) and `mistakes` (up to ten short texts about where the model is wrong):
 If you count how often a mistake happened, write that at the end as "(3 times)", such as
 "3 read as 8 (3 times)". Then the page knows that it is the same mistake in each repeat, also if
 the count differs.
+
+If the model predicts a number, decide yourself what counts as a mistake. The
+[wine example](../examples/wine/README.md) counts guesses that are off by more than 0.5, such as
+"strong wine guessed too low (3 times)".
 
 ## What is checked and what isn't
 

@@ -1,0 +1,18 @@
+goal = "Guess how much alcohol a wine has from 12 other lab measurements"
+score = "average error in percentage points of alcohol"
+better = "lower"
+hours = 0.5
+minutes_per_training = 2
+repeats = 5                   # each time, another fifth of the wines gives the score
+train = "python examples/wine/train.py"
+test = "python examples/wine/test.py"
+data = ["examples/wine/data/train.csv"]
+test_data = ["examples/wine/data/test.csv"]
+
+[space]
+model = ["average", "line", "neighbors", "vectors", "forest"]
+alpha = { from = 0.01, to = 1000 }
+neighbors = { from = 1, to = 50 }
+C = { from = 0.01, to = 100 }
+gamma = { from = 0.001, to = 1 }
+trees = { from = 10, to = 1000 }
