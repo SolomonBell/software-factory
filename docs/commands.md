@@ -275,7 +275,7 @@ rules = ["Dates in this project are always month first."]
 ```
 
 `lessons` is for mistakes that the builder keeps making: at most ten, each on one line with
-up to 200 characters. [Specialists](specialists.md#changing-them-for-one-project) explains the last
+up to 200 characters. [Specialists](your-specialists.md) explains the last
 part. `factory.toml` and the folder `.specialists` are always protected, without being listed.
 
 ### `factory check`
@@ -551,7 +551,7 @@ factory specialists
 factory specialists data-cleaner --for builder
 ```
 
-It includes what the project in this folder [changed about them](specialists.md#changing-them-for-one-project).
+It includes what the project in this folder [changed about them](your-specialists.md).
 For another folder, add `--root FOLDER`.
 
 ### `factory record`

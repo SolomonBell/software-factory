@@ -124,60 +124,6 @@ specialists in general.
 
 ## Changing them for one project
 
-This is new, and only tests have tried it so far. You can say to Claude what you want in plain
-words, such as "my dates are always month first". These are the places where it goes:
-
-- **A rule or a check** goes in the project's `factory.toml`. The builder gets the `rules`, and
-  the reviewer gets the `checks`. There can be ten of each, and each has at most 200 characters.
-
-  ```toml
-  [specialists.data-cleaner]
-  rules = ["Dates in this project are always month first"]
-  checks = ["Every order number has exactly 9 digits"]
-  ```
-
-- **`off = true`** in the same place keeps the project from using that specialist.
-- **A skill of your own** is a file such as `.specialists/data-cleaner/my-dates.md`. If
-  the factory has a skill with the same name, yours takes its place.
-- **A specialist of your own** is a file such as `.specialists/tax-helper.md`, in the form
-  below. It needs a name that the factory doesn't use.
-
-`factory check` tells you if something is wrong with them. A normal task can't change any of
-these files.
-
-**What wins if two of them clash:** first the factory's rules for every builder and reviewer,
-such as never spending money. Then the task and its plan, then your changes, then the
-specialist, and last the shared rules. An agent reads and follows this order. The checks that
-are code, such as those for passwords and protected files, don't depend on it, and nothing here
-can switch them off.
-
-## Adding one
-
-Say to Claude what it should be for, as narrow as you can: "cleans data tables" is good, and
-"computer science" is too broad. It is a file in `.claude/specialists`, such as
-`data-cleaner.md`:
-
-```text
----
-name: data-cleaner
-use: The task repairs a data file or table. Not for collecting data or training models.
----
-
-## Build
-
-- What the builder should do and avoid
-
-## Review
-
-- What the reviewer should try
-```
-
-- **`use` is what the planner decides with.** Say what fits and also what doesn't, so that two
-  specialists don't fight over the same task.
-- **Leave out what any good builder knows,** such as "write tests". Each line should prevent a
-  mistake that is typical for this kind of work.
-- **These files are protected.** The factory can't change them in a normal task, because they
-  tell agents what to do. Each new one is a pull request for you.
-
-In a project where you [installed the factory](install.md), the specialists come with the
-`factory` command.
+You can give any specialist your own rules, checks and skills, switch one off, or write your own.
+[Change or add a specialist](your-specialists.md) shows each of them step by step, and says what
+wins if two rules clash.
