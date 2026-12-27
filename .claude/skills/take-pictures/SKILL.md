@@ -23,7 +23,8 @@ change without running it.
    STEPS is a file with JavaScript that uses `page` from Playwright to get the app
    into the right state, such as `await page.fill("#person", "Ada")`. You get
    `NAME-phone.png`, `NAME-phone-dark.png` and `NAME-computer.png`. A very long page
-   is cut off at the bottom. Errors on the page are printed.
+   is cut off at the bottom. Errors on the page are printed. To show what a page looks like
+   on paper, put `await page.emulateMedia({ media: "print" })` in STEPS.
 4. **Look at every picture.** If something looks wrong, such as overlapping
    text, or the change causes an error on the page, it is a problem in the change. Treat it like a point from the reviewer: go back to the
    builder, and check, push and review the fix.
@@ -34,7 +35,9 @@ change without running it.
    factory pictures OWNER/REPO N FOLDER/*.png
    ```
 
-   It prints the text for "How it looks" in the pull request.
+   It prints the text for "How it looks" in the pull request. The pictures go to a branch of
+   their own, `claude/factory-pictures`. If you may only push the task's branch, leave them
+   out and say so.
 
 If no browser is available, leave the pictures out and say so in the pull request.
 That is no reason to stop.
