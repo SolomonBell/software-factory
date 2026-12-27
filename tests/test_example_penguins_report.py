@@ -115,9 +115,11 @@ def test_seen_following_and_guessed_are_kept_apart(report):
 
 
 def test_it_says_what_the_data_cannot_tell(report):
-    limits = section(report, "What the data can't tell")
+    limits = flat(section(report, "What the data can't tell"))
     for limit in ("of today", "other places", "perhaps fewer birds"):
         assert limit in limits
+    # The bill length does best for the species, so this is only true for the sex.
+    assert "which size best shows the sex" in limits
 
 
 def test_it_names_the_source_and_what_was_left_out(report, readme):
@@ -130,10 +132,22 @@ def test_it_names_the_source_and_what_was_left_out(report, readme):
         return int(re.search(pattern, part)[1])
 
     rows = number(r"has (\d+) rows")
-    assert rows - number(r"(\d+) rows without any measurement") == 342
+    assert rows - number(r"(\d+) rows without measurements") == 342
     known = number(r"leaves\s+(\d+)")
     assert rows - number(r"(\d+) rows with unknown sex") == known == 248 + 85
     assert "248 + 85" in part
+
+
+def test_each_number_of_what_was_left_out_has_the_right_command(report):
+    part = section(report, "Where the data is from, and what was left out")
+    start, bills, sex, guessing = flat(part).split(" - **")
+    assert "344 rows (`python examples/penguins/clean.py`)" in start
+    assert "2 rows" in bills and "`chart.py`" in bills
+    assert "2 without these measurements are left out." in read(PENGUINS / "bills.svg")
+    for number in ("11 rows", "6 Adelies", "5 Gentoos", "333 = 248 + 85"):
+        assert number in sex
+    assert "`train.py --final`" in sex
+    assert "all else but species and sizes" in guessing
 
 
 def test_a_reader_finds_it(readme):
