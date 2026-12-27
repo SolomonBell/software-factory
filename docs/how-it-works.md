@@ -108,6 +108,20 @@ GitHub account, so GitHub can't tell their merges from the owner's. Requiring an
 approval wouldn't help: nobody can approve their own pull request, so every merge
 would be blocked.
 
+## Finding your way in the code
+
+The program is in [`src/software_factory`](../src/software_factory), and uses only Python's
+standard library.
+
+- [`cli.py`](../src/software_factory/cli.py) reads what was typed, and
+  [`commands.py`](../src/software_factory/commands.py) does what each command promises.
+- Every other file has one job, and says in its first lines which one.
+- To follow a task, read `queue.py` (which task is next), `runlog.py` (the log and the lock),
+  `task.py` (may it start), `changes.py` and `secrets.py` (the two checks), and `review.py` (the
+  copy for the reviewer).
+- To follow the search for a model, read `experiment.py`, `training.py` and `comparison.py`.
+- The [`tests`](../tests) have the names of the files or commands that they check.
+
 ## What is enforced and what is only asked
 
 Checked by code. GitHub runs its own checks. The rest work only when the agent runs

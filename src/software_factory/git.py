@@ -3,8 +3,10 @@
 import subprocess
 from pathlib import Path
 
+from software_factory.errors import FactoryError
 
-class GitError(Exception):
+
+class GitError(FactoryError):
     """Git failed, so nothing was checked or saved."""
 
 

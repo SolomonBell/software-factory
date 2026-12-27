@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from software_factory import queue
+from software_factory.errors import FactoryError
 from software_factory.projects import FILENAME, Project
 
 PREFIX = "claude/factory-"
@@ -14,7 +15,7 @@ YEARS = range(2008, 3000)
 NOT_A_PULL = "it isn't from GitHub's list of pull requests (not the list of issues)"
 
 
-class PullsError(Exception):
+class PullsError(FactoryError):
     """The file of pull requests can't be used."""
 
 

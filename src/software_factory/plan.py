@@ -18,15 +18,13 @@ The stories are the hidden tests. The builder gets one step at a time, without t
 import re
 from dataclasses import dataclass
 
+from software_factory.errors import FactoryError
+
 MAX_STEPS = 10  # A longer plan should be split into two ideas.
 
 
-class PlanError(Exception):
+class PlanError(FactoryError):
     """The plan can't be used. Lists every problem found."""
-
-    def __init__(self, problems: list[str]):
-        self.problems = problems
-        super().__init__("; ".join(problems))
 
 
 @dataclass(frozen=True)

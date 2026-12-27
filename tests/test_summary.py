@@ -9,7 +9,7 @@ import pytest
 from test_runlog import listed
 from test_task import issue
 
-from software_factory import cli, projects, queue, runlog
+from software_factory import commands, projects, queue, runlog
 from software_factory.cli import main
 from software_factory.projects import Project
 from software_factory.runlog import Entry
@@ -92,7 +92,7 @@ def test_the_command_reads_stdin_and_the_run_log(monkeypatch, capsys, tmp_path):
     roots = []
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(ITEMS)))
     monkeypatch.setattr(runlog, "read", lambda root: roots.append(root) or ENTRIES)
-    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
     assert main(["summary", str(tmp_path)]) == 0
     assert capsys.readouterr().out == SUMMARY + "\n"
     assert roots == [tmp_path]
@@ -100,7 +100,7 @@ def test_the_command_reads_stdin_and_the_run_log(monkeypatch, capsys, tmp_path):
 
 def test_the_command_uses_the_current_time():
     before = datetime.now(UTC)
-    assert before <= cli._now() <= datetime.now(UTC)
+    assert before <= commands._now() <= datetime.now(UTC)
 
 
 def test_only_the_last_24_hours_count():
@@ -185,7 +185,7 @@ def test_a_title_the_output_cannot_show_is_escaped(monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(items)))
     monkeypatch.setattr("sys.stdout", out)
     monkeypatch.setattr(runlog, "read", lambda _: [log(7)])
-    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
     assert main(["summary"]) == 0
     out.seek(0)
     assert out.read() == "Unfinished:\n- #7: Caf\\xe9\n"
@@ -302,7 +302,7 @@ def test_the_command_sees_that_a_run_in_another_project_is_over(
     entries = [*starts(7, age=HOUR, project="me/game"), log(None, "stop", MINUTE)]
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps([issue(title="T")])))
     monkeypatch.setattr(runlog, "read", lambda _: entries)
-    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
     assert main(["summary", str(tmp_path), "--project", "me/game"]) == 0
     assert capsys.readouterr().out == GIVEN_UP + "\n"
 
@@ -325,7 +325,7 @@ def summed(monkeypatch, capsys, root, given, entries=(), *options):
     """Run `summary --projects` and return the exit code and what it printed."""
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(given)))
     monkeypatch.setattr(runlog, "read", lambda _: list(entries))
-    monkeypatch.setattr(cli, "_now", lambda: NOW)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
     code = main(["summary", str(root), "--projects", *options])
     out, err = capsys.readouterr()
     return code, out, err

@@ -12,6 +12,7 @@ from math import comb
 from pathlib import Path
 
 from software_factory import benchmark, git
+from software_factory.errors import FactoryError
 
 # What the builder's first try is worth, before the reviewer finds its mistakes. The
 # scores of the whole factory are in another file, because they mean something else.
@@ -29,12 +30,8 @@ LUCK = 0.1
 ROUNDS = 2  # Each version does every task at least this often.
 
 
-class NotComparable(Exception):
+class NotComparable(FactoryError):
     """The two versions can't be compared. Says why."""
-
-    def __init__(self, problems: list[str]):
-        super().__init__("; ".join(problems))
-        self.problems = problems
 
 
 @dataclass(frozen=True)

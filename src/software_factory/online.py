@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import quote, urljoin, urlsplit
 
 from software_factory import git, install, loaded, projects, schedule, settings
+from software_factory.errors import FactoryError
 
 SECONDS = 10  # How long the website may stay silent.
 TOTAL = 30  # The most for one answer, also if it keeps sending a little.
@@ -46,7 +47,7 @@ ALWAYS = (
 )
 
 
-class OnlineError(Exception):
+class OnlineError(FactoryError):
     """The website can't be compared with the project at all. Says why."""
 
 

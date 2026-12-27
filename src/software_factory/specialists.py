@@ -8,6 +8,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from software_factory.errors import FactoryError
+
 PACKAGE = Path(__file__).parent
 # More would be a pile of rules instead of a specialist.
 MOST = 2
@@ -19,7 +21,7 @@ FORM = re.compile(
 )
 
 
-class SpecialistError(Exception):
+class SpecialistError(FactoryError):
     """A specialist doesn't exist, or its file can't be read."""
 
 

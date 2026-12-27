@@ -9,16 +9,14 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
+from software_factory.errors import FactoryError
+
 MAX_TASKS = 30  # Every group is weighed, and that gets slow with many more.
 KEYS = ("number", "files")
 
 
-class TogetherError(Exception):
+class TogetherError(FactoryError):
     """The list of tasks can't be used. Lists every problem found."""
-
-    def __init__(self, problems: list[str]):
-        self.problems = problems
-        super().__init__("; ".join(problems))
 
 
 @dataclass(frozen=True)

@@ -13,6 +13,8 @@ import tomllib
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
+from software_factory.errors import FactoryError
+
 PLAN = "plan.toml"
 TRIES = "tries.toml"
 RESULTS = "results.jsonl"
@@ -32,12 +34,8 @@ TEST = "test"
 Value = str | int | float | bool
 
 
-class ExperimentError(Exception):
+class ExperimentError(FactoryError):
     """The experiment can't go on. Says why, one problem each."""
-
-    def __init__(self, *problems: str):
-        super().__init__("; ".join(problems))
-        self.problems = list(problems)
 
 
 @dataclass(frozen=True)
@@ -155,7 +153,7 @@ def load_plan(folder: Path) -> Plan:
             else:
                 space[name] = allowed
     if problems:
-        raise ExperimentError(*(f"{PLAN}: {problem}" for problem in problems))
+        raise ExperimentError([f"{PLAN}: {problem}" for problem in problems])
     return Plan(
         goal=data["goal"].strip(),
         score=data["score"].strip(),
@@ -215,7 +213,7 @@ def load_tries(folder: Path, plan: Plan) -> list[Try]:
         # An entry before this one may have the same settings, without the mark.
         tries |= {id: replace(tries[id], simple=True) for id in ids}
     if problems:
-        raise ExperimentError(*problems)
+        raise ExperimentError(problems)
     return list(tries.values())
 
 
