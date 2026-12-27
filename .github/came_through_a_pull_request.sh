@@ -15,17 +15,19 @@ if ! git merge-base --is-ancestor "$before" "$after"; then
   before=$after^
 fi
 for commit in $(git rev-list --first-parent "$before..$after"); do
-  head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq "
+  pull=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq "
     [.[] | select(.merged_at and .base.ref == \"main\" and .merge_commit_sha == \"$commit\")]
-    | .[0].head.sha // empty")
-  if [ -z "$head" ]; then
+    | .[0] // empty | .head.sha + \" \" + .merged_at")
+  if [ -z "$pull" ]; then
     complain "$commit reached main without a pull request"
     continue
   fi
-  passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=tests" --jq '
-    any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")')
+  read -r head merged <<< "$pull"
+  passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=tests" --jq "
+    any(.check_runs[]; .app.slug == \"github-actions\" and .conclusion == \"success\"
+      and .completed_at <= \"$merged\")")
   if [ "$passed" != true ]; then
-    complain "$commit was merged, but its pull request hadn't passed the tests"
+    complain "$commit was merged, but its pull request hadn't passed the tests yet"
   fi
 done
 exit $bad

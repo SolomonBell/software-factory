@@ -10,7 +10,8 @@ import it again after changing it.
 
 GitHub only enforces these rules in a public repo, or with a paid plan. Until then, merge
 only when the checks are green. GitHub's check on `main` also fails afterwards if a change came
-without a pull request, or if that hadn't passed the tests. That is an alarm, not a lock.
+without a pull request, or if that hadn't passed the tests. That is an alarm and not a lock, and somebody
+who wants to can [get around it](how-it-works.md#what-is-enforced-and-what-is-only-asked).
 
 ## Why no approval is required
 

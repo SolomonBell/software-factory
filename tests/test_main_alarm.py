@@ -46,8 +46,15 @@ def main(tmp_path):
     (tools / "gh").write_text(GH, encoding="utf-8")
     (tools / "gh").chmod(0o755)
 
-    def run(pulls, conclusions=("success",), swap=False, app="github-actions"):
-        checks = [{"app": {"slug": app}, "conclusion": one} for one in conclusions]
+    def run(pulls, conclusions=("success",), swap=False, app="github-actions", at="09"):
+        checks = [
+            {
+                "app": {"slug": app},
+                "conclusion": one,
+                "completed_at": f"2026-12-27T{at}:59:00Z",
+            }
+            for one in conclusions
+        ]
         (tmp_path / "pulls.json").write_text(json.dumps(pulls))
         (tmp_path / "checks.json").write_text(json.dumps({"check_runs": checks}))
         path = f"{tools}{os.pathsep}{os.environ['PATH']}"
@@ -95,6 +102,12 @@ def test_a_merge_without_passed_tests_is_found(main, conclusions):
     done = main([pull(main)], conclusions)
     assert done.returncode == 1
     assert "hadn't passed the tests" in done.stdout
+
+
+def test_tests_that_passed_only_after_the_merge_are_too_late(main):
+    done = main([pull(main)], at="10")
+    assert done.returncode == 1
+    assert "hadn't passed the tests yet" in done.stdout
 
 
 def test_another_app_cannot_pass_the_tests_for_github(main):
