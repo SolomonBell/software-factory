@@ -7,7 +7,7 @@ you, [these words](docs/using-it.md#words-to-know) help.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
-**So far,** by December 27, 2026, it has built 68 small tasks for this repo and one whole app from
+**So far,** by December 27, 2026, it has built 71 small tasks for this repo and one whole app from
 a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
 the factory. Nobody should rely on it, and its code is in a private repo.
 
@@ -54,17 +54,17 @@ rules, a list of when to stop, checks for the reviewer, and step-by-step skills 
 opens when a task needs them. You can [change them for a project or add your
 own](docs/your-specialists.md).
 
-By December 27, 2026, fifteen have done a real task. For example, the data cleaner cleaned
-[a table of penguins](examples/penguins/README.md), which has [a one-page
-report](examples/penguins/report.md), the security hole fixer made TestIdea run only
-its own files, and the database designer and the SQL writer planned
-[a small library](examples/library/README.md) and answered questions with it. The algorithm solver
-planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
-The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md).
-The neural network builder and the image model builder trained
-[a small network that reads handwritten digits](examples/digit-network/README.md). The network
-builder and the parallel code builder made [a tiny chat](examples/chat/README.md) for several
-windows on one computer. The others are written and reviewed, but not tried.
+By December 27, 2026, twenty have done a real task. The other twelve are written and reviewed, but
+not tried. You can look at most of what they made:
+
+| Example | What it shows | Built with |
+| --- | --- | --- |
+| [Penguins](examples/penguins/README.md) | A messy table, cleaned and drawn, a model that guesses the sex of a penguin, and [a one-page report](examples/penguins/report.md) | Data cleaner, chart maker, table model builder, model checker, report writer |
+| [Library](examples/library/README.md) | A database, moved to a better structure without losing anything | Database designer, SQL writer |
+| [Conference](examples/timetable/README.md) | A plan with as few time slots as possible, and the proof | Algorithm solver |
+| [Cafe](examples/waiting-line/README.md) | A waiting line, imitated with one and with two people serving | Simulation builder |
+| [Handwritten digits](examples/digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder |
+| [Chat](examples/chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder |
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
@@ -88,7 +88,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [15 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other 17, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [20 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other 12, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.
