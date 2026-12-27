@@ -20,8 +20,8 @@ use: The task moves a project to newer versions of packages, a language or tools
 - Warnings about things that will go away soon belong to the task if the update brought them.
 - Tests prove little about a package that they never use. Try what it does by hand.
 - To take a package out, search for its import, its command and its settings first.
-- Make all changes in the code that the named update needs. If that goes beyond the plan, stop and
-  say what it would take. Leave packages alone that the task doesn't name.
+- Make all changes that the update needs, in the code and in packages that must move with it, and
+  name those. Leave all others alone. If it goes beyond the plan, stop and say what it would take.
 - The version of a language or tool often stands in several places: settings, a version file, a
   container file, the checks on GitHub, the guide. Search for the old number everywhere. Name
   the places that you may not change.
