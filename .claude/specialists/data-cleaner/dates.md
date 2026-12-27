@@ -4,17 +4,17 @@ use: A column holds dates or times.
 
 1. List every format in the column, with a count and an example for each. `2026-03-04`,
    `3/4/26`, `4 Mar 2026` and a bare number such as `46085` can stand in one column.
-2. For each format with slashes, dots or dashes, count the rows that are a real date in only one
-   order: day first, month first, or the year in front as in `26/03/04`. A row that is real in two
-   orders proves neither of them, and `31/02/2024` is real in none.
+2. For each format with slashes, dots or dashes, try every order that it could have: day first,
+   month first and, if the year has two digits, the year in front as in `26/03/04`. For each order,
+   count how many rows are a real date in it.
 3. Do that for each source on its own, if a column says where a row comes from. Two sources can
-   use a different order, and then more than one count is above zero.
-4. If only one order is proved in a source, or a few rows stand against very many, that is
-   the order. The few are gaps, each with its own line in the report. They must not change how the
-   other rows are read.
-5. If no order is proved, or two are proved often, the order is not known. Look for other proof, such as
-   rows that are sorted by time, or a second date in the same row. Without proof, stop, or leave
-   these dates empty and list them, if the task allows gaps.
+   use a different order.
+4. The order is known if it reads all rows or all but a few, and each other order fails on many
+   more. The few are gaps, each with its own line in the report. One odd row can't prove an order,
+   and it must not change how the other rows are read.
+5. If two orders read about as many rows, the order is not known. Look for other proof: rows that
+   are sorted by time, a second date in the same row, or years that only make sense in one order.
+   Without proof, stop, or leave these dates empty and list them, if the task allows gaps.
 6. Read each format with its own exact pattern, one after the other. Don't use a function that
    guesses, because it can switch the order from row to row.
 7. A bare number can be a spreadsheet's count of days. Read it so only if the result fits the

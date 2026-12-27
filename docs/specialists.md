@@ -114,7 +114,8 @@ of the page, four builders each cleaned one of the tables. All of them ran on th
 
 The final page isn't perfect either. In a further check, the second reviewer changed one birth date
 to a day that doesn't exist, and one of the four programs then took two people with the same name and
-phone for one. The page now has a rule against that, which no builder has tried yet.
+phone for one. The page now has a rule against that, and clearer steps for finding out if the day or
+the month comes first. No builder has tried these two changes yet.
 
 This is a small test, with two made-up tables and two builders for each table and page. Half of the
 surprises were known when the page was corrected. The others were new, and the final page's
