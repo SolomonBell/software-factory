@@ -350,8 +350,9 @@ git or create anything on GitHub. To connect the new project to the factory, run
 
 To let the factory work in another repo, install its agents, skills, forms and
 checks there with one command. [Install the factory in another repo](install.md)
-explains it from the start. The files are installed in one other repo so far, a small
-test app, where the installed copy has built one task by itself.
+explains it from the start. Only Claude has installed the files so far, in one small test app.
+The installed copy built one task there, up to a reviewed pull request. Its agents loaded too
+late, so general agents followed their instructions.
 
 If the project has no `factory.toml` yet, give the command that runs its tests:
 
@@ -562,8 +563,8 @@ What it can't see:
   it asked for.
 - If the page works. It compares files and doesn't use the page.
 
-It needs git, which reads `.vercelignore`. It was used on a real website once, for the
-launch of TestIdea.
+It needs git, which reads `.vercelignore`. It was used on one real website, for the
+launch of TestIdea and after the next merge.
 
 ## Finding code that no test runs
 
