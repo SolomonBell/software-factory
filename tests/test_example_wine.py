@@ -2,6 +2,7 @@
 
 import re
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 
 from software_factory import comparison, experiment
@@ -89,6 +90,20 @@ def test_the_page_is_what_the_factory_writes_today():
     page = (FOLDER / experiment.PAGE).read_text(encoding="utf-8")
     assert page == comparison.page(plan, tries, results, results[0].data) + "\n"
     assert "Lower is better." in page
+
+
+def test_a_mark_would_show_the_simple_guess_at_its_real_place():
+    """Only in memory, because the final test of this example can't be repeated."""
+    plan, tries, results = loaded()
+    marked = [replace(one, simple=one.settings["model"] == SIMPLE) for one in tries]
+    page = comparison.page(plan, marked, results, results[0].data)
+    [row] = [line for line in page.splitlines() if ", the simple guess |" in line]
+    assert row.startswith("| 27 | always the average (")
+    assert "\n16 more did worse than the first 10 and aren't shown.\n" in page
+    [line] = [line for line in page.splitlines() if line.startswith("**Compared")]
+    assert "in the first scores, the first model (`0479e2986c`) has 0.4156" in line
+    assert "the first model is better by 0." in line
+    assert "The final test started without the simple guess" in line
 
 
 def test_the_simple_guess_is_clearly_worse_than_the_best_choice():
