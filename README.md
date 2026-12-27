@@ -110,9 +110,10 @@ So far this was done twice, both times with TestIdea:
 | Hidden stories that passed the first time | 12 of 12 | 12 of 12 |
 | Time to build, after the plan was approved | About 50 minutes | About two and a half hours, with a wait of 47 minutes for Claude's usage limit |
 
-In this test, Claude also did the owner's part, with the owner's permission. It made up both
-ideas, approved both plans, tried both versions in a browser and merged them. So it isn't proven yet how well this works with someone's own idea.
-[From an idea to an app](docs/ideas.md) explains how to write one.
+In this test, Claude also did the owner's part, with the owner's permission. It made up
+both ideas, approved both plans, tried both versions in a browser and merged them. So it
+isn't proven yet how well this works with someone's own idea. [From an idea to an
+app](docs/ideas.md) explains how to write one.
 
 ## What exists today
 
@@ -349,14 +350,15 @@ factory schedule                    # when it may work next
 ## Common questions
 
 **Does it write code without anyone looking?** A reviewer agent checks every task that the
-factory builds, and automatic tests run on every change. No person reads each change at the
-moment, because the owner lets Claude merge finished work from the project's outline. [What keeps it safe](#what-keeps-it-safe)
-has the exact rules.
+factory builds, and automatic tests run on every change. No person reads each change at
+the moment, because the owner lets Claude merge finished work from the project's outline.
+[What keeps it safe](#what-keeps-it-safe) has the exact rules.
 
-**What does the person do, then?** The owner sets the goal and the rules, and decides about
-money, launches and other projects. Choosing tasks, approving plans and merging are the
-owner's choices too, but until January 15, 2027, the owner lets Claude make most of those.
-Claude agents wrote most of the code and the guides.
+**What does the person do, then?** The owner sets the goal and the rules, and decides
+about money, launches and other projects. Choosing tasks, approving plans and merging are
+the owner's choices too. For now, the owner lets Claude merge finished work, and until
+January 15, 2027, also accepts what Claude recommends for new tasks and plans. Claude
+agents wrote most of the code and the guides.
 
 **Why not one agent that does everything?** An agent that checks its own work tends to
 believe its own explanation. The reviewer starts fresh, isn't told what the builder says and
@@ -366,8 +368,10 @@ has to try the result.
 steps are already on GitHub. Claude can wake the same run after the limit's reset, which has
 worked once. If that doesn't happen, a later run is meant to continue from there.
 
-**Can it break a project?** It works on its own branches, and a run is told never to merge.
-That is an instruction and not a lock, and Claude may merge finished work for now. If a merged change breaks something anyway, `/undo-change` finds it and suggests taking it out.
+**Can it break a project?** It works on its own branches, and a run is told never to
+merge. That is an instruction and not a lock, and Claude may merge finished work for now.
+If a merged change breaks something anyway, `/undo-change` finds it and suggests taking it
+out.
 
 **Can it work on other projects?** Yes, on every project on [the owner's list](docs/projects.md).
 So far that is this repo and TestIdea.
