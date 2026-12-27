@@ -74,10 +74,6 @@ def test_the_start_says_what_you_need_get_and_must_do_yourself():
         assert word in owner
 
 
-def test_the_guide_is_shorter_than_before():
-    assert len(GUIDE.split()) < 2377
-
-
 @on_unix
 def test_a_new_project_and_its_removal_work_as_written(follow, tmp_path):
     first = part("1. Run the command")

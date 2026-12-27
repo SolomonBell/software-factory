@@ -99,7 +99,7 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
         number, trained = 0, set()
         while waiting:
             number += 1
-            left = plan.hours * 3600 - experiment.used_hours(results) * 3600
+            left = experiment.seconds_left(plan, results)
             if left <= 0:
                 yield (
                     f"The {plan.hours:g} hours of the plan are used. Not done: "
@@ -144,7 +144,7 @@ def final(folder: Path) -> Iterator[str]:
                 "other data. Keep new data aside first"
             )
         # The models are chosen once. Another choice would be a second look at the data.
-        chosen = tests or _choose(folder, plan, tries, results, data)
+        chosen = tests or _choose(plan, tries, results, data)
         simple = experiment.simple_guess(tries)
         if simple and simple.id not in {one.id for one in chosen}:
             yield (
@@ -180,7 +180,7 @@ def final(folder: Path) -> Iterator[str]:
 
 
 def _choose(
-    folder: Path, plan: Plan, tries: list[Try], results: list[Result], data: str
+    plan: Plan, tries: list[Try], results: list[Result], data: str
 ) -> list[Result]:
     waiting = _waiting(plan, tries, results, data, again=False)
     if waiting and experiment.used_hours(results) < plan.hours:
@@ -239,10 +239,6 @@ def final_started(results: list[Result], kept: str) -> bool:
 def count_left(plan: Plan, tries: list[Try], results: list[Result], data: str) -> int:
     """How many trainings run would do now, without again."""
     return len(_waiting(plan, tries, results, data, again=False))
-
-
-def current_data(folder: Path, plan: Plan) -> str:
-    return current_fingerprints(folder, plan)[0]
 
 
 def current_fingerprints(folder: Path, plan: Plan) -> tuple[str, str]:

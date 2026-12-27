@@ -184,7 +184,7 @@ def approved_at_first_review(entries: list[Entry]) -> bool | None:
             return False
         # Publishing a branch for a task that goes back to the owner isn't approval.
         later = next(dropwhile(lambda e: e == "publish", after), None)
-        return later != "needs-owner"
+        return later != runlog.NEEDS_OWNER
     return None
 
 
@@ -204,7 +204,7 @@ def _numbers(by_task: dict[int, list[Entry]]) -> str:
     approved, known = _first_reviews(by_task)
     parts = [
         html.number("Pull request", results.count("pull-request")),
-        html.number("Back to the owner", results.count("needs-owner")),
+        html.number("Back to the owner", results.count(runlog.NEEDS_OWNER)),
         html.number("Unfinished", results.count(report.UNFINISHED)),
         html.number(
             "Average working time with a pull request",

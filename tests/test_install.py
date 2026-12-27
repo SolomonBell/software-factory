@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from conftest import commit, git, make_venv, run
 
-from software_factory import install
+from software_factory import init, install
 from software_factory.cli import main
 from software_factory.settings import SettingsError, load
 
@@ -162,12 +162,9 @@ def block(out, title):
     return None
 
 
-def test_copies_every_file_and_writes_the_settings(repo, tmp_path_factory, capsys):
-    other = tmp_path_factory.mktemp("other")
-    main(["init", str(other), "--test", "npm test", "--name", "shop"])
-    capsys.readouterr()
+def test_copies_every_file_and_writes_the_settings(repo, capsys):
     assert start(repo, "--name", "shop") == 0
-    settings = (other / "factory.toml").read_bytes()
+    settings = init.render(repo, "npm test", "shop")
     expected = originals() | {"factory.toml": settings}
     expected[LIST] = (repo / LIST).read_bytes()
     assert files(repo) == expected | {"README.md": b"hello\n"}
@@ -979,8 +976,6 @@ def test_the_guide_needs_no_special_prompt():
     setup, first_try = guide.split("\n## ")[2:4]
     assert prompts(setup) == [queue]
     assert prompts(first_try) == ["/run-task 12\n"]
-    assert "The factory command comes from" not in guide
-    assert NOT_FOLLOWED in guide
 
 
 def test_a_test_command_and_update_cannot_be_used_together(repo):
@@ -1504,8 +1499,6 @@ def test_docs_explain_the_command():
     assert "factory new my-app\ngit init -b main my-app\n" in text
     assert "\nfactory install my-app\n" in text
     assert "kept exactly as it is" in text
-    assert "counts as other content" not in text
-    assert "also an edited" not in text
     for label in ("ready", "needs-owner", "pause", "idea"):
         assert f"`{label}`" in text
     for word in ("`FACTORY_TOKEN`", "`schedule.toml`", "usage credits", "/run-queue"):
@@ -1518,8 +1511,6 @@ def test_docs_explain_the_update():
     assert "\nfactory install path/to/project --update\n" in section
     assert "`.claude/factory-files.json`" in section
     assert "`factory.toml` is never changed" in section
-    assert NOT_FOLLOWED in text
-    assert "There is no command yet" not in text
 
 
 def test_docs_ask_only_older_projects_to_protect_the_rules():

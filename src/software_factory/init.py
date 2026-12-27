@@ -1,4 +1,4 @@
-"""Writes a starter factory.toml for a new project."""
+"""The starter factory.toml for a new project."""
 
 import json
 from pathlib import Path
@@ -6,31 +6,10 @@ from pathlib import Path
 from software_factory import settings
 
 
-def create(
-    root: Path, test: str, name: str | None = None, setup: str | None = None
-) -> settings.Settings:
-    """Write the file, but only if it would load and none exists yet."""
-    content = render(root, test, name, setup)
-    path = root / settings.FILENAME
-    try:
-        # Mode x never overwrites, even if the file appeared a moment ago.
-        with path.open("xb") as file:
-            file.write(content)
-    except FileExistsError:
-        problem = f"{path} already exists, so it was left unchanged"
-        raise settings.SettingsError([problem]) from None
-    except FileNotFoundError:
-        raise settings.SettingsError([f"no folder at {root}"]) from None
-    except OSError as error:
-        problem = f"can't write {path}: {error.strerror}"
-        raise settings.SettingsError([problem]) from None
-    return settings.loads(content.decode("utf-8"))
-
-
 def render(
     root: Path, test: str, name: str | None = None, setup: str | None = None
 ) -> bytes:
-    """What the file for this project contains, but only if it would load."""
+    """The content of the file, but only if it would load."""
     text = _render(root.resolve().name if name is None else name, test, setup)
     settings.loads(text)
     try:

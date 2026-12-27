@@ -102,7 +102,8 @@ def test_no_main_branch(online, capsys):
 
 def test_no_settings(project, capsys):
     (project / "factory.toml").unlink()
-    assert "factory init" in failure(capsys, project, "factory.toml")
+    fix = 'factory install path/to/project --test "..."'
+    assert fix in failure(capsys, project, "factory.toml")
     assert "fix factory.toml first" in failure(capsys, project, "test command")
 
 

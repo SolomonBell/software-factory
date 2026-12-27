@@ -147,6 +147,7 @@ def create(name: str, parent: Path = Path("."), kind: str = "python") -> Path:
     else:
         files, test, setup = _files(name, _package(name)), TEST, SETUP
     root = parent / name
+    files[settings.FILENAME] = init.render(root, test, name, setup).decode()
     try:
         _check_folder(root)
         for path, text in files.items():
@@ -154,7 +155,6 @@ def create(name: str, parent: Path = Path("."), kind: str = "python") -> Path:
     except OSError as error:
         problem = f"can't create the project in {root}: {error.strerror}"
         raise settings.SettingsError([problem]) from None
-    init.create(root, test, name, setup=setup)
     return root
 
 

@@ -59,7 +59,7 @@ def test_two_runs_writing_at_once_both_count(online, earlier):
     assert [entry.run for entry in runlog.read(online)] == [*before, "fast", "slow"]
 
 
-def test_a_refused_push_is_not_retried_forever(online, tmp_path_factory):
+def test_a_refused_push_is_not_retried_forever(online):
     def always_late(_):
         add(online, "fast", "stop")
         return Entry(NOW, "slow", "start", 7)

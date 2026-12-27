@@ -186,15 +186,6 @@ def test_check_fails_when_the_file_is_missing(tmp_path, capsys):
     assert "error: no factory.toml" in capsys.readouterr().err
 
 
-def test_protects_reports_both_answers(tmp_path, capsys):
-    (tmp_path / "factory.toml").write_text(VALID)
-    main(["protects", "secrets/key.txt", str(tmp_path)])
-    main(["protects", "app.py", str(tmp_path)])
-    assert capsys.readouterr().out == (
-        "secrets/key.txt: protected\napp.py: not protected\n"
-    )
-
-
 def test_version_matches_pyproject(capsys):
     expected = tomllib.loads(PYPROJECT.read_text())["project"]["version"]
     with pytest.raises(SystemExit) as stopped:

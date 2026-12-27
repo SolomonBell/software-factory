@@ -160,7 +160,7 @@ def test_a_new_web_page_passes(capsys, site, project):
     ]
 
 
-def test_the_folder_can_be_left_out(capsys, site, project, monkeypatch):
+def test_the_folder_can_be_left_out(site, project, monkeypatch):
     site.serve(project)
     monkeypatch.chdir(project)
     assert main(["online", site.address]) == 0

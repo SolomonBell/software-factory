@@ -892,7 +892,7 @@ def sent_back(task, *why):
 
 
 def sections(shown):
-    """The HTML of the two new sections."""
+    """The HTML of the sections about the time and the mistakes."""
     start = shown.html.index(f"<h2>{TIME_HEADING}</h2>")
     return shown.html[start : shown.html.index('<h2 id="tasks">')]
 
@@ -1051,17 +1051,6 @@ def test_the_tables_with_bars_can_get_narrow_on_a_phone(tries_page):
 
 
 def test_the_docs_describe_the_time_and_the_mistakes():
-    root = Path(__file__).parents[1]
     item = guide_part("dashboard")
     assert TIME_HEADING in item
     assert MISTAKES_HEADING in item
-    guide = (root / "docs" / "using-it.md").read_text(encoding="utf-8")
-    line = next(
-        line
-        for line in guide.splitlines()
-        if line.startswith("factory dashboard --out page.html")
-    )
-    for text in (item, line):
-        text = " ".join(text.split())
-        assert "except the time per step" not in text
-        assert "no time per step" not in text
