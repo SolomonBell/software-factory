@@ -309,3 +309,40 @@ def test_a_person_can_train_it():
     command = "python examples/penguins/train.py"
     assert command in lines
     assert f"{command} --final" in lines
+
+
+def test_the_final_result_in_the_readme_adds_up():
+    text = section("Can a model tell the sex?")
+    results = re.findall(r"^\| ([\w ]+) \| (\d+) of (\d+) \| ([\d.]+) \|$", text, re.M)
+    assert [name for name, *_ in results] == ["Linear model", "Simplest guess"]
+    for _, right, total, share in results:
+        assert total == "85"
+        assert f"{int(right) / 85:.3f}" == share
+    kinds = r"^\| (\w+) \| (female|male) \| (\d+) of (\d+) \|$"
+    groups = re.findall(kinds, text, re.M)
+    assert len({(species, sex) for species, sex, *_ in groups}) == len(groups) == 6
+    assert sum(int(total) for *_, total in groups) == 85
+    assert 85 - sum(int(wrong) for *_, wrong, _ in groups) == int(results[0][1])
+
+
+def test_the_mistakes_in_training_fit_the_groups():
+    text = section("Can a model tell the sex?")
+    kinds = r"^\| \w+ \| (?:female|male) \| (\d+) of (\d+) \| (\d+) \|$"
+    groups = [tuple(map(int, one)) for one in re.findall(kinds, text, re.M)]
+    assert len(groups) == 6
+    assert sum(birds for *_, birds in groups) == 248
+    for wrong, total, birds in groups:
+        assert wrong < total == 10 * birds
+
+
+def test_the_docs_say_that_both_specialists_were_used():
+    guide = (ROOT / "docs" / "specialists.md").read_text(encoding="utf-8")
+    for name in ("Table model builder", "Model checker"):
+        [row] = [one for one in guide.splitlines() if one.startswith(f"| [{name}]")]
+        assert "Once, for [the sex of a penguin](../examples/penguins)" in row
+    status = (ROOT / "docs" / "status.md").read_text(encoding="utf-8")
+    [part] = [one for one in status.split("\n#") if one.startswith("## 13.")]
+    assert "The table model builder and the model checker" in part
+    assert "examples/penguins/README.md#can-a-model-tell-the-sex" in part
+    [right] = re.findall(r"^\| Linear model \| (\d+ of 85) \|", readme(), re.M)
+    assert f"right for {right}" in part

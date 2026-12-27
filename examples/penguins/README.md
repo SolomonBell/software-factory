@@ -222,7 +222,32 @@ folder.
 
 ### The final test
 
-It isn't done yet. The model and all rules are fixed first.
+The linear model learned from all 248 rows and then guessed the 85 that were kept aside:
+
+| | Right | Share |
+| --- | --- | --- |
+| Linear model | 78 of 85 | 0.918 |
+| Simplest guess | 43 of 85 | 0.506 |
+
+With other nests, the share could easily be anywhere from 0.854 to 0.967. For this range, the
+program put together 38 nests by drawing from the 38 at random, and the same one could come up
+again. It did that 10,000 times, and in 95 of 100 cases, the share was in this range.
+
+| Species | Real sex | Wrong in the final test |
+| --- | --- | --- |
+| Adelie | female | 1 of 19 |
+| Adelie | male | 1 of 19 |
+| Chinstrap | female | 1 of 9 |
+| Chinstrap | male | 1 of 9 |
+| Gentoo | female | 2 of 14 |
+| Gentoo | male | 1 of 15 |
+
+These are seven mistakes in all, which is too few to say which kind is the most common. For
+Chinstraps, there were only 18 birds.
+
+The code was finished before this test, and nothing about the model was changed after it. You can
+run the test again, because the same model gives the same answers. But if you change the model
+because of this score, the 85 rows are no longer a fair test.
 
 ### Can it be luck?
 
@@ -231,6 +256,7 @@ It isn't done yet. The model and all rules are fixed first.
   model was trained again. Now there is nothing to learn. It got 0.482 on average, from 0.288 to
   0.700 in 500 scores. Even the best of them is below the lowest real score, 0.809. So the model did
   learn something from the measurements.
+- **In the final test:** even the low end of the range, 0.854, is far above the simplest guess.
 - **The 50 scores aren't 50 separate tests,** because they share the same birds.
 
 ### What it can't do, and what nobody checked

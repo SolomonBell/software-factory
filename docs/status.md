@@ -106,7 +106,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Five specialists, each used for one real task that named it. It isn't known if
+- **Working:** Seven specialists, each used for one real task that named it. It isn't known if
   the work got better because of them. The planner has never picked a specialist that the task
   didn't name
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -116,6 +116,10 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     penguins](../examples/penguins/README.md)
   - The chart maker, in this repo. It drew [what sets the three species of penguins
     apart](../examples/penguins/README.md#what-sets-the-species-apart)
+  - The table model builder and the model checker, together on one task in this repo. They
+    trained a small model that [guesses the sex of a
+    penguin](../examples/penguins/README.md#can-a-model-tell-the-sex). It was right for 78 of 85
+    penguins that it hadn't seen. Always the same answer was right for 43
   - The phone layout fixer, in TestIdea's repo. Every screen now fits on a small phone, also
     sideways and with the browser's text at 200 percent. This was measured in one browser on a
     computer, not on a real phone
