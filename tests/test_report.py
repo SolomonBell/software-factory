@@ -153,6 +153,8 @@ STOPPED = log(
     (70, "check"),
     (80, "pull-request"),
 )
+# This run asked the owner about its task and went on with it after 87 minutes.
+ANSWERED = log((0, "start"), (10, "needs-owner"), (97, "start"), (100, "build"))
 
 
 @pytest.mark.parametrize(
@@ -162,6 +164,7 @@ STOPPED = log(
         REVIEWED,
         log((9, "check"), (0, "start"), (4, "build"), (11, "review")),
         STOPPED,
+        ANSWERED,
     ],
 )
 def test_the_parts_add_up_to_the_working_time(entries):
@@ -515,16 +518,132 @@ def test_without_a_restart_nothing_is_said_about_waits():
         *log((0, "start"), (5, "build")),
         *log((300, "start"), (330, "pull-request"), run="b"),
     ]
-    answered = log((0, "start"), (10, "needs-owner"), (97, "start"), (100, "build"))
-    for entries in (REVIEWED, taken_over, answered):
+    for entries in (REVIEWED, taken_over):
         assert "wait" not in text(entries)
     assert working_time(taken_over) == timedelta(minutes=35)
-    assert working_time(answered) == timedelta(minutes=100)
 
 
 def test_a_wait_of_less_than_half_a_minute_gets_no_line():
     entries = log((0, "start"), (0.4, "start"), (10, "needs-owner"))
     assert "went on by themselves" not in text(entries)
+
+
+def owner_line(times, waited):
+    return (
+        f"Tasks waited for the owner within a run: {times}, "
+        f"{waited} min in all. This wait isn't working time."
+    )
+
+
+def test_the_wait_for_the_owner_is_not_working_time():
+    assert working_time(ANSWERED) == timedelta(minutes=13)
+    assert parts(*ANSWERED) == [0, 0, 0, 0, 13]
+    assert text(ANSWERED).splitlines()[2:] == [
+        "| #1 | unfinished | 13 min | 1 | 0 |",
+        "",
+        "Total working time 13 min: plan 0 min (0%), build 0 min (0%), "
+        "check 0 min (0%), review 0 min (0%), other 13 min (100%)",
+        owner_line("1 time", 87),
+        "Pull request: 0, back to the owner: 0, unfinished: 1",
+        NO_PACE,
+    ]
+
+
+def test_a_task_can_wait_for_the_owner_twice():
+    entries = log(
+        (0, "start"),
+        (10, "needs-owner"),
+        (40, "start"),
+        (45, "needs-owner"),
+        (65, "start"),
+        (75, "pull-request"),
+    )
+    assert working_time(entries) == timedelta(minutes=25)
+    lines = text(entries).splitlines()
+    assert owner_line("2 times", 50) in lines
+    assert "Average working time with a pull request: 25 min" in lines
+    assert lines[-2:] == waiting_pace(1, 1, 25, "2.4")
+
+
+def test_two_tasks_that_wait_for_the_owner_together_leave_a_run_its_time_once():
+    # Nothing was worked on from 20 to 60. Each task's own wait is longer.
+    one = log((0, "start"), (10, "needs-owner"), (60, "start"), (80, "pull-request"))
+    two = log(
+        (0, "start"), (20, "needs-owner"), (70, "start"), (90, "pull-request"), task=2
+    )
+    lines = text(one + two).splitlines()
+    assert owner_line("2 times", 100) in lines
+    assert lines[-2:] == waiting_pace(1, 2, 50, "2.4")
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        # Only the time from 70 to 100 was idle.
+        ([(10, "start"), (70, "pull-request")], waiting_pace(1, 2, 80, "1.5")),
+        # A long step without an entry is work, also right before the answer.
+        ([(10, "start"), (20, "build"), (105, "pull-request")], pace(1, 2, 110, "1.1")),
+    ],
+)
+def test_work_on_another_task_during_the_wait_for_the_owner_counts(other, expected):
+    one = log((0, "start"), (10, "needs-owner"), (100, "start"), (110, "pull-request"))
+    two = log(*other, task=2)
+    assert working_time(one) == timedelta(minutes=20)
+    assert working_time(two) == timedelta(minutes=other[-1][0] - 10)
+    lines = text(one + two).splitlines()
+    assert owner_line("1 time", 90) in lines
+    assert lines[-2:] == expected
+
+
+def test_a_wait_for_the_owner_and_then_a_stop_are_both_left_out():
+    entries = log(
+        (0, "start"),
+        (10, "needs-owner"),
+        (97, "start"),
+        (100, "build"),
+        (147, "start"),
+        (148, "build"),
+        (160, "pull-request"),
+    )
+    assert working_time(entries) == timedelta(minutes=26)
+    lines = text(entries).splitlines()
+    assert wait_line("1 time", 47) in lines
+    assert owner_line("1 time", 87) in lines
+    assert lines[-2:] == waiting_pace(1, 1, 26, "2.3")
+
+
+def test_a_stop_during_a_wait_for_the_owner_is_not_left_out_twice():
+    one = log((0, "start"), (10, "needs-owner"), (100, "start"), (110, "pull-request"))
+    two = log((1, "start"), (40, "build"), (90, "start"), (95, "pull-request"), task=2)
+    assert working_time(one) == timedelta(minutes=20)
+    assert working_time(two) == timedelta(minutes=44)
+    lines = text(one + two).splitlines()
+    assert wait_line("1 time", 50) in lines
+    assert owner_line("1 time", 90) in lines
+    # Nothing was worked on from 40 to 90 and from 95 to 100.
+    assert lines[-2:] == waiting_pace(1, 2, 55, "2.2")
+
+
+def test_an_answer_in_a_later_run_gets_no_line():
+    entries = [
+        *log((0, "start"), (10, "needs-owner")),
+        *log((300, "start"), (320, "pull-request"), run="b"),
+    ]
+    assert working_time(entries) == timedelta(minutes=30)
+    assert "wait" not in text(entries)
+
+
+def test_a_wait_for_the_owner_of_less_than_half_a_minute_gets_no_line():
+    entries = log((0, "start"), (10, "needs-owner"), (10.4, "start"))
+    assert "waited for the owner" not in text(entries)
+
+
+def test_the_page_and_the_report_leave_out_the_same_wait_for_the_owner():
+    assert "Total working time 13 min:" in text(ANSWERED)
+    assert "| #1 | unfinished | 13 min |" in text(ANSWERED)
+    shown = page(ANSWERED, UTC)
+    assert "Total working time 13 min." in shown
+    assert '<th scope="row">#1</th><td>unfinished</td><td>13 min</td>' in shown
 
 
 def tries(task, *steps):
