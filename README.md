@@ -62,8 +62,9 @@ its own files, and the database designer and the SQL writer planned
 planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
 The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md).
 The neural network builder and the image model builder trained
-[a small network that reads handwritten digits](examples/digit-network/README.md). The others
-are written and reviewed, but not tried.
+[a small network that reads handwritten digits](examples/digit-network/README.md). The network
+builder and the parallel code builder made [a tiny chat](examples/chat/README.md) for several
+windows on one computer. The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
