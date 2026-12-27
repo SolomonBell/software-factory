@@ -71,8 +71,9 @@ Each night is named by the day it starts, and its limit is the one at that momen
 working hours, or through the day in `nonstop_until`, a line above the list says so. The list
 shows only the schedule, not a pause or whether the scheduled task below is switched on.
 
-The file counts once it is in `main`. If you protected `main`, a later change needs a branch
-and a pull request, as [after an update](install.md#update-the-files).
+The file counts once it is in `main`. For a later change, first run `git switch main` and
+`git pull` in your project. If you protected `main`, get the change there with the same lines
+as [after an update](install.md#update-the-files). Only change the commit message.
 
 ## 2. Create the scheduled task
 

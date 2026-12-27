@@ -19,6 +19,8 @@ and Claude builds it during the hours that you choose.
   allow copying or using the factory without it.
 - A Claude subscription that includes Claude Code.
 - Python 3.11 or newer, and git.
+- GitHub's command line program [`gh`](https://cli.github.com), if you use Claude Code on
+  your own computer. Claude reads your issues with it. Sign in once with `gh auth login`.
 - A GitHub account, and a project with a command that runs its tests. Part 1 can also
   start a new one. The repo must belong to your account, not to an organization, because
   the factory only accepts issues from the repo's owner. Its default branch must be `main`.
@@ -42,9 +44,8 @@ git clone https://github.com/SolomonBell/software-factory
 cd software-factory
 ```
 
-A virtual environment is a folder with its own copy of Python's tools, so that what you
-install for one project stays apart from your system and other projects.
-Create one in that folder, and activate it.
+A virtual environment is a folder that keeps what you install for one project apart from
+your system and other projects. Create and activate one in that folder.
 
 On a Mac or Linux:
 
@@ -75,7 +76,7 @@ Then install the command:
 pip install .
 ```
 
-Leave the folder, so that your own project doesn't end up inside it:
+Leave the folder, so that your project doesn't end up inside it:
 
 ```sh
 cd ..
@@ -103,8 +104,8 @@ If it already has a `factory.toml`, leave out `--test`. A valid file is
 kept exactly as it is. If it isn't valid, the command says what to fix. `--test` and
 `--name "my-app"`, which sets the project's name, only work for a new file.
 
-If another file with other content is in the way, nothing is changed at all, and the
-command lists every such file. Rename or move them, and try again.
+If files with other content are in the way, nothing is changed at all, and the command lists
+them. Rename them, and try again.
 
 The output starts like this:
 
@@ -186,7 +187,7 @@ or `.gitignore`.
    status check `factory`, which GitHub runs on each pull request.
    [Merge rules](merge-rules.md) explains the 0. GitHub doesn't enforce rulesets in private
    repos on its free plan. Don't pay for this. Instead, merge only when the check is green.
-5. **Choose the hours.** You did this in step 2. Now check everything on your computer:
+5. **Choose the hours.** You did this in step 2. Now check everything:
 
    ```sh
    factory doctor path/to/project
@@ -209,8 +210,9 @@ or `.gitignore`.
 
 ## 3. Try one task
 
-Open an issue with the **Factory task** form and add the `ready` label. Open your project
-in Claude Code and type this, with your issue number:
+Open an issue with the **Factory task** form and add the `ready` label. On your own
+computer, check with `gh auth status` that you are logged in. Open your project in Claude
+Code and type this, with your issue number:
 
 ```text
 /run-task 12
@@ -220,13 +222,11 @@ At the end, there is a pull request for you to read, or a question on the issue.
 
 ## Update the files
 
-This keeps your own changes. It was used once for real, in the repo of TestIdea, the
-factory's test app.
+This keeps your own changes. It was used once for real, in TestIdea, the factory's
+test app.
 
-In a new terminal, first go to the folder where you cloned the factory and
-[activate the virtual environment](#1-run-the-command) again.
-
-Get the newest factory, in the same folder:
+In a new terminal, go to the factory's folder and
+[activate the virtual environment](#1-run-the-command) again. Then get the newest factory:
 
 ```sh
 git pull
@@ -234,8 +234,8 @@ git clean -fdX build
 pip install .
 ```
 
-Don't skip the second line. It deletes only the `build` folder from last time, whose old
-files `pip` would pack again.
+Don't skip the second line. It deletes only the old `build` folder, whose files `pip` would
+pack again.
 
 In your project's folder, run `git switch main` and `git pull`, to start from its newest
 version. Then update it:
@@ -258,25 +258,27 @@ It can also name files that it added, that stay away because you deleted them, o
 factory no longer has. Delete those last ones yourself if you don't use them. The list
 `.claude/factory-files.json` tells it which files you changed.
 
-To get the improvements in a file that was left as it is, compare it with the one in the
-factory's folder and copy what you want by hand.
-The factory's version of `factory.yml` is `src/software_factory/checks.yml`. In the
-recipes `run-task`, `run-queue`, `find-work` and `run-benchmark`, the sentence about
-where the `factory` command comes from is different there on purpose. Don't copy it.
+To get the improvements in a file that was left, compare it with the one in the factory's
+folder and copy what you want. The factory's version of `factory.yml` is
+`src/software_factory/checks.yml`. In the recipes `run-task`, `run-queue`, `find-work` and
+`run-benchmark`, the sentence about where the `factory` command comes from is different
+there on purpose. Don't copy it.
 
 `factory.toml` is never changed by an update. Look through the changes and get them into
 `main`. If you protected `main`, that goes through a branch and a pull request:
 
 ```sh
 cd path/to/project
-git switch -c update-factory
+git switch -C update-factory
 git add --all
 git commit -m "Update the factory"
 git push -u origin update-factory
 ```
 
-Open the pull request on GitHub, and merge it when the check is green. In a branch whose
-name starts with `claude/factory-`, the check refuses changes to protected files.
+Open the pull request on GitHub, merge it when the check is green, and press
+**Delete branch**. The capital `-C` starts the branch afresh next time. If a push is rejected,
+the old branch is still on GitHub. Merge or delete it, and push again. In a branch whose name
+starts with `claude/factory-`, the check refuses changes to protected files.
 
 In rare cases:
 
@@ -289,35 +291,34 @@ In rare cases:
   instructions or hours. If `factory doctor path/to/project` says so, add `".claude/**"`,
   `"**/CLAUDE.md"`, `"**/.mcp.json"` and `"schedule.toml"` to `protected_paths`.
 - **Something fails halfway.** The command puts every file back, or says where the old file
-  is saved. After a power cut, update again. Then you can delete a leftover folder whose
-  name starts with `.factory-update-`.
+  is saved. After a power cut, update again. Then you can delete a leftover
+  `.factory-update-...` folder.
 - **Your project has no list,** so the update refuses. Run `factory install path/to/project`
   without `--test` and `--name` to add the list. If it names files in the way, rename those,
   install again, and put your own changes back.
 
 ## Take it out again
 
-This is tested, but it hasn't been used on a real project yet. In a new terminal,
-[activate the virtual environment](#1-run-the-command) again and get your project's newest
-`main`, as for an update. Then run:
+This is tested, but it hasn't been used on a real project yet. Activate the
+environment and get your project's newest `main`, as [for an update](#update-the-files).
+Then run:
 
 ```sh
 factory install path/to/project --remove
 ```
 
-It deletes the files that are still as the factory wrote them, the list
-`.claude/factory-files.json` and the folders that this empties. It names them, and then
-what stays:
+It deletes the files that are still as the factory wrote them, its list and the folders that
+this empties. It names them, and then what stays:
 
 ```text
 Left as they are, because you changed them after the factory wrote them:
   .claude/agents/planner.md
 ```
 
-- **Files that you changed:** delete them by hand if you don't need them. A `factory.yml`
+- **Files that you changed:** delete them if you don't need them. A `factory.yml`
   that stays still runs on every pull request, so delete it too.
 - **Links, and files in a linked folder:** the command never follows a link.
-- **`factory.toml` and `schedule.toml`:** your own settings. You can delete them by hand.
+- **`factory.toml` and `schedule.toml`:** your own settings. You can delete them.
 - **Everything that isn't on the list.**
 
 The command ends with this list. Do the steps in order.
@@ -327,9 +328,9 @@ The command ends with this list. Do the steps in order.
    projects, only take this project out of it.
 2. **Take the check out of the rule for `main`.** Under **Settings > Rules > Rulesets**,
    remove the required check `factory`, or delete the whole rule. Otherwise GitHub waits for
-   a check that no longer exists, and no pull request can be merged.
-3. **Commit the deletions.** Look through them and get them into `main`, as
-   [after an update](#update-the-files), but with a branch name such as `remove-factory`.
+   a missing check, and you can't merge.
+3. **Commit the deletions.** Look through them and get them into `main` with the
+   same lines as [after an update](#update-the-files). Only change the commit message.
 4. **Delete the secret `FACTORY_TOKEN`** under **Settings > Secrets and variables >
    Actions**.
 5. **Delete the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
@@ -339,11 +340,11 @@ In rare cases:
 
 - **Something fails halfway.** The command puts everything back, or says where a file is
   saved. After a power cut, run it again. Once it has finished, or says that there is no
-  list, you can delete a leftover folder whose name starts with `.factory-remove-`.
+  list, you can delete a leftover `.factory-remove-...` folder.
 - **Your project has no list,** so the command refuses. Do what the end of
   [Update the files](#update-the-files) says, then use `--remove`. If the list is damaged,
   restore it from git.
-- **You want the factory back.** Rename or delete changed files that stayed, and install it
+- **You want the factory back.** Rename or delete changed files that stayed, and install
   again, without `--test` if `factory.toml` is still there.
 
 ## Limits

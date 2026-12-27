@@ -122,10 +122,66 @@ def test_an_update_gets_into_a_protected_main_through_a_branch():
     fresh = section.index("`git switch main` and `git pull`")
     assert fresh < section.index("factory install path/to/project --update")
     commands = block(section, "sh", "cd path/to/project")
-    [branch] = re.findall(r"^git switch -c (\S+)$", commands, re.MULTILINE)
+    [branch] = re.findall(r"^git switch -\w (\S+)$", commands, re.MULTILINE)
     assert f"git push -u origin {branch}\n" in commands
     # The check on GitHub refuses changed factory files in branches of the factory.
     assert not branch.startswith("claude/factory-")
+
+
+@on_unix
+def test_the_update_lines_work_for_every_update(follow, tmp_path, monkeypatch):
+    for person in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{person}_NAME", "Ada")
+        monkeypatch.setenv(f"GIT_{person}_EMAIL", "ada@example.com")
+    section = part("Update the files")
+    commands = block(section, "sh", "cd path/to/project")
+    branch = re.search(r"^git push -u origin (\S+)$", commands, re.MULTILINE)[1]
+    assert "**Delete branch**" in section
+    project = shlex.quote(str(tmp_path / "my-app"))
+    follow(f"""
+        git init -q --bare -b main ../github.git
+        git init -q -b main {project}
+        cd {project}
+        git commit -q --allow-empty -m Start
+        git remote add origin ../github.git
+        git push -q -u origin main
+        git clone -q ../github.git ../website
+    """)
+    # An update, a change of the hours and the removal all use these lines.
+    for change in ("one", "two", "three"):
+        follow(f"cd {project}\ngit switch main\ngit pull\necho {change} > file")
+        follow(commands.replace("path/to/project", project))
+        # GitHub squashes the pull request, and its button deletes the branch.
+        follow(f"""
+            cd ../website
+            git fetch -q
+            test "$(git show origin/{branch}:file)" = {change}
+            test "$(git rev-list --count origin/main..origin/{branch})" = 1
+            test "$(git -C {project} rev-parse main)" = "$(git rev-parse origin/main)"
+            git merge -q --squash origin/{branch}
+            git commit -q -m {change}
+            git push -q origin main :{branch}
+        """)
+
+
+def test_later_changes_use_the_same_lines_from_the_newest_main():
+    removal = step(part("Take it out again"), 3)
+    hours = SCHEDULE.split("\n## 2. ")[0]
+    hours = hours.split("For a later change,")[1]
+    assert "`git switch main` and\n`git pull`" in hours
+    for text, link in (
+        (removal, "(#update-the-files)"),
+        (hours, "(install.md#update-the-files)"),
+    ):
+        assert "same lines" in " ".join(text.split())
+        assert link in text
+
+
+def test_the_guide_asks_for_the_github_program():
+    needs = GUIDE.split("**What you need:**")[1].split("\n## ")[0]
+    assert "[`gh`](https://cli.github.com)" in needs
+    assert "`gh auth login`" in needs
+    assert "`gh auth status`" in part("3. Try one task")
 
 
 def test_the_example_schedule_gives_the_seven_lines_in_the_guide(tmp_path):
