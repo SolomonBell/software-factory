@@ -1,7 +1,7 @@
 # Decisions and failures
 
 The software factory turns a GitHub issue, a note that describes a task, into finished
-work that waits for a yes. [How it works](how-it-works.md) explains the parts, and [What exists today](../README.md#what-exists-today) says
+work that waits for a yes. [How it works](how-it-works.md) explains the parts, and [What exists, in detail](status.md) says
 what works. This page, written on December 26, 2026, explains why it is built this way and
 what went wrong.
 
@@ -13,7 +13,7 @@ The owner has handed over some of those choices for now. Claude may merge finish
 from the project's outline once the tests and the reviewer pass it. Until January 15,
 2027, the owner also accepts the option that Claude recommends for changes to the rules
 and for new tasks. Spending money, other projects, an app's first launch, accounts and
-anything that can't be undone [still need the owner's own yes](../README.md#what-keeps-it-safe).
+anything that can't be undone [still need the owner's own yes](using-it.md#what-still-needs-the-owners-yes).
 
 ## Decisions
 
