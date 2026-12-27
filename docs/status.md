@@ -109,7 +109,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Nine specialists, each used in a real task that named it. Only the data cleaner's
+- **Working:** Ten specialists, each used in a real task that named it. Only the data cleaner's
   page was [compared with an older one](specialists.md#does-a-longer-page-help). The planner has never picked a specialist that the task
   didn't name
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -134,6 +134,12 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     holding a key or pressing it twice could lose something, such as typed text. That was fixed,
     and then approved. It was tried in one browser on a computer, without a real screen reader,
     so it doesn't prove that everyone can use the page
+  - The speed fixer, in this repo. It made the factory's own tests faster: all of them, about
+    2550, now take 61 seconds and not 80. That is 24 percent less, and the goal was 25. Each
+    number is the middle one of three runs on the same computer, with the tests dealt out to 4
+    processes on 4 cores. Most of the time went into starting small programs, often to make the
+    same starting folder again. Now it is made once in each process and then copied. The reviewer
+    sent it back once, because many tests only passed for an administrator
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and

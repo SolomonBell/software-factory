@@ -2,17 +2,16 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from conftest import make_venv, run
 
 from software_factory.cli import main
 from software_factory.settings import load
 
 REPO = Path(__file__).parents[1]
-SCRIPTS = "Scripts" if os.name == "nt" else "bin"
 
 
 @pytest.fixture
@@ -66,56 +65,17 @@ def test_readme_of_the_project_shows_its_commands(here):
     assert r".venv\Scripts\activate" in text
 
 
-def test_works_when_installed_and_the_project_works_too(tmp_path):
+def test_works_when_installed_and_the_project_works_too(tmp_path, installed_factory):
     """Slow, and needs internet: it installs the factory and the new project."""
-    source = tmp_path / "source"
-    source.mkdir()
-    for name in ("pyproject.toml", "README.md"):
-        shutil.copy(REPO / name, source)
-    skip = shutil.ignore_patterns("*.egg-info", "__pycache__")
-    for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
-        shutil.copytree(REPO / name, source / name, ignore=skip)
-
-    factory = make_venv(tmp_path / "factory-venv")
-    run("pip install .", source, factory)
     work = tmp_path / "work"
     work.mkdir()
-    run("factory new my-app", work, factory)
+    run("factory new my-app", work, installed_factory)
 
     project = work / "my-app"
     commands = load(project)
     own = make_venv(tmp_path / "project-venv")
     run(commands.setup, project, own)
     assert "1 passed" in run(commands.test, project, own)
-
-
-def make_venv(path):
-    """Create a virtual environment, and return variables that activate it."""
-    subprocess.run([sys.executable, "-m", "venv", path], check=True, timeout=120)
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        # These could let the tests see this repo's code or settings.
-        if key not in ("PYTHONPATH", "PYTHONHOME", "PYTEST_ADDOPTS")
-    }
-    env["PATH"] = f"{path / SCRIPTS}{os.pathsep}{env['PATH']}"
-    env["VIRTUAL_ENV"] = str(path)
-    return env
-
-
-def run(command, folder, env):
-    done = subprocess.run(
-        command,
-        shell=True,
-        cwd=folder,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        timeout=240,
-    )
-    assert done.returncode == 0, done.stdout
-    return done.stdout
 
 
 @pytest.mark.parametrize("name", ["notes.txt", ".hidden", "README.md"])

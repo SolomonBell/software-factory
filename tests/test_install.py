@@ -9,8 +9,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from conftest import commit, git
-from test_new import make_venv, run
+from conftest import commit, git, make_venv, run
 
 from software_factory import install
 from software_factory.cli import main
@@ -186,19 +185,9 @@ def test_the_new_repo_passes_check(repo, capsys):
     assert load(repo).protects("schedule.toml")
 
 
-def test_works_after_pip_install(repo, tmp_path_factory):
+def test_works_after_pip_install(repo, installed_factory):
     """Slow, and needs internet: it installs the factory from a copy."""
-    source = tmp_path_factory.mktemp("source")
-    for name in ("pyproject.toml", "README.md"):
-        shutil.copy(REPO / name, source)
-    skip = shutil.ignore_patterns("*.egg-info", "__pycache__")
-    for name in ("src", ".claude", ".github/ISSUE_TEMPLATE"):
-        shutil.copytree(REPO / name, source / name, ignore=skip)
-    factory = make_venv(tmp_path_factory.mktemp("venv") / "factory")
-    run("pip install .", source, factory)
-    shutil.rmtree(source)
-
-    run('factory install . --test "npm test"', repo, factory)
+    run('factory install . --test "npm test"', repo, installed_factory)
     installed = files(repo)
     assert installed.pop("README.md") == b"hello\n"
     assert load(repo).test == "npm test"
@@ -206,10 +195,10 @@ def test_works_after_pip_install(repo, tmp_path_factory):
     assert LIST in installed
     del installed[LIST]
     assert installed == originals()
-    assert "settings are valid" in run("factory check", repo, factory)
-    second = run("factory install .", repo, factory)
+    assert "settings are valid" in run("factory check", repo, installed_factory)
+    second = run("factory install .", repo, installed_factory)
     assert "nothing was changed" in second
-    updated = run("factory install . --update", repo, factory)
+    updated = run("factory install . --update", repo, installed_factory)
     assert "already up to date" in updated
 
 

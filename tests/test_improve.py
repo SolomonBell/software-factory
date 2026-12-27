@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import commit, git
+from conftest import commit, git, make_repo
 
 from software_factory import improve
 from software_factory.cli import main
@@ -38,16 +38,20 @@ held_back = true
 """
 
 
-@pytest.fixture
-def factory(repo):
-    """A factory whose branch called new adds a line to the builder."""
+def make_factory(repo):
+    make_repo(repo)
     commit(repo, BUILDER, AGENT)
     commit(repo, "benchmark/tasks.toml", TASKS)
     git(repo, "branch", "old")
     git(repo, "checkout", "--quiet", "-b", "new")
     commit(repo, BUILDER, AGENT + "- Read the plan twice.\n")
     git(repo, "checkout", "--quiet", "-b", "results")  # Later commits go here.
-    return repo
+
+
+@pytest.fixture
+def factory(copy_of, tmp_path):
+    """A factory whose branch called new adds a line to the builder."""
+    return copy_of(make_factory, tmp_path)
 
 
 def save(repo, model="haiku", **solved):
