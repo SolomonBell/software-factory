@@ -77,7 +77,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 ### 9. Many projects
 
 - **Working:** One run that takes tasks from every project on [a list](projects.md). There are
-  two on it: this repo and TestIdea. One run built tasks for both. The dashboard can show
+  two on it: this repo and TestIdea. Several runs have worked on both since December 26, 2026. The dashboard can show
   every project on one page, and one message can sum up all of them. Finished tasks take one
   line for each project in it
 
@@ -109,7 +109,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Ten specialists, each used in a real task that named it. Only the data cleaner's
+- **Working:** Eleven specialists, each used in a real task that named it. Only the data cleaner's
   page was [compared with an older one](specialists.md#does-a-longer-page-help). The planner has never picked a specialist that the task
   didn't name
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -140,6 +140,10 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     processes on 4 cores. Most of the time went into starting small programs, often to make the
     same starting folder again. Now it is made once in each process and then copied. The reviewer
     sent it back once, because many tests only passed for an administrator
+  - The README writer, in this repo. It shortened two guides by more than a third: the one about
+    [projects](projects.md) from 1289 to 803 words, and the one about
+    [experiments](experiments.md) from 2354 to 1514. It also corrected claims in them that were
+    no longer true. No beginner has tried the new guides yet
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
