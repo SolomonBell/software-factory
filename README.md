@@ -59,7 +59,8 @@ By December 27, 2026, thirteen have done a real task. For example, the data clea
 its own files, and the database designer and the SQL writer planned
 [a small library](examples/library/README.md) and answered questions with it. The algorithm solver
 planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
-The others are written and reviewed, but not tried.
+The simulation builder imitated [the waiting line of a cafe](examples/waiting-line/README.md). The
+others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
