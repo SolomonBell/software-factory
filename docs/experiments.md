@@ -86,7 +86,10 @@ of several values. All its trainings must have worked before `final` starts.
 
 **Set the mark before `final`.** Once the final test has started, no other model can join it. If
 you mark a choice after that, nothing is tested again. The page then compares only the first
-scores, and says why. Without a mark, nothing of this happens.
+scores, and says why. Without a mark, none of this happens.
+
+The mark is newer than the two examples, so neither has it. It was only tried in tests, not in a
+real search yet.
 
 ## The commands
 
