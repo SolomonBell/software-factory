@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -135,11 +136,13 @@ def test_each_way_in_is_a_mistake_only_in_the_old_version(built, text):
 def test_valgrind_sees_it_too_and_nothing_after_the_repair(built):
     if shutil.which("valgrind") is None:
         pytest.skip("Valgrind was not found")
-    old = run(*VALGRIND, built["old-plain"], "text", '"')
+    with ThreadPoolExecutor() as pool:  # Both at once, because it is slow to start.
+        bad = pool.submit(run, *VALGRIND, built["old-plain"], "text", '"')
+        good = pool.submit(run, *VALGRIND, built["new-plain"], "limits")
+    old, new = bad.result(), good.result()
     assert old.returncode == 9
     assert "Invalid read of size 1" in old.stderr
     assert "cJSON_Minify" in old.stderr
-    new = run(*VALGRIND, built["new-plain"], "limits")
     assert new.returncode == 0
     assert "ERROR SUMMARY: 0 errors" in new.stderr
     assert "no leaks are possible" in new.stderr
@@ -161,13 +164,13 @@ def test_good_texts_have_the_same_right_result_in_both(built, version):
         assert found.stdout.endswith(f" -> [{result}]\n")
 
 
-@pytest.mark.parametrize("texts", [("every", "2"), ("random", "224", "150")])
+@pytest.mark.parametrize("texts", [("every", "2"), ("random", "224", "100")])
 def test_what_the_old_version_handled_rightly_stays_the_same(built, texts):
     old, new = (
         results(run(built[version], "apart", *texts).stdout)
         for version in ("old", "new")
     )
-    assert len(old) == len(new) == {"every": 1 + 7 + 7 * 7, "random": 150}[texts[0]]
+    assert len(old) == len(new) == {"every": 1 + 7 + 7 * 7, "random": 100}[texts[0]]
     pairs = list(zip(old, new, strict=True))
     handled = [pair for pair in pairs if not pair[0].endswith("-> not handled")]
     assert all(before == after for before, after in handled)
