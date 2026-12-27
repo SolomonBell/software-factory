@@ -84,12 +84,12 @@ use: A column holds dates.
 1. The first step
 ```
 
-So far, only the data cleaner has skills: six, for dates, gaps, duplicates, numbers, categories and
-files. The other 31 specialists come next.
+Five specialists have skills so far: the data cleaner, the security hole fixer, the phone layout
+fixer, the accessibility fixer and the chart maker. The other 27 come next.
 
 ## Does a longer page help?
 
-The data cleaner was one short page. Before the others also got skills and more rules, we compared
+The data cleaner was one short page. Before others also got skills and more rules, we compared
 the old page with the new one on December 27, 2026. An agent that saw neither made up two messy
 tables, with 43 kinds of problems in all, and a hidden list of the right answers. For each version
 of the page, four builders each cleaned one of the tables. All of them ran on the same Claude model.
