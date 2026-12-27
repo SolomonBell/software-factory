@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import select
 import signal
 import subprocess
 import sys
@@ -8,7 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import commit, git
+from conftest import commit, git, make_repo, once_started
 
 from software_factory import experiment, training
 from software_factory.cli import main
@@ -65,15 +66,62 @@ Path(os.environ["FACTORY_RESULT"]).write_text(json.dumps({"score": size / 10}))
 """
 
 
-@pytest.fixture
-def project(repo):
+@pytest.fixture(autouse=True)
+def wait_exactly(monkeypatch):
+    """Lets the factory notice at once that a training has ended.
+
+    With a time limit, Python only looks now and then, up to 50 ms late, and there are
+    hundreds of trainings here.
+    """
+    real = subprocess.Popen.wait
+
+    def wait(process, timeout=None):
+        if timeout is not None and process.returncode is None:
+            ended = os.pidfd_open(process.pid)
+            select.select([ended], [], [], timeout)
+            os.close(ended)
+            timeout = 0
+        return real(process, timeout)
+
+    if hasattr(os, "pidfd_open"):  # Only Linux has it.
+        monkeypatch.setattr(subprocess.Popen, "wait", wait)
+
+
+def make_project(repo):
+    make_repo(repo)
     commit(repo, "train.py", TRAIN)
     commit(repo, "test.py", TEST)
     commit(repo, "data/one.csv", "1,2\n")
     commit(repo, "kept/test.csv", "3,4\n")
     commit(repo, "height/plan.toml", PLAN)
     commit(repo, "height/tries.toml", TRIES)
-    return repo
+
+
+def make_trained(repo):
+    make_project(repo)
+    assert factory(repo, "run") == 0
+
+
+@pytest.fixture
+def project(copy_of, tmp_path):
+    return copy_of(make_project, tmp_path)
+
+
+def make_two_equal(repo):
+    make_project(repo)
+    equal(repo, 0, 1, 1, 3)
+
+
+@pytest.fixture
+def two_equal(project, copy_of):
+    """The project after two trainings of each choice, with two that are equal."""
+    return copy_of(make_two_equal, project)
+
+
+@pytest.fixture
+def trained(project, copy_of):
+    """The project after its first run."""
+    return copy_of(make_trained, project)
 
 
 def change(project, name, old, new):
@@ -192,8 +240,7 @@ def test_every_training_is_recorded_also_a_failed_one(project, capsys):
     assert status.decode().split() == ["??", "height/results.jsonl"]
 
 
-def test_a_second_run_does_only_what_is_missing(project):
-    assert factory(project, "run") == 0
+def test_a_second_run_does_only_what_is_missing(project, trained):
     change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3, 4, 5]")
     assert factory(project, "run") == 0
     assert [one["settings"].get("depth") for one in results(project)] == [
@@ -202,8 +249,7 @@ def test_a_second_run_does_only_what_is_missing(project):
     ]
 
 
-def test_failed_trainings_are_done_again_only_when_asked(project):
-    assert factory(project, "run") == 0
+def test_failed_trainings_are_done_again_only_when_asked(project, trained):
     change(project, "train.py", "depth == 4", "depth == 40")
     assert factory(project, "run") == 0
     assert len(results(project)) == 5
@@ -229,6 +275,7 @@ def test_a_result_that_makes_no_sense_counts_as_failed(project, written, why):
         name = written.split("'")[1]
         kept = [line for line in text.splitlines() if f'    "{name}"' not in line]
         commit(project, "train.py", "\n".join(kept))
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1]")
     assert factory(project, "run") == 0
     assert why in results(project)[0]["why"]
     assert not (project / "height/models" / f"{results(project)[0]['id']}-0").exists()
@@ -271,16 +318,20 @@ def test_one_slow_training_fails_and_the_others_go_on(project):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no process groups")
-def test_nothing_goes_on_working_after_a_training_was_stopped(project):
-    child = "import time, pathlib; time.sleep(4); pathlib.Path('late').touch()"
+def test_nothing_goes_on_working_after_a_training_was_stopped(project, monkeypatch):
+    os.mkfifo(project / "pipe")
+    # The training opens the pipe first, so the child has it from the start.
+    child = "import time; print('started', flush=True); time.sleep(4); print('late')"
     start = (
-        f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {child!r}])"
+        f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {child!r}],"
+        " stdout=open('pipe', 'w'))"
     )
     commit(project, "train.py", f"{start}\nimport time; time.sleep(60)")
-    change(project, "height/plan.toml", "hours = 1", "hours = 0.0005")
+    change(project, "height/plan.toml", "hours = 1", "hours = 0.00001")
+    opened = once_started(monkeypatch, project / "pipe")
     assert factory(project, "run") == 0
-    time.sleep(4)
-    assert not (project / "late").exists()
+    with opened[0] as pipe:
+        assert pipe.read() == ""
 
 
 def test_code_that_is_not_committed_is_refused(project, capsys):
@@ -321,8 +372,7 @@ def test_data_that_changes_during_a_run_stops_it(project, capsys):
 
 
 @pytest.mark.parametrize("name", ["data/one.csv", "kept/test.csv"])
-def test_new_data_needs_new_trainings(project, name):
-    assert factory(project, "run") == 0
+def test_new_data_needs_new_trainings(project, trained, name):
     commit(project, name, "7,8\n")
     assert factory(project, "compare") == 1
     assert factory(project, "run") == 0
@@ -348,8 +398,9 @@ def test_two_runs_at_once_are_refused(project, capsys):
     assert "running already" in capsys.readouterr().err
 
 
-def test_the_best_models_are_tested_once_on_the_kept_aside_data(project, capsys):
-    assert factory(project, "run") == 0
+def test_the_best_models_are_tested_once_on_the_kept_aside_data(
+    project, trained, capsys
+):
     assert factory(project, "final") == 0
     tests = [one for one in results(project) if one["kind"] == "test"]
     assert [one["settings"]["depth"] for one in tests] == [3, 2, 1] * 2
@@ -361,8 +412,7 @@ def test_the_best_models_are_tested_once_on_the_kept_aside_data(project, capsys)
     assert "no longer be fair" in capsys.readouterr().err
 
 
-def test_a_broken_test_can_be_fixed_and_done_again(project):
-    assert factory(project, "run") == 0
+def test_a_broken_test_can_be_fixed_and_done_again(project, trained):
     commit(project, "test.py", "raise SystemExit(1)")
     assert factory(project, "final") == 0
     commit(project, "test.py", TEST)
@@ -376,8 +426,7 @@ def test_the_final_test_waits_until_the_list_is_done(project, capsys):
     assert "5 trainings are not done yet" in capsys.readouterr().err
 
 
-def test_the_final_test_needs_the_models(project, capsys):
-    assert factory(project, "run") == 0
+def test_the_final_test_needs_the_models(project, trained, capsys):
     for path in project.glob("height/models/*-0"):
         for file in path.iterdir():
             file.unlink()
@@ -392,8 +441,7 @@ def delete_the_models(project):
         path.parent.rmdir()
 
 
-def test_a_final_test_that_has_begun_needs_its_own_models(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_final_test_that_has_begun_needs_its_own_models(project, trained, capsys):
     commit(project, "test.py", "raise SystemExit(1)")
     assert factory(project, "final") == 0
     delete_the_models(project)
@@ -408,8 +456,7 @@ def test_a_final_test_that_has_begun_needs_its_own_models(project, capsys):
     assert results(project) == before
 
 
-def test_results_that_cannot_be_read_are_not_taken_for_none(project, capsys):
-    assert factory(project, "run") == 0
+def test_results_that_cannot_be_read_are_not_taken_for_none(project, trained, capsys):
     path = project / "height/results.jsonl"
     damaged = path.read_bytes() + b"\xff\n"
     path.write_bytes(damaged)
@@ -426,8 +473,9 @@ def compare(project, capsys):
     return capsys.readouterr().out
 
 
-def test_the_comparison_shows_the_best_first_and_picks_no_winner(project, capsys):
-    assert factory(project, "run") == 0
+def test_the_comparison_shows_the_best_first_and_picks_no_winner(
+    project, trained, capsys
+):
     page = compare(project, capsys)
     rows = [line for line in page.splitlines() if line.startswith("| ")]
     assert "depth 3, model tree | 0.8 | not tested" in rows[2]
@@ -469,9 +517,10 @@ def test_the_comparison_counts_the_failed_ones_it_leaves_out(project, capsys):
         (2_000_000_000_000, "2000.0 GB"),
     ],
 )
-def test_the_comparison_shows_the_size_of_a_model(project, capsys, size, shown):
+def test_the_comparison_shows_the_size_of_a_model(
+    project, trained, capsys, size, shown
+):
     change(project, "height/tries.toml", "depth = [1, 2, 3, 4]", "depth = 1")
-    assert factory(project, "run") == 0
     path = project / "height/results.jsonl"
     lines = [json.dumps(one | {"size": size}) for one in results(project)]
     path.write_text("\n".join(lines) + "\n")
@@ -488,7 +537,7 @@ def test_lower_can_be_better(project, capsys):
     assert "simple" in rows[0]
 
 
-def test_repeats_show_if_a_lead_can_be_luck(project, capsys):
+def test_repeats_show_if_a_lead_can_be_luck(project, trained, capsys):
     change(project, "height/plan.toml", "hours = 1", "hours = 1\nrepeats = 3")
     assert factory(project, "run") == 0
     page = compare(project, capsys)
@@ -509,8 +558,7 @@ def test_models_that_overlap_are_too_close_to_call(project, capsys):
     assert third[0]["id"] not in close
 
 
-def test_changed_code_is_mentioned_but_a_longer_list_is_not(project, capsys):
-    assert factory(project, "run") == 0
+def test_changed_code_is_mentioned_but_a_longer_list_is_not(project, trained, capsys):
     change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3, 4, 5]")
     assert factory(project, "run") == 0
     assert "code changed between trainings" not in compare(project, capsys)
@@ -520,8 +568,7 @@ def test_changed_code_is_mentioned_but_a_longer_list_is_not(project, capsys):
     assert "code changed between trainings" in compare(project, capsys)
 
 
-def test_a_broken_line_in_the_results_is_named(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_broken_line_in_the_results_is_named(project, trained, capsys):
     path = project / "height/results.jsonl"
     text = path.read_text()
     broken = [
@@ -569,7 +616,12 @@ def _interrupted_at(number, real):
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no such signals")
 @pytest.mark.parametrize("sign", ["SIGTERM", "SIGHUP", "SIGINT"])
 def test_ending_the_program_also_ends_the_training(project, sign):
-    late = "\nimport time; Path('begun').touch(); time.sleep(3); Path('late').touch()\n"
+    os.mkfifo(project / "pipe")
+    late = (
+        "\nimport time\nwith open('pipe', 'w', buffering=1) as pipe:\n"
+        "    print('started', file=pipe)\n    time.sleep(3)\n"
+        "    print('late', file=pipe)\n"
+    )
     commit(project, "train.py", TRAIN + late)
     run = "import sys; from software_factory.cli import main; sys.exit(main())"
     process = subprocess.Popen(
@@ -577,19 +629,17 @@ def test_ending_the_program_also_ends_the_training(project, sign):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
-    limit = time.monotonic() + 30
-    while not (project / "begun").exists() and time.monotonic() < limit:
-        time.sleep(0.05)
-    process.send_signal(getattr(signal, sign))
+    with (project / "pipe").open() as pipe:
+        assert pipe.readline() == "started\n"
+        process.send_signal(getattr(signal, sign))
+        # The pipe ends once every program that could write in it is gone.
+        assert pipe.read() == ""
     _, err = process.communicate(timeout=30)
     assert process.returncode == 1
     assert err.decode().strip() == "error: stopped. Use the same command to go on"
-    time.sleep(3.5)
-    assert not (project / "late").exists()
 
 
-def test_new_training_data_does_not_free_the_kept_aside_data(project, capsys):
-    assert factory(project, "run") == 0
+def test_new_training_data_does_not_free_the_kept_aside_data(project, trained, capsys):
     assert factory(project, "final") == 0
     count = len(results(project))
     commit(project, "data/one.csv", "7,8\n")
@@ -602,17 +652,15 @@ def test_new_training_data_does_not_free_the_kept_aside_data(project, capsys):
     assert factory(project, "run") == 0
 
 
-def test_files_that_the_computer_adds_are_not_data(project):
-    assert factory(project, "run") == 0
+def test_files_that_the_computer_adds_are_not_data(project, trained):
     (project / "data/.DS_Store").write_text("x")
     assert factory(project, "run") == 0
     assert len(results(project)) == 5
 
 
 def test_a_final_test_that_was_cut_off_still_counts_and_goes_on(
-    project, capsys, monkeypatch
+    project, trained, capsys, monkeypatch
 ):
-    assert factory(project, "run") == 0
     real = training._shell
     monkeypatch.setattr(training, "_shell", _interrupted_at(2, real))
     assert factory(project, "final") == 1
@@ -692,8 +740,7 @@ def test_names_from_the_project_cannot_break_the_table(project, capsys):
     assert "| a\\|b |" in compare(project, capsys)
 
 
-def test_a_model_that_was_cut_off_is_never_tested(project, monkeypatch):
-    assert factory(project, "run") == 0
+def test_a_model_that_was_cut_off_is_never_tested(project, trained, monkeypatch):
     for path in project.glob("height/models/*/model.txt"):
         path.unlink()
         path.parent.rmdir()
@@ -713,8 +760,7 @@ def test_a_model_that_was_cut_off_is_never_tested(project, monkeypatch):
     assert factory(project, "final") == 0
 
 
-def test_a_model_from_other_data_is_never_tested(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_model_from_other_data_is_never_tested(project, trained, capsys):
     commit(project, "data/one.csv", "7,8\n")
     assert factory(project, "run") == 0
     commit(project, "data/one.csv", "1,2\n")
@@ -737,8 +783,7 @@ def test_values_of_an_older_plan_do_not_break_the_page(project, capsys):
     assert "depth: anything from 1 to 9 except 1" in compare(project, capsys)
 
 
-def test_more_repeats_without_hours_say_what_to_do(project, capsys):
-    assert factory(project, "run") == 0
+def test_more_repeats_without_hours_say_what_to_do(project, trained, capsys):
     change(project, "height/plan.toml", "hours = 1", "hours = 0.00001\nrepeats = 2")
     assert factory(project, "final") == 1
     assert "more hours or fewer repeats" in capsys.readouterr().err
@@ -752,17 +797,15 @@ def test_more_repeats_without_hours_say_what_to_do(project, capsys):
     ],
 )
 def test_a_final_test_cannot_disappear_from_the_page(
-    project, capsys, name, old, new, problem
+    project, trained, capsys, name, old, new, problem
 ):
-    assert factory(project, "run") == 0
     assert factory(project, "final") == 0
     change(project, f"height/{name}.toml", old, new)
     assert factory(project, "compare") == 1
     assert problem in capsys.readouterr().err
 
 
-def test_an_unfinished_final_test_is_shown_as_such(project, capsys):
-    assert factory(project, "run") == 0
+def test_an_unfinished_final_test_is_shown_as_such(project, trained, capsys):
     commit(project, "test.py", "raise SystemExit(1)")
     capsys.readouterr()
     assert factory(project, "final") == 0
@@ -792,10 +835,9 @@ def rewrite(project, edit):
     ],
 )
 def test_the_page_shows_the_time_in_a_fitting_unit(
-    project, capsys, hours, seconds, shown
+    project, trained, capsys, hours, seconds, shown
 ):
     change(project, "height/plan.toml", "hours = 1", f"hours = {hours}")
-    assert factory(project, "run") == 0
     rewrite(project, lambda one: one.update(seconds=seconds / 5))
     page = compare(project, capsys)
     assert f"All trainings together took {shown}." in page
@@ -899,8 +941,9 @@ def about_the_same(page):
     return [line for line in page.splitlines() if line.startswith(marks)]
 
 
-def test_equal_choices_are_named_before_they_use_up_the_final_test(project, capsys):
-    equal(project, 0, 1, 1, 3)
+def test_equal_choices_are_named_before_they_use_up_the_final_test(
+    project, two_equal, capsys
+):
     [line] = about_the_same(compare(project, capsys))
     assert f"`{id_of(project, 1)}` and `{id_of(project, 2)}` got exactly" in line
     assert "the same score and mistakes in every repeat" in line
@@ -946,9 +989,8 @@ def test_only_two_choices_have_only_two_places(project, capsys):
 
 @pytest.mark.parametrize("part", [{"score": 0.6000001}, {"mistakes": ["other"]}])
 def test_one_difference_in_one_repeat_is_enough_to_be_not_the_same(
-    project, capsys, part
+    project, two_equal, capsys, part
 ):
-    equal(project, 0, 1, 1, 3)
     other = id_of(project, 2)
     rewrite(
         project,
@@ -958,9 +1000,8 @@ def test_one_difference_in_one_repeat_is_enough_to_be_not_the_same(
 
 
 def test_different_final_tests_show_that_equal_choices_are_not_the_same(
-    project, capsys
+    project, two_equal, capsys
 ):
-    equal(project, 0, 1, 1, 3)
     assert factory(project, "final") == 0
     first, second = id_of(project, 1), id_of(project, 2)
 
@@ -976,14 +1017,13 @@ def test_different_final_tests_show_that_equal_choices_are_not_the_same(
     assert "no difference here" not in line
 
 
-def test_a_repeated_final_test_is_compared_by_its_seed(project, capsys):
+def test_a_repeated_final_test_is_compared_by_its_seed(project, two_equal, capsys):
     change(
         project,
         "test.py",
         "size / 10",
         'size / 10 + int(os.environ["FACTORY_MODEL"][-1])',
     )
-    equal(project, 0, 1, 1, 3)
     assert factory(project, "final") == 0
     second = id_of(project, 2)
     lines = results(project)
@@ -1000,8 +1040,9 @@ def test_a_repeated_final_test_is_compared_by_its_seed(project, capsys):
     assert line.startswith("**Probably the same model:**")
 
 
-def test_results_without_mistakes_and_details_still_give_a_page(project, capsys):
-    equal(project, 0, 1, 1, 3)
+def test_results_without_mistakes_and_details_still_give_a_page(
+    project, two_equal, capsys
+):
 
     def edit(one):
         del one["mistakes"], one["details"]
@@ -1209,8 +1250,7 @@ def test_the_plan_guesses_the_time_of_what_is_left(project, capsys):
     assert "It doesn't fit, because no time is left." in text
 
 
-def test_a_failed_training_is_not_used_for_the_guess(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_failed_training_is_not_used_for_the_guess(project, trained, capsys):
     rewrite(
         project,
         lambda one: one.update(seconds=1800 if one["status"] == "failed" else 60),
@@ -1223,8 +1263,7 @@ def test_a_failed_training_is_not_used_for_the_guess(project, capsys):
     assert "26 minutes of the plan's 1 hour are left" in text
 
 
-def test_a_stopped_training_is_still_left(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_stopped_training_is_still_left(project, trained, capsys):
 
     def stop(one):
         if one["status"] == "failed":
@@ -1235,8 +1274,7 @@ def test_a_stopped_training_is_still_left(project, capsys):
 
 
 @pytest.mark.parametrize("name", ["data/one.csv", "kept/test.csv"])
-def test_the_guess_needs_trainings_on_the_same_data(project, capsys, name):
-    assert factory(project, "run") == 0
+def test_the_guess_needs_trainings_on_the_same_data(project, trained, capsys, name):
     commit(project, name, "7,8\n")
     text = planned(project, capsys)
     assert "Can't guess yet" in text
@@ -1252,8 +1290,7 @@ def test_without_results_the_plan_suggests_to_try_a_few(project, capsys):
     assert "1 hour of the plan's 1 hour is left" in text
 
 
-def test_saved_results_without_their_data_give_no_guess(project, capsys):
-    assert factory(project, "run") == 0
+def test_saved_results_without_their_data_give_no_guess(project, trained, capsys):
     rewrite(project, lambda one: one.update(seconds=60))
     git(project, "rm", "-r", "data")
     git(project, "commit", "-m", "The data is on another computer")
@@ -1263,15 +1300,13 @@ def test_saved_results_without_their_data_give_no_guess(project, capsys):
     assert "55 minutes of the plan's 1 hour are left" in text
 
 
-def test_nothing_left_needs_no_guess(project, capsys):
-    assert factory(project, "run") == 0
+def test_nothing_left_needs_no_guess(project, trained, capsys):
     text = planned(project, capsys)
     assert "every training on the list has a result" in text
     assert "--again" in text
 
 
-def test_after_the_final_test_the_plan_guesses_nothing(project, capsys):
-    assert factory(project, "run") == 0
+def test_after_the_final_test_the_plan_guesses_nothing(project, trained, capsys):
     assert factory(project, "final") == 0
     change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1, 2, 3, 4, 5]")
     text = planned(project, capsys)
@@ -1519,7 +1554,7 @@ def test_a_simple_guess_that_is_first_is_said_to_be_unbeaten(project, capsys):
     ],
 )
 def test_the_page_says_if_the_simple_guess_wins_the_final_test(
-    project, capsys, written, end
+    project, trained, capsys, written, end
 ):
     mark(project)
     change(project, "test.py", "size / 10", written)
@@ -1530,7 +1565,9 @@ def test_the_page_says_if_the_simple_guess_wins_the_final_test(
     assert line.endswith(end.format(f"the simple guess (`{id_of(project, 0)}`)"))
 
 
-def test_an_unfinished_final_test_leaves_the_first_scores(project, capsys, monkeypatch):
+def test_an_unfinished_final_test_leaves_the_first_scores(
+    project, trained, capsys, monkeypatch
+):
     mark(project)
     assert factory(project, "run") == 0
     real = training._shell
@@ -1547,9 +1584,8 @@ def test_an_unfinished_final_test_leaves_the_first_scores(project, capsys, monke
 
 
 def test_a_choice_that_is_marked_later_is_trained_again_for_the_final_test(
-    project, capsys
+    project, trained, capsys
 ):
-    assert factory(project, "run") == 0
     simple = id_of(project, 0)
     assert not (project / f"height/models/{simple}-0").exists()
     mark(project)
@@ -1586,8 +1622,9 @@ def test_a_simple_guess_that_failed_stops_the_final_test_before_it_starts(
 LATE = "The final test started without the simple guess"
 
 
-def test_a_mark_after_the_final_test_tests_nothing_and_is_explained(project, capsys):
-    assert factory(project, "run") == 0
+def test_a_mark_after_the_final_test_tests_nothing_and_is_explained(
+    project, trained, capsys
+):
     assert factory(project, "final") == 0
     before = results(project)
     capsys.readouterr()
@@ -1602,8 +1639,9 @@ def test_a_mark_after_the_final_test_tests_nothing_and_is_explained(project, cap
     assert f"{LATE}, so it can't be tested any more." in line
 
 
-def test_a_mark_during_the_final_test_does_not_join_it(project, capsys, monkeypatch):
-    assert factory(project, "run") == 0
+def test_a_mark_during_the_final_test_does_not_join_it(
+    project, trained, capsys, monkeypatch
+):
     real = training._shell
     monkeypatch.setattr(training, "_shell", _interrupted_at(2, real))
     assert factory(project, "final") == 1
