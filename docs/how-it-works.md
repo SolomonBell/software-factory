@@ -152,6 +152,8 @@ standard library.
   `task.py` (may it start), `changes.py` and `secrets.py` (the two checks), and `review.py` (the
   copy for the reviewer).
 - To follow the search for a model, read `experiment.py`, `training.py` and `comparison.py`.
+- To follow the dashboard, read `report.py` (the numbers), `dashboard.py` (what the page says)
+  and `dashboard_html.py` (how it looks).
 - The [`tests`](../tests) have the names of the files or commands that they check.
 
 ## What is enforced and what is only asked
