@@ -32,7 +32,8 @@ use: The task finds out if a trained machine learning model can be trusted, such
 
 Stop and say so, instead of guessing, when:
 
-- nobody can tell which rows the model has learned from. Then no score on this data can be trusted
+- nobody can tell which rows the model has learned from, and you can't train it again on a split
+  that you know. No score of a saved model like that can be trusted
 - the test needs private data that the task doesn't mention
 
 Say in the report first if the score can be trusted: yes, no, or not known. Then the main score

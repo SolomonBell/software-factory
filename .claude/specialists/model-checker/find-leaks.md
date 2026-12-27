@@ -7,8 +7,9 @@ use: The score looks too good, or it isn't known how the data was split.
 2. Look for the same person, place, machine or day on both sides.
 3. For each column, ask when its value is written down. A column that is filled in after the answer
    gives it away, such as "date of cancellation" for "will cancel".
-4. Train a tiny model on each column alone, on training rows only. One column that is nearly as
-   good as all of them together is suspicious.
+4. Train a tiny model on each column alone, and score it with cross-validation inside the training
+   rows. Scored on its own rows, even a column of random numbers can look perfect. One column that
+   is nearly as good as all of them together is suspicious.
 5. Look at ids, file names, the order of the rows and the number of gaps. They can show from which
    source a row comes, and the source may tell the answer.
 6. Read the code from the raw file to the score. Everything that learns from the rows must come
