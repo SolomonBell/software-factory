@@ -129,7 +129,7 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
 
 
 def final(folder: Path) -> Iterator[str]:
-    """Test the best models on the kept-aside data, each only once."""
+    """Test the best models and the simple guess on the kept-aside data, only once."""
     plan = experiment.load_plan(folder)
     tries = experiment.load_tries(folder, plan)
     root = _root(folder)
@@ -145,6 +145,13 @@ def final(folder: Path) -> Iterator[str]:
             )
         # The models are chosen once. Another choice would be a second look at the data.
         chosen = tests or _choose(folder, plan, tries, results, data)
+        simple = experiment.simple_guess(tries)
+        if simple and simple.id not in {one.id for one in chosen}:
+            yield (
+                f"The final test started without the simple guess {simple.id}, so it "
+                "can't be tested any more. The comparison page can only use its first "
+                "scores"
+            )
         done = {(one.id, one.seed) for one in tests if one.status == DONE}
         waiting = {(one.id, one.seed): one for one in chosen}
         waiting = [one for key, one in waiting.items() if key not in done]
@@ -187,6 +194,13 @@ def _choose(
             f"no choice of settings has {plan.repeats} finished trainings on this "
             "data. Use factory experiment run. If the hours are used, the plan needs "
             "more hours or fewer repeats, and that is the owner's choice"
+        )
+    simple = experiment.simple_guess(tries)
+    if simple and simple.id not in {one.id for one in chosen}:
+        raise ExperimentError(
+            f"the simple guess {simple.id} has no {plan.repeats} finished trainings on "
+            "this data, and after this test it can't be tested any more. Fix it and "
+            "use factory experiment run --again, or take the mark simple = true away"
         )
     return chosen
 
@@ -330,7 +344,7 @@ def _waiting(
 def _without_model(
     folder: Path, plan: Plan, tries: list[Try], results: list[Result], data: str
 ) -> list[tuple[Try, int]]:
-    """Trainings of the best models that have a score, but no model on this computer."""
+    """Trainings of the finalists that have a score, but no model on this computer."""
     listed = {one.id: one for one in tries}
     best = _finalists(plan, tries, results, data)
     return [(listed[one.id], one.seed) for one in best if not _has(folder, one)]
@@ -483,17 +497,22 @@ def _kill(process: subprocess.Popen) -> None:
 def _finalists(
     plan: Plan, tries: list[Try], results: list[Result], data: str
 ) -> list[Result]:
+    """The trainings of the best three, and of the simple guess if it is another one."""
     groups = experiment.complete(tries, results, data, plan.repeats)
     best = experiment.ranked(plan, groups)[:FINALISTS]
+    simple = experiment.simple_guess(tries)
+    if simple and simple.id in groups and simple.id not in best:
+        best.append(simple.id)
     return [result for id in best for result in groups[id]]
 
 
 def _delete_worse_models(
     folder: Path, plan: Plan, tries: list[Try], results: list[Result], data: str
 ) -> None:
-    """Only the best can still be needed, and models can be big."""
+    """Only the finalists can still be needed, and models can be big."""
     groups = experiment.complete(tries, results, data, plan.repeats)
-    for id in experiment.ranked(plan, groups)[FINALISTS:]:
+    needed = {one.id for one in _finalists(plan, tries, results, data)}
+    for id in groups.keys() - needed:
         for result in groups[id]:
             shutil.rmtree(_model(folder, result), ignore_errors=True)
     last = results[-1]
