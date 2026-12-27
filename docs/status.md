@@ -118,8 +118,10 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     sideways and with the browser's text at 200 percent. This was measured in one browser on a
     computer, not on a real phone
   - The accessibility fixer, in TestIdea's repo. The page can be used with the keyboard alone, and
-    its forms have names for a screen reader. The reviewer sent it back twice, because a key that
-    was held down or pressed twice could lose something. No real screen reader was used
+    its forms have names that a screen reader can say. The reviewer sent it back twice, because
+    holding a key or pressing it twice could lose something, such as typed text. That was fixed,
+    and then approved. It was tried in one browser on a computer, without a real screen reader,
+    so it doesn't prove that everyone can use the page
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
