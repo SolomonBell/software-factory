@@ -97,6 +97,23 @@ def test_two_tasks_publishing_at_once_both_count(online, folder, monkeypatch):
     assert online_file(online, text.replace("/7/", "/8/")) == PNG + b"one"
 
 
+def test_publishing_gives_up_if_others_are_always_faster(online, folder, monkeypatch):
+    real, tries = pictures._other_folders, []
+    file = picture(folder, "a.png")
+    publish(online, "ada/app", 1, [file])
+
+    def always_late(root, parent, number):
+        found = real(root, parent, number)
+        if number == 7:
+            tries.append(publish(root, "ada/app", 8, [file]))
+        return found
+
+    monkeypatch.setattr(pictures, "_other_folders", always_late)
+    with pytest.raises(PictureError, match="kept changing, so no picture was added"):
+        publish(online, "ada/app", 7, [file])
+    assert len(tries) == pictures.TRIES
+
+
 def test_many_runs_in_one_folder_at_once_all_count(online, folder):
     file = picture(folder, "a.png")
     with ThreadPoolExecutor() as pool:

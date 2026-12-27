@@ -51,6 +51,21 @@ def test_protected_paths_must_be_a_list_of_paths(value):
     assert problems(data) == ["rules.protected_paths must be a list of paths"]
 
 
+@pytest.mark.parametrize(
+    ("section", "name", "value", "problem"),
+    [
+        ("commands", "setup", ["npm ci"], "commands.setup must be text"),
+        ("commands", "setup", "  ", "commands.setup must be text"),
+        ("rules", "style", ["short"], "rules.style must be text"),
+        ("rules", "lessons", "Test it", "rules.lessons must be a list of texts"),
+    ],
+)
+def test_a_value_of_the_wrong_kind_is_refused(section, name, value, problem):
+    table = MINIMAL.get(section, {}) | {name: value}
+    [found] = problems(MINIMAL | {section: table})
+    assert found.startswith(problem)
+
+
 def test_priority_rejects_true():
     data = MINIMAL | {"project": {"name": "app", "priority": True}}
     assert problems(data) == ["project.priority must be a whole number, 1 or more"]
@@ -92,3 +107,8 @@ def test_broken_toml(tmp_path):
 def test_protected_path_matching(pattern, path, expected):
     project = Settings(name="app", test="pytest", protected_paths=(pattern,))
     assert project.protects(path) is expected
+
+
+def test_a_line_break_in_a_name_cannot_hide_a_protected_file():
+    project = Settings(name="app", test="pytest", protected_paths=("safe/**",))
+    assert project.protects("safe/a\nb.md")

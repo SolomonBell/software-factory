@@ -816,6 +816,58 @@ def test_a_file_that_cannot_be_put_back_is_saved(repo, capsys, monkeypatch):
     assert error.count("can't put back") == 1
 
 
+@pytest.mark.parametrize("error", [OSError(28, "No space left"), SystemExit()])
+def test_a_file_that_is_gone_and_cannot_be_put_back_is_saved(
+    repo, capsys, monkeypatch, error
+):
+    # SystemExit stands for Ctrl+C, which would stop pytest itself if this fails.
+    assert start(repo) == 0
+    old = (repo / BUILDER).read_bytes()
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    real = os.replace
+
+    def lose(source, target):
+        if target != repo / BUILDER:
+            return real(source, target)
+        if Path(source).suffix == ".new":
+            target.unlink()
+            raise error
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(os, "replace", lose)
+    capsys.readouterr()
+    assert update(repo) == 1
+    assert not (repo / BUILDER).exists()
+    shown = capsys.readouterr().err
+    saved = re.search(r"can't put back (.+), but the old file is saved as (.+)", shown)
+    assert saved[1] == str(repo / BUILDER)
+    assert Path(saved[2]).read_bytes() == old
+    assert "nothing was changed" not in shown
+
+
+def test_a_new_file_that_cannot_be_removed_again_is_named(repo, capsys, monkeypatch):
+    before = tree(repo)
+    real, created = install._create, []
+
+    def fail_at_the_third(root, name, *rest):
+        created.append(name)
+        if len(created) == 3:
+            raise OSError(28, "No space left")
+        real(root, name, *rest)
+
+    monkeypatch.setattr(install, "_create", fail_at_the_third)
+    error = PermissionError(13, "Permission denied")
+    fail_once(monkeypatch, Path, "unlink", lambda *_: True, error)
+    assert start(repo) == 1
+    left = tree(repo).keys() - before.keys()
+    assert created[1] in left
+    assert created[0] not in left
+    shown = capsys.readouterr().err
+    for name in left:
+        assert f"can't remove {repo / name} again" in shown
+    assert "nothing was changed" not in shown
+
+
 def spaced(content):
     """The text without its line breaks."""
     return " ".join(content.decode("utf-8", errors="ignore").split())
@@ -1116,6 +1168,19 @@ def test_remove_deletes_nothing_if_a_file_is_out_of_reach(
     assert tree(repo) == before
     message = f"can't read {path}: Permission denied, so nothing was changed"
     assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("action", [update, remove])
+def test_without_git_nothing_is_replaced_or_deleted(repo, capsys, monkeypatch, action):
+    # Nothing could bring back what is lost there.
+    assert start(repo) == 0
+    newer(monkeypatch, {BUILDER: b"new\n"})
+    shutil.rmtree(repo / ".git")
+    before = tree(repo)
+    capsys.readouterr()
+    assert action(repo) == 1
+    assert tree(repo) == before
+    assert "is not the main folder of a git repo" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("error", [OSError(28, "No space left"), KeyboardInterrupt()])

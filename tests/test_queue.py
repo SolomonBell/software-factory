@@ -116,6 +116,13 @@ def test_the_nightly_limit_allows_unfinished_work_only():
     assert choose(issues, done, schedule=parse(tasks_per_night=3)).task == 6
 
 
+def test_the_nightly_limit_counts_only_what_started_tonight():
+    # The night began 3 hours ago. A result after that is no start.
+    entries = [ago(4, "old", "start", 4), ago(2.5, "old", "pull-request", 4)]
+    one = parse(tasks_per_night=1)
+    assert choose([issue(number=9)], entries, schedule=one).task == 9
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -371,6 +378,12 @@ def test_one_run_and_one_limit_for_all_projects():
     assert anywhere(lists, entries[:2], schedule=parse()) == ("me/site", 7)
     with pytest.raises(Stop, match="limit of 2 tasks"):
         anywhere(lists, entries, schedule=parse())
+
+
+def test_a_run_never_works_in_two_projects_at_once():
+    entries = [*WORKING, work(0.5, "new", "start")]
+    with pytest.raises(Stop, match="also working in another project"):
+        second([issue(number=9)], entries, tasks_at_once=3, tasks_per_night=5)
 
 
 def test_a_project_that_could_not_be_read_is_skipped():
