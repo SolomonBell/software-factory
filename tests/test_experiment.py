@@ -965,6 +965,147 @@ def test_very_many_equal_choices_do_not_fill_the_page(project, capsys):
     assert "And 2 more groups with the same results." in page
 
 
+def scored(project, *scores):
+    """Trains depth 0, 1 and so on. Each has its own score for each seed."""
+    repeats = len(scores[0])
+    change(project, "height/plan.toml", "hours = 1", f"hours = 1\nrepeats = {repeats}")
+    depths = ",".join(str(depth) for depth in range(1, len(scores)))
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", f"[{depths}]")
+    change(project, "train.py", "depth == 4", "depth == 40")
+    worth = "0.5 + depth / 10 + seed / 100"
+    change(project, "train.py", worth, f"{list(scores)}[depth][seed]")
+    assert factory(project, "run") == 0
+
+
+def repeat_by_repeat(project, page):
+    """The lines that compare two models, with the depth instead of the id."""
+    lines = [line for line in page.splitlines() if " was better than " in line]
+    for depth in {one["settings"].get("depth", 0) for one in results(project)}:
+        lines = [line.replace(id_of(project, depth), str(depth)) for line in lines]
+    return lines
+
+
+SAME_DATA = "All repeats of the final test used the same kept-aside data."
+AVERAGES = "are averages over the repeats in training"
+
+
+@pytest.mark.parametrize("better", ["higher", "lower"])
+def test_close_models_are_compared_repeat_by_repeat(project, capsys, better):
+    scores = [
+        (0.9, 0.5, 0.7, 0.8),  # The first one, 0.725 on average.
+        (0.8, 0.6, 0.6, 0.7),  # Worse, better, worse, worse.
+        (0.9, 0.6, 0.6, 0.7),  # The same in the first repeat.
+        (0.9, 0.5, 0.6, 0.6),  # The same in two repeats.
+        (0.1, 0.2, 0.3, 0.4),  # Too far away to be close.
+    ]
+    if better == "lower":
+        change(project, "height/plan.toml", '"higher"', '"lower"')
+        scores = [tuple(1 - score for score in one) for one in scores]
+    scored(project, *scores)
+    page = compare(project, capsys)
+    assert repeat_by_repeat(project, page) == [
+        "- `0` was better than `2` in 2 of 4 repeats, and 1 was equal",
+        "- `0` was better than `1` in 3 of 4 repeats",
+        "- `0` was better than `3` in 2 of 4 repeats, and 2 were equal",
+    ]
+    assert "if the project uses the seed in the same way for every choice" in page
+    assert "Even a win in every repeat can be luck." in page
+    assert "proven" not in page.lower()
+    assert "certain" not in page.lower()
+
+
+def test_repeats_are_paired_by_their_seed(project, capsys):
+    scored(project, (0.9, 0.5, 0.7), (0.8, 0.4, 0.6))
+    page = compare(project, capsys)
+    assert repeat_by_repeat(project, page) == [
+        "- `0` was better than `1` in 3 of 3 repeats"
+    ]
+    # As if one choice was trained in another order, after a failure.
+    lines = results(project)
+    lines = [one for one in lines if "depth" in one["settings"]][::-1] + [
+        one for one in lines if "depth" not in one["settings"]
+    ]
+    text = "".join(json.dumps(one) + "\n" for one in lines)
+    (project / "height/results.jsonl").write_text(text)
+    assert compare(project, capsys) == page
+
+
+def test_equal_scores_in_every_repeat_are_no_win(project, capsys):
+    scored(project, (0.5, 0.5), (0.5, 0.5))
+    assert repeat_by_repeat(project, compare(project, capsys)) == [
+        "- `0` was better than `1` in 0 of 2 repeats, and 2 were equal"
+    ]
+
+
+def test_one_repeat_has_nothing_to_compare_or_average(project, capsys):
+    scored(project, (0.9,), (0.8,), (0.7,))
+    assert factory(project, "final") == 0
+    page = compare(project, capsys)
+    assert "Each model was trained once" in page
+    assert "one to trust" in page
+    assert "Repeat by repeat" not in page
+    assert repeat_by_repeat(project, page) == []
+    assert AVERAGES not in page
+    assert SAME_DATA not in page
+
+
+def test_at_most_ten_close_choices_are_compared(project, capsys):
+    change(project, "height/plan.toml", "to = 9", "to = 99")
+    scored(project, *[(0.9 - depth / 1000, 0.1) for depth in range(13)])
+    page = compare(project, capsys)
+    assert " and 2 more overlap" in page
+    lines = repeat_by_repeat(project, page)
+    assert len(lines) == 10
+    assert lines[-1] == "- `0` was better than `10` in 1 of 2 repeats, and 1 was equal"
+
+
+def test_winning_more_repeats_changes_no_order_and_no_finalist(project, capsys):
+    # Depth 1 wins two of three repeats, but depth 0 has the better average.
+    scored(project, (0.9, 0.5, 0.5), (0.5, 0.6, 0.6), (0.5, 0.5, 0.6), (0.5, 0.5, 0.5))
+    page = compare(project, capsys)
+    assert repeat_by_repeat(project, page)[0] == (
+        "- `0` was better than `1` in 1 of 3 repeats"
+    )
+    rows = [line for line in page.splitlines() if line.startswith("| ")][2:]
+    ids = [id_of(project, depth) for depth in range(4)]
+    assert [id for id, row in zip(ids, rows, strict=True) if id in row] == ids
+    assert factory(project, "final") == 0
+    tests = [one["id"] for one in results(project) if one["status"] == "started"]
+    assert tests == [id for id in ids[:3] for _ in range(3)]
+
+
+def test_the_page_says_that_details_are_averages(project, capsys):
+    change(
+        project,
+        "train.py",
+        '"answers per second": 100',
+        '"answers per second": 100, "largest | error": seed',
+    )
+    scored(project, (0.9, 0.5), (0.8, 0.4))
+    page = compare(project, capsys)
+    names = '"answers per second" and "largest \\| error"'
+    assert f"The numbers under {names} {AVERAGES}." in page
+    rewrite(project, lambda one: one.pop("details"))
+    assert AVERAGES not in compare(project, capsys)
+
+
+def test_the_page_says_that_the_kept_aside_data_was_always_the_same(project, capsys):
+    scored(project, (0.9, 0.5), (0.8, 0.4))
+    assert SAME_DATA not in compare(project, capsys)
+    # The test of one model fails at first, so only the other one shows a range.
+    fails = 'if size == 2: raise SystemExit(1)\nPath(os.environ["FACTORY_RESULT"])'
+    change(project, "test.py", 'Path(os.environ["FACTORY_RESULT"])', fails)
+    assert factory(project, "final") == 0
+    page = compare(project, capsys)
+    assert "1 of 2 models have all their results" in page
+    assert SAME_DATA in page
+    commit(project, "test.py", TEST)
+    assert factory(project, "final") == 0
+    page = compare(project, capsys)
+    assert "one to trust" in page
+    assert page.count(SAME_DATA) == 1
+
+
 def planned(project, capsys):
     """What factory experiment plan says about the time, below the overview."""
     capsys.readouterr()
