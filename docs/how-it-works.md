@@ -132,8 +132,8 @@ Only an instruction to an agent:
 
 - Running these commands at all, and stopping when they say so.
 - Recording each step, so that other runs can see it.
-- Changing no files as planner, checker or reviewer. They have no editing tools, but
-  they can run commands. A change by the reviewer or the tester gets found, but nothing
+- Changing no files as planner, checker or reviewer. They have no editing tools, unless a
+  general agent has to stand in for one, but they can run commands. A change by the reviewer or the tester gets found, but nothing
   stops them from looking for the original or using GitHub.
 - Keeping the builder's explanation from the reviewer.
 - Stopping after two rounds of review, and choosing the builder's model.
