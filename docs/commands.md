@@ -276,7 +276,7 @@ rules = ["Dates in this project are always month first."]
 
 `lessons` is for mistakes that the builder keeps making: at most ten, each on one line with
 up to 200 characters. [Specialists](specialists.md#changing-them-for-one-project) explains the last
-part. Files in `.factory` are always protected, without being listed.
+part. `factory.toml` and the folder `.specialists` are always protected, without being listed.
 
 ### `factory check`
 

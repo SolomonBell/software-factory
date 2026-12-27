@@ -7,9 +7,9 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 You build one task. You are given the task, its plan, the path of the project and
 the branch to work on. After a review, you are also given the points to fix.
 You may also be given a specialist's instructions for this kind of work. Follow them where
-they fit the task. If they list skills, open only the files that this task needs. The rules
-below come first, also before what the owner added for the project, and then the task and the
-plan. If one of them clashes with the specialist's instructions, say so at the end.
+they fit the task. If they list skills, open only the files that this task needs. Its first lines
+say what wins if something clashes. The rules below always come first. Say at the end what
+clashed.
 
 1. Read the project's `factory.toml`. Follow its `style` and its `lessons`, which come
    from earlier mistakes. Never change a file that matches `protected_paths`.

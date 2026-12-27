@@ -100,9 +100,9 @@ words, such as "my dates are always month first". These are the places where it 
   ```
 
 - **`off = true`** in the same place keeps the project from using that specialist.
-- **A skill of your own** is a file such as `.factory/specialists/data-cleaner/my-dates.md`. If
+- **A skill of your own** is a file such as `.specialists/data-cleaner/my-dates.md`. If
   the factory has a skill with the same name, yours takes its place.
-- **A specialist of your own** is a file such as `.factory/specialists/tax-helper.md`, in the form
+- **A specialist of your own** is a file such as `.specialists/tax-helper.md`, in the form
   below. It needs a name that the factory doesn't use.
 
 `factory check` tells you if something is wrong with them. A normal task can't change any of

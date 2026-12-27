@@ -15,9 +15,12 @@ ALLOWED_KEYS = {
     "rules": {"protected_paths", "style", "lessons"},
 }
 CHANGE_KEYS = {"rules", "checks", "off"}  # For each one below [specialists].
-# The factory's own folder in a project, with the specialists that only this project
-# has. It tells agents what to do, so no project has to list it to protect it.
-OWN = ".factory"
+# The folder with a project's own specialists and skills. GitHub's check for other
+# projects uses a folder called .factory for a moment, so it can't have that name.
+OWN = ".specialists"
+# These tell agents what to do, so no project has to list them. The folder itself is
+# there too, because a link could take its place.
+ALWAYS_PROTECTED = (FILENAME, OWN, f"{OWN}/**")
 # The builder reads every lesson for every task, so only a few short ones help.
 MOST_LESSONS = 10
 MOST_LETTERS = 200
@@ -60,7 +63,7 @@ class Settings:
             else:
                 parts.append(part)
         clean = "/".join(parts)
-        patterns = (f"{OWN}/**", *self.protected_paths)
+        patterns = (*ALWAYS_PROTECTED, *self.protected_paths)
         return any(_matches(clean, pattern) for pattern in patterns)
 
 

@@ -3,8 +3,8 @@
 Each one is a file with a part for the builder and a part for the reviewer. It can have
 a folder with skills, which the builder opens only when it needs them. They come with
 the factory command, so a task can't change them. A project can add rules, checks,
-skills and specialists of its own, in factory.toml and .factory. No task may change
-those either.
+skills and specialists of its own, in factory.toml and .specialists. No task may
+change those either.
 """
 
 import re
@@ -20,6 +20,11 @@ MOST = 2
 READERS = ("builder", "reviewer")
 SHARED = "shared"  # The folder with the rules for all of them.
 NAME = r"[a-z]+(?:-[a-z]+)*"
+ORDER = (
+    "If something here clashes, this order decides: first your own rules, then the "
+    "task and its plan, then what the owner added for this project, then the "
+    "specialist, and last the rules for every specialist."
+)
 PARTS = r"## Build\n\n(?P<builder>\S.*?)\n\n## Review\n\n(?P<reviewer>\S.*)\n"
 FORM = re.compile(
     rf"---\nname: (?P<name>{NAME})\nuse: (?P<use>\S[^\n]*)\n---\n\n{PARTS}", re.DOTALL
@@ -52,6 +57,7 @@ def folder() -> Path:
 def load(path: Path | None = None) -> dict[str, Specialist]:
     """The factory's own specialists by name, in the order of the alphabet."""
     path = path or folder() / "specialists"
+    _refuse_odd_files(path)
     found = {file.stem: _read(file) for file in sorted(path.glob("*.md"))}
     return with_skills(found, path)
 
@@ -59,12 +65,15 @@ def load(path: Path | None = None) -> dict[str, Specialist]:
 def for_project(root: Path) -> dict[str, Specialist]:
     """The specialists that a project can use, with what it changed about them."""
     found = load()
-    own = root / settings.OWN / "specialists"
+    own = root / settings.OWN
+    _refuse_odd_files(own)
+    if (own / SHARED).exists():
+        raise SpecialistError(f"{settings.OWN} can't have a folder called {SHARED}")
     for file in sorted(own.glob("*.md")):
-        if file.stem in found:
+        if file.stem in (*found, SHARED):
             raise SpecialistError(
-                f"{settings.OWN} has a specialist called {file.stem}, and so has the "
-                "factory. Give it another name"
+                f"the factory uses the name {file.stem} itself. Give the specialist in "
+                f"{settings.OWN} another name"
             )
         found[file.stem] = _read(file)
     found = with_skills(found, own)
@@ -78,8 +87,36 @@ def for_project(root: Path) -> dict[str, Specialist]:
     }
 
 
+def _refuse_odd_files(path: Path) -> None:
+    """Say what would be left out in silence, or could change without being noticed."""
+    if path.is_symlink() or (path.exists() and not path.is_dir()):
+        raise SpecialistError(f"{path.name} must be a folder, and not a link")
+    for file in sorted(path.rglob("*")):
+        name = file.relative_to(path)
+        if file.name.startswith("."):
+            continue  # Such as .DS_Store, which a Mac makes by itself.
+        if file.is_symlink():
+            raise SpecialistError(
+                f"{name.as_posix()} is a link. Put the file itself there"
+            )
+        is_page = file.is_file() and file.suffix == ".md" and len(name.parts) <= 2
+        if not is_page and not (file.is_dir() and len(name.parts) == 1):
+            raise SpecialistError(
+                f"{name.as_posix()} is in the wrong place or has the wrong ending. A "
+                "specialist is NAME.md, and a skill is NAME/SKILL.md"
+            )
+
+
+def _text(file: Path) -> str:
+    try:
+        text = file.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        raise SpecialistError(f"can't read {file.name}: {error}") from None
+    return text.rstrip() + "\n"
+
+
 def _read(file: Path) -> Specialist:
-    match = FORM.fullmatch(file.read_text(encoding="utf-8"))
+    match = FORM.fullmatch(_text(file))
     if not match:
         raise SpecialistError(
             f"{file.name} needs a name and a use, then ## Build and ## Review"
@@ -98,7 +135,7 @@ def with_skills(found: dict[str, Specialist], path: Path) -> dict[str, Specialis
             continue
         if owner not in found:
             raise SpecialistError(f"{owner}/{file.name} belongs to no specialist")
-        match = SKILL_FORM.fullmatch(file.read_text(encoding="utf-8"))
+        match = SKILL_FORM.fullmatch(_text(file))
         if not match:
             raise SpecialistError(f"{owner}/{file.name} needs a use, then its text")
         one = found[owner]
@@ -118,10 +155,10 @@ def instructions(found: dict[str, Specialist], names: list[str], reader: str) ->
     """What this reader gets for a task with these specialists."""
     check(found, names)
     file = folder() / "specialists" / SHARED / "rules.md"
-    shared = SHARED_FORM.fullmatch(file.read_text(encoding="utf-8"))
+    shared = SHARED_FORM.fullmatch(_text(file))
     if not shared:
         raise SpecialistError(f"{SHARED}/rules.md needs ## Build and ## Review")
-    parts = [f"for every specialist\n\n{shared[reader]}"]
+    parts = [ORDER, f"for every specialist\n\n{shared[reader]}"]
     return "\n\n".join(parts + [_part(found[name], reader) for name in names])
 
 
@@ -133,10 +170,7 @@ def _part(one: Specialist, reader: str) -> str:
     added = one.changes.rules if reader == "builder" else one.changes.checks
     if added:
         lines = "\n".join(f"- {line}" for line in added)
-        text += (
-            "\n\nFrom the owner, for this project. It wins over the other instructions "
-            f"of the {one.name}:\n\n{lines}"
-        )
+        text += f"\n\nFrom the owner of this project, for the {one.name}:\n\n{lines}"
     return text
 
 

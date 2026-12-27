@@ -46,14 +46,14 @@ def test_each_reader_gets_only_its_own_part(tmp_path):
         ("reviewer", "- Taste it.", "Boil"),
     ]:
         text = show(found, ["tea-maker"], reader)
-        assert text.startswith("for every specialist\n\n- ")
+        assert text.startswith(f"{specialists.ORDER}\n\nfor every specialist\n\n- ")
         assert text.endswith(f"\n\ntea-maker\n\n{own}")
         assert other not in text
 
 
 def test_the_shared_rules_come_once_for_two_specialists():
     text = specialists.instructions(specialists.load(), NAMES[:2], "builder")
-    assert text.count("for every specialist") == 1
+    assert text.count("\n\nfor every specialist\n") == 1
     assert text.index("Look first") < text.index(f"\n\n{NAMES[0]}\n")
 
 
@@ -69,12 +69,12 @@ SETTINGS = '[project]\nname = "cafe"\n[commands]\ntest = "true"\n'
 
 def project(root, changes="", files=()):
     """A project with its own tea maker, and what it changes."""
-    own = root / ".factory" / "specialists"
+    own = root / ".specialists"
     own.mkdir(parents=True)
     write(own)
     (root / "factory.toml").write_text(SETTINGS + changes, encoding="utf-8")
     for name, text in files:
-        (own / name).parent.mkdir(exist_ok=True)
+        (own / name).parent.mkdir(parents=True, exist_ok=True)
         (own / name).write_text(text, encoding="utf-8")
     return root
 
@@ -83,7 +83,7 @@ def test_only_the_builder_gets_the_skills_with_their_files(tmp_path):
     root = project(tmp_path, files=[("tea-maker/green.md", SKILL)])
     found = specialists.for_project(root)
     text = specialists.instructions(found, ["tea-maker"], "builder")
-    file = root.resolve() / ".factory/specialists/tea-maker/green.md"
+    file = root.resolve() / ".specialists/tea-maker/green.md"
     assert text.endswith(f"- green: The tea is green. {file}")
     assert "Wait until" not in text
     assert "green" not in specialists.instructions(found, ["tea-maker"], "reviewer")
@@ -123,7 +123,8 @@ def test_a_project_adds_rules_and_checks_for_the_right_reader(tmp_path, capsys):
         assert main(["specialists", *options]) == 0
         out = capsys.readouterr().out
         assert (
-            f"wins over the other instructions of the data-cleaner:\n\n- {mine}" in out
+            f"\n\nFrom the owner of this project, for the data-cleaner:\n\n- {mine}"
+            in out
         )
         assert other not in out
         assert out.count("From the owner") == 1
@@ -154,8 +155,13 @@ def test_check_refuses_changes_to_an_unknown_specialist(tmp_path, capsys):
         (
             "data-cleaner.md",
             FILE.replace("tea-maker", "data-cleaner"),
-            "Give it another name",
+            "uses the name data-cleaner itself",
         ),
+        ("shared.md", FILE.replace("tea-maker", "shared"), "uses the name shared"),
+        ("shared/rules.md", SKILL, "can't have a folder called shared"),
+        ("tea-maker/green.txt", SKILL, "green.txt is in the wrong place or has"),
+        ("tea-maker/green.MD", SKILL, "green.MD is in the wrong place or has"),
+        ("tea-maker/more/green.md", SKILL, "tea-maker/more is in the wrong place"),
     ],
 )
 def test_wrong_files_of_a_project_are_refused(tmp_path, name, text, problem):
@@ -166,8 +172,51 @@ def test_wrong_files_of_a_project_are_refused(tmp_path, name, text, problem):
 
 def test_no_task_may_change_what_a_project_added():
     found = settings.loads(SETTINGS)
-    assert found.protects(".factory/specialists/tea-maker/green.md")
-    assert not found.protects("factory/tea.md")
+    assert found.protects(".specialists/tea-maker/green.md")
+    assert found.protects(".specialists")  # A link could take the folder's place.
+    assert found.protects("factory.toml")
+    assert not found.protects("specialists/tea.md")
+
+
+def test_githubs_check_does_not_delete_what_a_project_added():
+    checks = (REPO / "src/software_factory/checks.yml").read_text(encoding="utf-8")
+    assert "rm -r .factory\n" in checks
+    assert settings.OWN not in checks
+
+
+def test_links_are_refused(tmp_path):
+    root = project(tmp_path)
+    (root / "notes.md").write_text(SKILL, encoding="utf-8")
+    (root / ".specialists" / "tea-maker").mkdir()
+    link = root / ".specialists" / "tea-maker" / "green.md"
+    link.symlink_to(root / "notes.md")
+    with pytest.raises(SpecialistError, match="tea-maker/green.md is a link"):
+        specialists.for_project(root)
+
+
+def test_a_link_in_place_of_the_folder_is_refused(tmp_path):
+    root = project(tmp_path)
+    (root / ".specialists").rename(root / "notes")
+    (root / ".specialists").symlink_to(root / "notes")
+    with pytest.raises(SpecialistError, match="must be a folder, and not a link"):
+        specialists.for_project(root)
+
+
+def test_a_file_that_is_not_text_is_named(tmp_path, capsys):
+    root = project(tmp_path, files=[("tea-maker/green.md", SKILL)])
+    file = root / ".specialists" / "tea-maker" / "green.md"
+    file.write_bytes(b"\xff\xfe")
+    assert main(["check", str(root)]) == 1
+    assert "can't read green.md" in capsys.readouterr().err
+
+
+def test_small_differences_between_editors_do_not_matter(tmp_path):
+    root = project(tmp_path, files=[(".DS_Store", "x"), ("tea-maker/green.md", SKILL)])
+    file = root / ".specialists" / "tea-maker" / "green.md"
+    text = SKILL.rstrip().replace("\n", "\r\n")
+    file.write_bytes(text.encode("utf-8-sig"))
+    [(name, use, _)] = specialists.for_project(root)["tea-maker"].skills
+    assert (name, use) == ("green", "The tea is green.")
 
 
 @pytest.mark.parametrize("file", sorted(FOLDER.glob("*/*.md")), ids=str)
