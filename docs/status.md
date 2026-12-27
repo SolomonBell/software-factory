@@ -106,7 +106,7 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Two specialists, each used for one real task that named it. It isn't known if
+- **Working:** Three specialists, each used for one real task that named it. It isn't known if
   the work got better because of them. The planner has never picked a specialist that the task
   didn't name
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
@@ -114,6 +114,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     texts, and nothing ran. It approved the work the first time
   - The data cleaner, in this repo. It cleaned [a table of
     penguins](../examples/penguins/README.md)
+  - The phone layout fixer, in TestIdea's repo. Every screen now fits on a small phone, also
+    sideways and with the browser's text at 200 percent. This was measured in one browser on a
+    computer, not on a real phone
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and

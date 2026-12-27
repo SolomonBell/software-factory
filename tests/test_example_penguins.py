@@ -319,9 +319,9 @@ def test_a_person_can_repeat_it():
 
 def test_the_docs_say_that_the_data_cleaner_was_used():
     main_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.search(rf"data cleaner cleaned\s+\[[^]]+\]\({LINK}\)", main_readme)
     [phase] = [one for one in main_readme.splitlines() if one.startswith("| 13. ")]
-    assert "data cleaner" in phase.split("|")[2]
-    assert f"({LINK})" in phase.split("|")[2]
+    assert "(docs/specialists.md#the-list)" in phase.split("|")[2]
     guide = (ROOT / "docs" / "specialists.md").read_text(encoding="utf-8")
     [row] = [one for one in guide.splitlines() if one.startswith("| [Data cleaner]")]
     assert "(../examples/penguins)" in row

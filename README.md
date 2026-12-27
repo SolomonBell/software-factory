@@ -38,8 +38,8 @@ flowchart TD
 - **For a whole app,** you write an idea instead of a task. A planner turns it into steps, and at
   the end a tester uses the app like a visitor would, with checks that the builder isn't given.
 
-The solid lines have done real work many times. The dotted lines are new: two tasks have used them
-so far.
+The solid lines have done real work many times. The dotted lines are new: only a few
+tasks have used them so far.
 
 [How it works](docs/how-it-works.md) follows one task through all the parts.
 
@@ -49,13 +49,13 @@ A specialist is a page of know-how for one narrow kind of work: what usually goe
 and how to check it. The planner picks up to two for a task. The builder follows the first half
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
-There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Two were
-used in a real task so far. The security hole fixer made TestIdea run only its own files, and the
-data cleaner cleaned [a table of penguins](examples/penguins/README.md). The others are written
-and reviewed, but not tried.
+There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Only a
+few have done a real task so far. For example, the data cleaner cleaned
+[a table of penguins](examples/penguins/README.md), and the security hole fixer made TestIdea run
+only its own files. The others are written and reviewed, but not tried.
 
-[Specialists](docs/specialists.md) lists all of them, and says what each one is for and how to add
-your own.
+[Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
+real task and how to add your own.
 
 ## What exists today
 
@@ -76,7 +76,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | The security hole fixer, and the data cleaner in [a real task](examples/penguins/README.md) | The other specialists, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [A few specialists](docs/specialists.md#the-list), in real tasks | The other specialists, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

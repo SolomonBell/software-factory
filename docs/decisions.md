@@ -148,3 +148,14 @@ anything that can't be undone [still need the owner's own yes](using-it.md#what-
   `claude/factory-log`.
 - **What changed:** The stronger model took over from the lighter one and fixed both, and
   the second review approved it ([#109](https://github.com/SolomonBell/software-factory/pull/109)).
+
+### Two good changes broke `main` together
+
+- **What happened:** Two tasks for TestIdea were built at the same time, and each passed its own
+  tests and review. One added a test that fails if the README has a certain sentence. The other
+  added a sentence like that to the README. With both in `main`, the test failed. Claude had run
+  the tests on both together, but merged them without looking at the result.
+- **How it was noticed:** By that same trial, a moment too late. The website kept working.
+- **What changed:** The sentence was corrected some minutes later. Claude now merges with a script that
+  tests the change together with the newest `main` and stops if a test fails. The script isn't part
+  of the factory yet.
