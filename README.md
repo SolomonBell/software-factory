@@ -52,7 +52,10 @@ of the page, and the reviewer checks the second. If none fits, the builder works
 There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Only a
 few have done a real task so far. For example, the data cleaner cleaned
 [a table of penguins](examples/penguins/README.md), and the security hole fixer made TestIdea run
-only its own files. The others are written and reviewed, but not tried.
+only its own files.
+The database designer and the SQL writer planned [a small library](examples/library/README.md) and
+answered questions with it.
+The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
 real task and how to change them or add your own.
