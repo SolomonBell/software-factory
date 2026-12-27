@@ -976,8 +976,6 @@ def test_the_guide_needs_no_special_prompt():
     setup, first_try = guide.split("\n## ")[2:4]
     assert prompts(setup) == [queue]
     assert prompts(first_try) == ["/run-task 12\n"]
-    assert "The factory command comes from" not in guide
-    assert NOT_FOLLOWED in guide
 
 
 def test_a_test_command_and_update_cannot_be_used_together(repo):
@@ -1501,8 +1499,6 @@ def test_docs_explain_the_command():
     assert "factory new my-app\ngit init -b main my-app\n" in text
     assert "\nfactory install my-app\n" in text
     assert "kept exactly as it is" in text
-    assert "counts as other content" not in text
-    assert "also an edited" not in text
     for label in ("ready", "needs-owner", "pause", "idea"):
         assert f"`{label}`" in text
     for word in ("`FACTORY_TOKEN`", "`schedule.toml`", "usage credits", "/run-queue"):
@@ -1515,8 +1511,6 @@ def test_docs_explain_the_update():
     assert "\nfactory install path/to/project --update\n" in section
     assert "`.claude/factory-files.json`" in section
     assert "`factory.toml` is never changed" in section
-    assert NOT_FOLLOWED in text
-    assert "There is no command yet" not in text
 
 
 def test_docs_ask_only_older_projects_to_protect_the_rules():

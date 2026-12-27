@@ -387,7 +387,7 @@ def test_the_table_in_the_readme_fits_the_saved_chart():
     }
 
 
-def test_the_species_differ_without_color(program):
+def test_the_species_differ_without_color():
     picture = committed()
     shapes = {(name, tag(mark)) for name, mark in marks(picture)}
     assert shapes == {
@@ -406,7 +406,7 @@ def test_the_species_differ_without_color(program):
         assert example.get("class") is None
 
 
-def test_the_text_is_readable_on_a_phone_and_in_dark_mode(program):
+def test_the_text_is_readable_on_a_phone_and_in_dark_mode():
     picture = committed()
     _, _, width, height = picture.get("viewBox").split()
     assert int(width) <= 360  # So a phone shows it at almost its full size.
