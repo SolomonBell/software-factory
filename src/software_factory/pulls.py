@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from software_factory import queue
+from software_factory.projects import FILENAME, Project
 
 PREFIX = "claude/factory-"
 # Years far outside these would overflow when a time changes zone or week.
@@ -25,27 +26,55 @@ class Pull:
 
 def load(path: Path) -> list[Pull]:
     """The pull requests from the factory's own branches, each number once."""
+    items = _read(path)
+    if not isinstance(items, list):
+        raise PullsError(f"{path}: it must be one list of pull requests")
+    return _factorys(items, str(path))
+
+
+def load_all(path: Path, listed: list[Project]) -> dict[str, list[Pull]]:
+    """The factory's pull requests by the project's name in lower case.
+
+    The file has an object with a list for each project, by its name. A project that
+    is missing there is missing in the result too, because nothing is known about it.
+    """
+    lists = _read(path)
+    if not isinstance(lists, dict):
+        raise PullsError(f"{path}: it must be an object with a list for each project")
+    known = {project.name.lower() for project in listed}
     found = {}
-    for position, item in enumerate(_read(path), 1):
+    for name, items in lists.items():
+        key = name.lower()  # GitHub ignores case in names.
+        if key not in known:
+            raise PullsError(f"{path}: {name!r} is not in {FILENAME}")
+        if key in found:
+            raise PullsError(f"{path}: {name!r} is given twice")
+        if not isinstance(items, list):
+            raise PullsError(f"{path}: the value of {name!r} must be a list")
+        found[key] = _factorys(items, f"{path}, {name}")
+    return found
+
+
+def _factorys(items: list, where: str) -> list[Pull]:
+    """The factory's own pull requests in one list. An error says where it is."""
+    found = {}
+    for position, item in enumerate(items, 1):
         wrong = _problem(item)
         if wrong:
-            raise PullsError(f"{path}, item {position}: {wrong}")
+            raise PullsError(f"{where}, item {position}: {wrong}")
         # A pull request can be on two pages of GitHub's list. The last one wins.
         if (queue._branch(item) or "").startswith(PREFIX):
             found[item["number"]] = Pull(item["state"] == "open", _merged_at(item))
     return list(found.values())
 
 
-def _read(path: Path) -> list:
+def _read(path: Path) -> object:
     try:
-        items = json.loads(path.read_bytes().decode("utf-8"))
+        return json.loads(path.read_bytes().decode("utf-8"))
     except OSError as error:
         raise PullsError(f"can't read {path}: {error.strerror}") from None
     except (ValueError, RecursionError):
         raise PullsError(f"{path}: not valid JSON in UTF-8") from None
-    if not isinstance(items, list):
-        raise PullsError(f"{path}: it must be one list of pull requests")
-    return items
 
 
 def _problem(item) -> str | None:

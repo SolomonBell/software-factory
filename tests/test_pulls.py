@@ -4,7 +4,8 @@ from datetime import UTC, datetime
 import pytest
 
 from software_factory.cli import main
-from software_factory.pulls import Pull, PullsError, load
+from software_factory.projects import Project
+from software_factory.pulls import Pull, PullsError, load, load_all
 
 MERGED = "2027-01-05T10:00:00Z"
 NOT_A_PULL = "it isn't from GitHub's list of pull requests"
@@ -137,3 +138,52 @@ def test_a_file_that_doesnt_fit_is_an_error(tmp_path, capsys, content, reason):
     assert errors.startswith(f"error: {reason.format(file)}")
     assert errors.count("\n") == 1
     assert not out.exists()
+
+
+LISTED = [Project("owner/factory", 1, home=True), Project("Owner/Website", 2)]
+
+
+def read_all(tmp_path, lists):
+    file = tmp_path / "pulls.json"
+    file.write_text(json.dumps(lists))
+    return load_all(file, LISTED)
+
+
+def test_each_project_has_its_own_pull_requests(tmp_path):
+    # Both have a number 1. The names have other capital letters than in the list.
+    lists = {
+        "Owner/Factory": [pull(1, merged_at=MERGED), pull(2, branch="fix")],
+        "owner/website": [pull(1, state="open")],
+    }
+    assert read_all(tmp_path, lists) == {
+        "owner/factory": [Pull(False, datetime(2027, 1, 5, 10, tzinfo=UTC))],
+        "owner/website": [Pull(True, None)],
+    }
+
+
+def test_a_project_that_is_missing_stays_out(tmp_path):
+    assert read_all(tmp_path, {}) == {}
+    assert read_all(tmp_path, {"owner/website": []}) == {"owner/website": []}
+
+
+LISTS = {
+    "a list": ([], ": it must be an object with a list for each project"),
+    "null": (None, ": it must be an object with a list for each project"),
+    "unknown": ({"owner/x": []}, ": 'owner/x' is not in projects.toml"),
+    "twice": (
+        {"owner/website": [], "OWNER/website": []},
+        ": 'OWNER/website' is given twice",
+    ),
+    "no list": ({"owner/website": {}}, ": the value of 'owner/website' must be a list"),
+    "bad item": (
+        {"owner/factory": [pull()], "owner/website": [pull(), pull(0)]},
+        ", owner/website, item 2: number must be a whole number, 1 or more",
+    ),
+}
+
+
+@pytest.mark.parametrize(("lists", "reason"), LISTS.values(), ids=LISTS)
+def test_lists_that_dont_fit_are_an_error(tmp_path, lists, reason):
+    with pytest.raises(PullsError) as caught:
+        read_all(tmp_path, lists)
+    assert str(caught.value) == f"{tmp_path / 'pulls.json'}{reason}"

@@ -158,6 +158,45 @@ agents use.
   are more, and `jq -s add` joins them into one list. Keep these as separate steps.
   If you pipe `gh` into `jq`, a failure after the first page goes unnoticed, and the
   numbers are wrong.
+
+  To see every project of [the list](projects.md) on one page, add `--projects`. Run
+  this in the folder with `projects.toml`:
+
+  ```sh
+  factory dashboard --projects --out page.html
+  ```
+
+  The page starts with an overview. For each project it shows the number of tasks with
+  a pull request, the share of first tries that were approved (the same number as
+  "Approved at the first review") and the last day it was worked on. Below that, each
+  project has its own part with what its own page shows. The benchmark score and the
+  first tries of the builder belong to the factory, so they come once, at the end. A
+  project without any work only gets the line "No work yet". Work on a project that
+  isn't on the list isn't shown.
+
+  A project is called paused if `projects.toml` says so. The command doesn't ask
+  GitHub, so it doesn't know about a pause issue. `--projects` can't be used with
+  `--project`.
+
+  With `--projects`, the file for `--pulls` has one list for each project, by its name.
+  This collects them:
+
+  ```sh
+  all="state=all&per_page=100&sort=created&direction=asc"
+  rm -rf /tmp/dashboard && mkdir -p /tmp/dashboard/lists
+  factory projects | cut -d, -f1 | while read -r repo; do
+    name=$(echo "$repo" | tr / +)
+    gh api --paginate "repos/$repo/pulls?$all" > /tmp/dashboard/pages.json < /dev/null &&
+      jq -s --arg repo "$repo" '{($repo): add}' \
+        /tmp/dashboard/pages.json > "/tmp/dashboard/lists/$name.json" ||
+      rm -f "/tmp/dashboard/lists/$name.json"
+  done
+  jq -s add /tmp/dashboard/lists/*.json > /tmp/dashboard/pulls.json &&
+    factory dashboard --projects --pulls /tmp/dashboard/pulls.json --out page.html
+  ```
+
+  A project that can't be read stays out of the file. Its part then has no section about
+  pull requests, because its merge rate isn't known.
 - **Morning summary:** `factory summary` lists the tasks of the last 24 hours:
   ready for your yes, waiting for an answer or unfinished. A pull request that
   undoes a broken change comes first. It also lists factory
