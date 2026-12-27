@@ -7,9 +7,6 @@ A time slot is a part of the day in which several talks happen at once, each in 
 program looks for a plan with as few slots as possible, and says if a shorter one can't exist.
 **The conference, its people, its talks and its rooms are made up.**
 
-It was built with the help of the algorithm solver, one of the factory's
-[specialists](../../docs/specialists.md#the-list).
-
 ## What came out
 
 **6 slots are enough, and 5 are not.** A simple way to plan, which puts each talk into the first
@@ -52,25 +49,19 @@ Steps of the search            46
 Proven: no plan with fewer than 6 slots exists.
 ```
 
-The smallest room, the Attic, stays empty. That is fine, because only the number of slots counts.
+The smallest room, the Attic, stays empty, because only the number of slots counts.
 
 ## How it works
 
 1. **Clash.** Two talks clash if they have the same speaker, or if one group wants to hear both.
-   They can't be in the same slot. In each slot, the largest talk gets the largest room, the second
-   largest the second, and so on. If that doesn't fit, no other way does.
-2. **First plan.** Each talk goes into the first slot that works, or else into a new one. This is
-   quick, but often not the shortest plan.
+   They can't be in the same slot. In each slot, larger talks get larger rooms.
+2. **First plan.** Each talk goes into the first slot that works, or else into a new one.
 3. **Bound.** This is a number of slots that no plan can beat. For example, five talks that all
    clash with each other need five slots. Here the bound starts at 5.
-4. **Search.** The program looks for a plan with one slot fewer. It starts with the talk that has
-   the fewest slots left. When a talk has no slot left, it goes back and tries something else. If
-   nothing is left to try, the shortest plan is proven.
-5. **Steps.** One step is one try to put a talk into a slot. After 20,000 steps the program stops,
-   shows its best plan and says that a shorter one may exist.
-
-If a talk fits in no room, there is no plan. The program then names the talk, its seats and the
-seats of the largest room.
+4. **Search.** The program looks for a plan with one slot fewer. When a talk has no slot left, it goes
+   back and tries something else. If nothing is left to try, the shortest plan is proven.
+5. **Limit.** One try to put a talk into a slot is a step. After 20,000 steps the program stops, shows
+   its best plan and says that a shorter one may exist.
 
 ## Why 5 slots are not enough
 
@@ -104,11 +95,8 @@ them hard. "Middle" is the value halfway when you sort all 20 by size:
 | 50 | 50 | 1,314 | 20 of 20 |
 | 60 | 60 | 1,143 | 20 of 20 |
 
-Each of these took less than 0.1 seconds on an ordinary computer (Linux, Python 3.13, one 2.1 GHz
-processor core). The steps are the same each time, but the seconds aren't.
-
-The size alone doesn't tell how hard a conference is. The middle one with 60 talks needed only 60
-steps, one for each talk, but the hardest one with 50 needed more than a thousand.
+Each of these took less than 0.1 seconds. The size alone doesn't tell how hard a conference is: the
+hardest one with 50 talks needed more steps than any with 60.
 
 With more clashes it gets much harder. We also tried 15 conferences with 100 talks and 8 to 30
 groups for each talk, once, with a small program that isn't in this folder. 10 of them reached the
@@ -118,11 +106,9 @@ limit of 20,000 steps without a proof. The slowest took 2.4 seconds.
 
 - **Large conferences.** It refuses more than 100 talks.
 - **A real event, unless a person checks the plan.** It doesn't know wishes, breaks, talks of
-  different lengths or times when a speaker can't come.
-- **Speakers who want to listen.** The program only knows that they can't give two talks at once.
+  different lengths, times when a speaker can't come, or talks that a speaker wants to hear.
 - **What people really want.** It takes it that everybody in a group wants to hear all of its talks,
   and that the number of seats is right.
-- **The nicest plan.** Many plans can be equally short. It shows the first one that it finds.
 
 ## Do it yourself
 
@@ -132,8 +118,7 @@ You need Python 3.11 or newer, and nothing else. Use the main folder of this rep
 python examples/timetable/timetable.py
 ```
 
-It took about 0.1 seconds, makes no connection to the internet and gives the same answer each time.
-Windows and Mac weren't tried.
+It gives the same answer each time. Windows and Mac weren't tried.
 
 To see an answer without a proof, stop the search after 5 steps:
 
@@ -154,8 +139,8 @@ name behind the command:
 python examples/timetable/timetable.py my-conference.toml
 ```
 
-If something in the file is wrong, the program stops and says what. It also stops if two names
-differ only in capitals or spaces, because they may be the same person.
+If something in the file is wrong, the program stops and says what, also if two names differ only in
+capitals or spaces.
 
 To measure the steps again, also with the seconds:
 
@@ -167,6 +152,6 @@ python examples/timetable/measure.py --seconds
 
 | File | What it does |
 | --- | --- |
-| `conference.toml` | The rooms and talks. TOML is a simple format for settings, which you can read and change |
+| `conference.toml` | The rooms and talks |
 | `timetable.py` | Reads the file, makes the plan and says if it is proven |
 | `measure.py` | Counts the steps for random conferences of different sizes |

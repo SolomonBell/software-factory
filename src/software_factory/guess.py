@@ -6,8 +6,17 @@ It only informs. Which trainings run, and in which order, is up to training.py.
 import math
 from pathlib import Path
 
-from software_factory import experiment, training
-from software_factory.experiment import DONE, TRAIN, ExperimentError, Plan, Result, Try
+from software_factory import training
+from software_factory.experiment import (
+    DONE,
+    TRAIN,
+    ExperimentError,
+    Plan,
+    Result,
+    Try,
+    in_words,
+    seconds_left,
+)
 
 
 def for_folder(
@@ -53,7 +62,7 @@ def text(
         advice = (
             "  Try a few first: use factory experiment run, stop it with Ctrl-C after "
             "a few trainings, and use this command again.\n"
-            if _seconds_left(plan, results) > 0
+            if seconds_left(plan, results) > 0
             else ""
         )
         return (
@@ -66,17 +75,17 @@ def text(
     else:
         what = f"the {left} trainings that are left take"
     return (
-        f"Rough guess: {what} about {_in_words(average * left)}.\n"
+        f"Rough guess: {what} about {in_words(average * left)}.\n"
         f"  Based on {len(times)} finished {_noun(len(times))} on the same data: "
-        f"{_in_words(average)} on average, the shortest {_in_words(min(times))}, "
-        f"the longest {_in_words(max(times))}.\n"
+        f"{in_words(average)} on average, the shortest {in_words(min(times))}, "
+        f"the longest {in_words(max(times))}.\n"
         "  Other settings can take much longer.\n"
         f"  {_fit(plan, results, average, left)}"
     )
 
 
 def _fit(plan: Plan, results: list[Result], average: float, left: int) -> str:
-    seconds = _seconds_left(plan, results)
+    seconds = seconds_left(plan, results)
     hours = _hours_left(plan, results)
     if seconds <= 0:
         return f"It doesn't fit, because no time is left. {hours}"
@@ -91,17 +100,12 @@ def _fit(plan: Plan, results: list[Result], average: float, left: int) -> str:
     return f"It doesn't fit: {hours.removesuffix('.')}, {enough}."
 
 
-def _seconds_left(plan: Plan, results: list[Result]) -> float:
-    """Worked out as in run."""
-    return plan.hours * 3600 - experiment.used_hours(results) * 3600
-
-
 def _hours_left(plan: Plan, results: list[Result]) -> str:
-    whole = _in_words(plan.hours * 3600)
-    seconds = _seconds_left(plan, results)
+    whole = in_words(plan.hours * 3600)
+    seconds = seconds_left(plan, results)
     if seconds <= 0:
         return f"The time of the plan is used up ({whole})."
-    left = _in_words(seconds)
+    left = in_words(seconds)
     verb = "is" if left.startswith(("1 ", "less")) else "are"
     return f"{left} of the plan's {whole} {verb} left."
 
@@ -112,18 +116,3 @@ def _trainings(number: int) -> str:
 
 def _noun(number: int) -> str:
     return "training" if number == 1 else "trainings"
-
-
-def _in_words(seconds: float) -> str:
-    if round(seconds, 1) <= 0:
-        return "less than 0.1 seconds"
-    for length, unit in ((1, "second"), (60, "minute")):
-        # Rounded first, so that 59.99 seconds are 1 minute and not 60 seconds.
-        if round(seconds / length, 1) < 60:
-            return _amount(seconds / length, unit)
-    return _amount(seconds / 3600, "hour")
-
-
-def _amount(value: float, unit: str) -> str:
-    number = f"{value:.1f}".removesuffix(".0")
-    return f"{number} {unit}" if number == "1" else f"{number} {unit}s"

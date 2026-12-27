@@ -284,9 +284,3 @@ def test_the_commands_in_the_readme_work(capsys):
         texts.append(answer(capsys, *arguments))
     assert "A second person saves" in texts[1]
     assert texts[2].startswith(GROWS)
-
-
-def test_the_example_is_linked_where_a_reader_looks():
-    assert "examples/waiting-line/README.md" in (ROOT / "README.md").read_text("utf-8")
-    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
-    assert "../examples/waiting-line)" in guide

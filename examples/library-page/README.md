@@ -4,15 +4,12 @@ A page in your browser shows a small library. You can search for a book, and see
 late on a day. **The library, its books and all loans are made up.** They come from
 [another example](../library/README.md), which makes the database.
 
-It was built with the help of the API builder and the page builder, two of the factory's
-[specialists](../../docs/specialists.md#the-list).
-
 ## Do it yourself
 
 You need Python 3.11 or newer, and nothing else.
 
-1. Open a terminal, go to the main folder of this repo, and start the server. That is the program
-   that answers the browser:
+1. Open a terminal, go to the main folder of this repo, and start the server. It
+   answers the browser:
 
    ```sh
    python examples/library-page/server.py
@@ -28,17 +25,14 @@ reached. Choose another one, and open the address that the server then prints:
 python examples/library-page/server.py --port 5300
 ```
 
-At each start, the server makes a new copy of the database in a temporary folder. Ctrl+C deletes
-it. If you close the window instead, a small folder can stay with your computer's temporary files.
+At each start, the server makes a new copy of the database in a temporary folder. Ctrl+C deletes it. If
+you close the window instead, a small folder can stay with your computer's temporary files.
 
 ## What an API is
 
-An API is a way for programs to ask another program something. Here, it is two web addresses. They
-answer with plain data instead of a page for people. The page uses them itself, and your own program
-could do the same. The data has the form JSON, which almost every programming language can read.
-
-You can open these addresses in your browser too, while the server runs. They only read, so asking
-twice changes nothing and gives the same answer.
+An API is a way for programs to ask another program something. Here, it is two web addresses that
+answer with plain data in the form JSON. The page uses them itself, and your own program could too. You
+can also open them in your browser while the server runs. They only read, so nothing changes.
 
 ### The books
 
@@ -62,10 +56,9 @@ The answer to `/api/books?after=10`:
 }
 ```
 
-`found` counts all books that fit the search, also those in other parts. If nobody knows the author,
-`authors` is empty. `copies` is how many the library owns, not how many are free. For the next part,
-ask again with the same `search`, and with the number from `next` as `after`. `null` means that
-there are no more.
+`found` counts all books that fit the search. If nobody knows the author, `authors` is empty. `copies`
+is how many the library owns, not how many are free. For the next part, ask again with the same
+`search`, and with the number from `next` as `after`. `null` means that there are no more.
 
 ### The late books
 
@@ -85,8 +78,7 @@ The answer to `/api/late?day=2025-04-15`:
 }
 ```
 
-One entry is one copy, and `due` is its last allowed day. This list always comes whole, because the
-library has only 18 copies.
+One entry is one copy, and `due` is its last allowed day.
 
 ### When something is wrong
 
@@ -116,7 +108,7 @@ Each error has a number, called the status, and a sentence. The answer to
 The server listens on the address `127.0.0.1`, which every computer uses for itself. So no other
 computer can reach it, and there is no option to change that. A page for others would need at least:
 
-- an encrypted connection (HTTPS), so that nobody on the way can read along or change something
+- an encrypted connection (HTTPS)
 - a real web server in front. Python's own says that it isn't made for this
 - limits on how often somebody may ask
 - accounts, as soon as it shows anything about real members
@@ -131,5 +123,5 @@ computer can reach it, and there is no option to change that. A page for others 
 
 The server was tried on Linux with Python 3.11, 3.12 and 3.13. The page was tried in Chromium 159 at
 widths of 320 and 1280 pixels, in light and dark, with the keyboard alone, with slow answers and
-with a server that had ended. Windows, Mac, other browsers, a real phone and a screen reader (a
-program that reads the page aloud) weren't tried.
+with a server that had ended. Windows, Mac, other browsers, a real phone and a screen reader weren't
+tried.

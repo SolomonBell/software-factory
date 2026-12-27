@@ -29,8 +29,7 @@ nonstop_until = 2026-12-31
 
 Through that day the factory may start tasks at any hour, with no limit. The next
 day the normal hours and limits count again by themselves. The scheduled task below
-also has to start runs at those hours. Extra starts after that day do no work. A
-`pause` issue still stops everything.
+also has to start runs at those hours. A `pause` issue still stops everything.
 
 To let a run build two or three tasks at the same time, add this:
 
@@ -39,9 +38,8 @@ tasks_at_once = 3
 ```
 
 It does so only if their plans share no file. The README and `docs/commands.md` are left
-out of that, unless two plans change the same section. A task that has to wait is built
-after the others. Several at once finish sooner but use as much of your allowance.
-Each counts towards `tasks_per_night`. The number can be 1, 2 or 3, and without the line
+out of that, unless two plans change the same section. Several at once finish sooner but use as much of
+your allowance. Each counts towards `tasks_per_night`. The number can be 1, 2 or 3, and without the line
 it is 1. An idea for a whole app is always built alone.
 
 After changing the hours, check the next seven nights. Go to your project's main folder in a
@@ -66,8 +64,7 @@ Saturday 2027-01-09, 23:00 to 07:00 America/New_York, no limit
 Sunday 2027-01-10, 23:00 to 07:00 America/New_York, 2 tasks
 ```
 
-Each night is named by the day it starts, and its limit is the one at that moment. During
-working hours, or through the day in `nonstop_until`, a line above the list says so. The list
+Each night is named by the day it starts, and its limit is the one at that moment. The list
 shows only the schedule, not a pause or whether the scheduled task below is switched on.
 
 The file counts once it is in `main`. For a later change, first run `git switch main` and

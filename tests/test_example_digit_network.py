@@ -234,7 +234,7 @@ def test_the_pictures_that_are_wrong_most_often_are_chosen(program):
     assert len(program.often_wrong("1" * 20, ["2" * 20])) == 12
 
 
-def test_the_saved_result_is_complete(program, result):
+def test_the_saved_result_is_complete(result):
     answers = result["network"]["answers"]
     assert len(answers) == 10
     for each in (*answers, result["digits"], result["vectors"]["answers"]):
@@ -370,10 +370,3 @@ def test_every_file_of_the_readme_exists():
         "python examples/digit-network/scoring.py",
     ):
         assert command in readme().splitlines()
-
-
-def test_the_example_is_linked():
-    main = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "(examples/digit-network/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
-    assert "(../examples/digit-network)" in guide

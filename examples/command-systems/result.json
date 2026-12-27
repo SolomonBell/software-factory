@@ -1,0 +1,111 @@
+{
+ "table": "ae6e7906dbcf82a33d447bfc51eaef952d8e81046ef7f5b9715448c3eb8d3b6e",
+ "versions": {
+  "python": "3.13.18",
+  "scikit-learn": "1.9.1",
+  "numpy": "2.4.6"
+ },
+ "choices": [
+  {
+   "settings": {
+    "C": 1,
+    "class_weight": null
+   },
+   "right": 0.6896875,
+   "average": 0.35309889896467805
+  },
+  {
+   "settings": {
+    "C": 10,
+    "class_weight": null
+   },
+   "right": 0.69875,
+   "average": 0.41954107760914106
+  },
+  {
+   "settings": {
+    "C": 1,
+    "class_weight": "balanced"
+   },
+   "right": 0.6684375,
+   "average": 0.5152296128674909
+  },
+  {
+   "settings": {
+    "C": 10,
+    "class_weight": "balanced"
+   },
+   "right": 0.685,
+   "average": 0.48092217630374734
+  }
+ ],
+ "settings": {
+  "C": 1,
+  "class_weight": "balanced"
+ },
+ "words": {
+  "common": [
+   "image",
+   "git",
+   "repository",
+   "github",
+   "convert",
+   "cli",
+   "code",
+   "python",
+   "php",
+   "docker",
+   "kubernetes",
+   "with"
+  ],
+  "linux": [
+   "linux",
+   "desktop",
+   "debian",
+   "devices",
+   "packages",
+   "selinux",
+   "slurm",
+   "filesystem",
+   "partition",
+   "arch",
+   "wayland",
+   "cpu"
+  ],
+  "osx": [
+   "macos",
+   "for macos",
+   "daemon",
+   "configuration",
+   "the system",
+   "notification",
+   "audio",
+   "system",
+   "xcode",
+   "apple",
+   "mac",
+   "copy"
+  ],
+  "windows": [
+   "windows",
+   "powershell",
+   "values",
+   "directory",
+   "or",
+   "display",
+   "session",
+   "registry",
+   "the",
+   "display or",
+   "file",
+   "files"
+  ]
+ },
+ "guesses": {
+  "model": "clccclwwclcllccllccccccwccccccccclclccloccwccccclcccccccccllccccccoclccccwcccccccccclcclcclccccclwllcccllccccclccccccccccccccclcccccccccccclcocolccccccccwccccccccclccccccccclocwccclccccclccclccccccllcccccclcclcccccccccccclccccccclcccccccccclcccccccccccccccccccowcclclcclwllcccolllcccccclccccccclwcclllcccccccccclcclcccccocwccocccllccccccccccccwcccclocccwcclcccccwccllcccllccccclccclcccccccccccccccclllccccllllcllclllllcllllclllllclllllllllclccccllwlllccwwwllllclllllllclloclclllclllcclcccclllolwlllllclcllolcwlclcllllllllccllllllclcllllcccclllcocclcllllllcllllllllclllccccllclclooccccccclllclccllcwcccccclcccccclccccccclcllcclclccllcwollllccllllolllllclllllocccclocclclclcclclcllwlwcllwlllllllclooocclcllcoloollocollwcwoclcclcclccoccolocclccoccwlcclccwwwwwlclwwllcclwlccccwcllclwcwwwccllwcwwlcwwwwwwo",
+  "model without system words": "clccclwwclcllccllclccccwccccccccclclcoloccwcoccclccwccccccllccccccoclccccwwccccccccclcclccoccccclwllcccllwcccclccccccccccccccclcccccccccccclcocolccccccccwccccccccclccccccccclocwccclccccclccclccccccllcccccclcclcccccccccccclwcccccclcccccccccclcccccccccccccccccccowcclclcclwllcccllllcccccclccccccclwcclllcccccccwwclcclcccccocwccocccllccccccccccccwcccclocccwcclccccclccllcccllccccclccclcccccccccccccccclllccccllllcllclllllcllllcllllcclllllllllclwcccllllllccwwwclllclllllllclloclclllclllcclcccclllolwlllllcccllolcwcclcllllllllccllllllclcllllcccclllcocccclllcllcllllllllclllllccllclclooccccccclllclccllcwcccccclcccccclccccccclcllcclcllcllcwollllccllllolllllclllllocccclwcclclllcclclcllclwcllwlllllllclooocclcllcoloolllcollwcwolloclcclccoccolocclccoocllcclcclwlwwlclwwowcclwlccccwcllclwcolwcclllcwclcwwwwwwo",
+  "word rule": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccocccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllcccccclccllcllclcclllcccccclclccccccccccccccccwcccccccclcccccclccclccclccccccccccccccccccccccccccccclcclcccclccccclcccccccclccccccclllcccccllccccclclccllccccccccccclcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclccccccccccccccccccclcccccccccclcwcccccccccccclccccccccccccccccccocccoccccccccccccccccccccccccccccwccccccwccccccccccccccccccccccccccccwwcccccwccwcccwwcccc",
+  "always common": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+ },
+ "seconds": 11.5
+}

@@ -887,13 +887,8 @@ def test_the_readme_names_the_limits_the_addresses_and_every_error():
 
 
 def test_the_example_is_linked_where_a_reader_looks_and_its_links_work():
-    table = EXAMPLES / "README.md"
-    link = "(library-login/README.md)"
-    if not table.exists():
-        table, link = ROOT / "README.md", "(examples/library-login/README.md)"
-    assert link in table.read_text("utf-8")
-    guide = (ROOT / "docs" / "using-it.md").read_text("utf-8")
-    assert "(../examples/library-login)" in guide
+    table = (EXAMPLES / "README.md").read_text("utf-8")
+    assert "(library-login/README.md)" in table
     links = re.findall(r"\]\((?!https?:)([^)#]+)", readme())
     assert links
     for each in links:

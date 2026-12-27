@@ -124,29 +124,3 @@ No news:
 - **Paused projects** are left out, unless something there needs you.
 
 A question stays in this message until you answer it.
-
-## Try the choice by hand
-
-A run doesn't need it, but you can test how your priorities work. Say for every project on the
-list, also paused ones, how many tasks wait and when the factory last worked on it. `null` means
-never:
-
-```sh
-factory projects next <<'END'
-[
-  {"name": "owner/software-factory", "waiting": 0, "last_worked": null},
-  {"name": "owner/website", "waiting": 0, "last_worked": "2026-12-24T03:10:00+00:00"},
-  {"name": "owner/game", "waiting": 2, "last_worked": null},
-  {"name": "owner/old-app", "waiting": 5, "last_worked": null}
-]
-END
-```
-
-Only the game has a waiting task and isn't paused, so it prints:
-
-```text
-owner/game
-```
-
-This simple version doesn't know about unfinished work. If there is nothing to do, it prints
-`Stop:` and the reason.

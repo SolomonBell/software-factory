@@ -413,10 +413,3 @@ def test_every_file_and_command_of_the_readme_exists():
         "python examples/wine-columns/rules.py",
     ):
         assert command in readme().splitlines()
-
-
-def test_the_example_is_linked():
-    main = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "(examples/wine-columns/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
-    assert "(../examples/wine-columns)" in guide

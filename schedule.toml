@@ -1,6 +1,6 @@
 # When the factory may work by itself. docs/schedule.md explains each setting.
 
-timezone = "America/Los_Angeles"  # change this when you move for school
+timezone = "America/Los_Angeles"  # where the owner lives
 start = "02:00"
 end = "07:00"
 

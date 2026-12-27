@@ -17,9 +17,7 @@ path. `factory --help` lists them all, and `factory report --help` shows every o
 | [`factory new`](#factory-new) | Creates a small project to start from |
 | **[Connecting a project](#connecting-a-project)** | |
 | [`factory install`](#factory-install) | Puts the factory in a repo or takes it out |
-| [`factory init`](#factory-init) | Writes the settings file, `factory.toml` |
 | [`factory check`](#factory-check) | Checks the settings file |
-| [`factory protects`](#factory-protects) | Says if agents must leave a file alone |
 | [`factory doctor`](#factory-doctor) | Finds problems in a project's setup |
 | [`factory projects`](#factory-projects) | Lists the factory's projects |
 | **[Checking a project](#checking-a-project)** | |
@@ -237,16 +235,16 @@ factory install path/to/project --update
 factory install path/to/project --remove
 ```
 
-### `factory init`
+### `factory check`
 
-Write only a starter `factory.toml`, which tells the agents how to test the project and what to
-leave alone. `factory install` writes it too.
+Find mistakes in `factory.toml`, and see how the factory understood it.
 
 ```sh
-factory init path/to/project --test "npm test"
+factory check path/to/project
 ```
 
-An existing file is never changed. Then edit the file to fit your project:
+This file tells the agents how to test the project and what to leave alone. `factory install`
+and `factory new` write a first one. Edit it to fit your project:
 
 ```toml
 [project]
@@ -277,22 +275,6 @@ rules = ["Dates in this project are always month first."]
 `lessons` is for mistakes that the builder keeps making: at most ten, each on one line with
 up to 200 characters. [Specialists](your-specialists.md) explains the last
 part. `factory.toml` and the folder `.specialists` are always protected, without being listed.
-
-### `factory check`
-
-Find mistakes in `factory.toml`, and see how the factory understood it.
-
-```sh
-factory check path/to/project
-```
-
-### `factory protects`
-
-Ask if a file is protected, which means that agents must not change it.
-
-```sh
-factory protects src/app.js path/to/project
-```
 
 ### `factory doctor`
 

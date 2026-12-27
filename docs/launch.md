@@ -19,15 +19,13 @@ Hobby plan, an app that goes over a limit is paused and not billed.
 3. Say yes. It puts the app online, checks the website and sends you the link.
 
 The first launch always needs your yes, and the night run can't start one. After
-that, the website changes each time you merge a pull request. So a merge is also
-your yes to the new version.
+that, the website changes each time you merge a pull request.
 
 ## Check the website
 
-After a launch, and after every merge that updates the website, one command can compare
-the website with the app's files. It is for apps without a build step, such as those from
-`factory new --kind web`. Wait until Vercel has finished, then run this in the app's
-folder with the website's own address:
+After a launch, and after every merge, one command can compare the website with the app's files. It is
+for apps without a build step, such as those from `factory new --kind web`. Wait until Vercel has
+finished, then run this in the app's folder with the website's own address:
 
 ```sh
 git switch main
@@ -46,9 +44,8 @@ yours, and that private files such as the tests can't be opened. What to do with
 - **The page asks for a login or leads elsewhere:** check that you used the website's own
   address. The longer address of a single deployment asks for a Vercel login, which is right.
 
-[Commands](commands.md#factory-online) explains what it checks and
-what it can't see. `/launch-app` uses this command too. It worked for
-the first launch, TestIdea.
+[Commands](commands.md#factory-online) explains what it checks and what it can't see. `/launch-app` uses
+it too. It worked for the first launch, TestIdea.
 
 ## Good to know
 
@@ -61,5 +58,3 @@ the first launch, TestIdea.
 - **Test links:** Vercel can add a link to try each pull request before you merge.
   In a private repo on the Hobby plan, it only does this for commits by the
   account's owner. The pictures in the pull request are always there.
-- **The factory's own branches** for its log and pictures tell Vercel not to
-  publish them.

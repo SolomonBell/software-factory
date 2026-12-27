@@ -4,8 +4,6 @@ A machine learning model is a program that learns from examples. The factory can
 best one: it tries many models and settings, records every result and compares the best ones.
 **You pick the winner.**
 
-This is for projects that predict something from data, such as a price or what a picture shows.
-
 Two whole searches were done, with small models and real public data:
 [reading handwritten digits](../examples/digits/README.md) and
 [guessing the alcohol of a wine](../examples/wine/README.md). Both ran on a rented Linux computer.
@@ -29,8 +27,7 @@ To try: 23 choices of settings, 5 times each, so 115 trainings
 Time: at most 0.5 hours for all of them together
 ```
 
-The end says "Can't guess how long it takes", because the pictures aren't in the repo. To do the
-whole search, with about 3 minutes of training, follow
+To do the whole search, with about 3 minutes of training, follow
 [the steps of the example](../examples/digits/README.md#do-it-yourself).
 
 ## How it goes
@@ -39,12 +36,11 @@ whole search, with about 3 minutes of training, follow
    writes down what may be tried and for how many hours. You approve that.
 2. **Build.** The factory writes the programs that train and test the models.
 3. **Train.** One command does all trainings on the list. It doesn't need Claude.
-4. **Look and repeat.** Claude adds new tries near the best ones, but only inside the plan.
+4. **Repeat.** Claude adds new tries near the best ones, but only inside the plan.
 5. **Compare.** The best three get a final test on data that was kept aside. You get one page
    that compares them and says what was never tried.
 
-Both searches used the commands below. There is no record yet that somebody typed
-`/run-experiments`.
+There is no record yet that somebody typed `/run-experiments`. Both searches used the commands below.
 
 ## The files
 
@@ -95,8 +91,7 @@ settings = { model = "forest", trees = [10, 50, 200] }
 **The simple guess** is a very simple model that the others have to beat, such as one that always
 says the average. Mark one entry with `simple = true`, with only one value for each setting. The
 page then always shows it, and says how much better the first model is. It also gets the final
-test, so set the mark before that. The mark is newer than the two examples, so it was only tried
-in tests and with made-up data.
+test, so set the mark before that. The mark was only tried in tests and with made-up data.
 
 ## The commands
 
@@ -112,7 +107,7 @@ factory experiment final experiments/height     # test the best ones on the kept
 - **Commit your code first.** `run` refuses code that isn't committed.
 - **You can stop `run` with Ctrl-C.** Start it again and it goes on. Only the training that was
   cut off starts over.
-- **A failed training isn't repeated,** unless you add `--again` to `run`.
+- **A failed training isn't repeated,** unless you add `--again` to `run`. It uses up hours too.
 - **`final` ends the training.** After it, `run` refuses to train with this data, because the
   final score would no longer be fair. To search on, keep new data aside.
 - **If the data changes, everything is trained again.** The hours used so far still count.
@@ -121,8 +116,8 @@ factory experiment final experiments/height     # test the best ones on the kept
 
 ## How long will it take?
 
-Once some trainings are done, `plan` ends with a rough guess. With only the first 25 of the 115
-trainings of the digits example, it says:
+Once some trainings are done, `plan` ends with a rough guess. After 25 of the 115 trainings of the digits
+example, it said:
 
 ```text
 Rough guess: the 90 trainings that are left take about 1.6 minutes.
@@ -131,13 +126,9 @@ Rough guess: the 90 trainings that are left take about 1.6 minutes.
   It fits: 29.6 minutes of the plan's 30 minutes are left.
 ```
 
-The example is finished now, so your copy says something else.
-
-**It is only a guess.** The other 90 trainings really took 2 minutes, because slower models came
-later. With bigger models, the difference can be far bigger. Failed trainings don't count for the
-guess, but they use up hours too.
-
-To get a first guess, start `run`, stop it after a few trainings and use `plan`.
+The other 90 trainings really took 2 minutes, because slower models came later. With bigger models, the
+difference can be far bigger. To get a first guess, start `run`, stop it after a few trainings and use
+`plan`.
 
 ## How to read the page
 
@@ -148,8 +139,7 @@ To get a first guess, start `run`, stop it after a few trainings and use `plan`.
 - **"Too close to call"** means that the order can be luck. The page then compares the models
   repeat by repeat, such as "`0479e2986c` was better than `9120082d58` in 3 of 5 repeats". Even a
   win in every repeat can be luck.
-- **"Probably the same model"** means that these choices got exactly the same results. If they
-  take up places in the final test, the page says how to avoid that.
+- **"Probably the same model"** means that these choices got exactly the same results.
 - **Mistakes** show where a model goes wrong, and in how many repeats.
 - **The columns after "Size"** are averages. So a single "largest error" can be higher.
 - **The range on kept-aside data** doesn't show how much luck there is in which data was kept
@@ -175,15 +165,13 @@ Only the `score` is required in the result:
 - **Use the seed in the same way for every choice.** For example, seed 0 always holds back the
   same part of the data. Otherwise, comparing repeat by repeat means nothing.
 - **Name at most ten mistakes.** If you count one, end it with "(3 times)", such as "3 read as 8
-  (3 times)". Then the page knows that it is the same mistake in each repeat.
+  (3 times)", so that the page knows the same mistake in each repeat.
 
 ## What is checked and what isn't
 
-The program checks that:
-
-- every try stays inside the plan, and training stops when its hours are used
-- each result names the commit, the settings and the data that made it
-- kept-aside data isn't also training data, and has only one final test in each experiment folder
+The program checks that every try stays inside the plan, that training stops when its hours are used, and
+that each result names the commit, the settings and the data that made it. Kept-aside data can't also be
+training data, and has only one final test in each experiment folder.
 
 No program checks if:
 

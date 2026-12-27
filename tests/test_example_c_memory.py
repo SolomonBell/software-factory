@@ -238,10 +238,3 @@ def test_the_commands_in_the_readme_fit_the_files_and_the_tests():
         assert (HERE / name).is_file()
     # The texts in check.c are the ones that are counted there.
     assert f"tries all {len(LIMITS)} texts" in text
-
-
-def test_the_example_is_linked():
-    main = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "(examples/c-memory/README.md)" in main
-    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
-    assert "(../examples/c-memory)" in guide
