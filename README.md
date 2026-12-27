@@ -55,7 +55,7 @@ few have done a real task so far. For example, the data cleaner cleaned
 only its own files. The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
-real task and how to add your own.
+real task and how to change them or add your own.
 
 ## What exists today
 

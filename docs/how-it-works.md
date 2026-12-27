@@ -93,7 +93,8 @@ night, which leaves usage for the owner. The last nights before the weekly reset
 have no limit, because usage left over at the reset is lost.
 
 **Protected files.** Agents must not change the checks that judge them. The list is
-in `factory.toml`. `factory changes` reads it from the point where the branch left
+in `factory.toml`. That file itself and a project's `.specialists` are always protected, even if
+the list leaves them out. `factory changes` reads the list from the point where the branch left
 main, so a branch can't loosen its own rules.
 
 **Lighter models for small tasks.** The planner says if a task is small. If so, a

@@ -163,6 +163,7 @@ def run_new(args) -> list[str]:
 
 def run_check(args) -> list[str]:
     found = settings.load(args.root)
+    specialists.for_project(args.root)  # Refuses changes to one that doesn't exist.
     lines = _describe(found, _sets_priority(args.root))
     _print_safely("\n".join([f"{found.name}: settings are valid", *lines]))
     return []
@@ -205,6 +206,7 @@ def _describe(found: settings.Settings, sets_priority: bool) -> list[str]:
         f"Test command: {_text_or_not_set(found.test)}",
         "Protected paths:" if paths else "Protected paths: not set",
         *paths,
+        f"Always protected: {settings.FILENAME} and {settings.OWN}",
         f"Style: {_text_or_not_set(found.style)}",
         *(["Lessons for the builder:"] if found.lessons else []),
         *(f"  {_on_one_line(lesson)}" for lesson in found.lessons),
@@ -383,7 +385,11 @@ def run_record(args) -> list[str]:
         return [f"only {runlog.BUILD} takes --model"]
     if args.specialist and args.event != runlog.BUILD:
         return [f"only {runlog.BUILD} takes --specialist"]
-    specialists.check(specialists.load(), args.specialist)
+    if args.project:
+        # Its own specialists are in its repo, which isn't this folder.
+        specialists.check_names(args.specialist)
+    else:
+        specialists.check(specialists.for_project(args.root), args.specialist)
     why = tuple(args.why)
     runs.record(
         args.root,
@@ -407,7 +413,7 @@ def run_lessons(args) -> list[str]:
 def run_specialists(args) -> list[str]:
     if bool(args.names) != bool(args.reader):
         return ["a name and --for go together"]
-    found = specialists.load()
+    found = specialists.for_project(args.root)
     if args.names:
         _print_safely(specialists.instructions(found, args.names, args.reader))
     else:

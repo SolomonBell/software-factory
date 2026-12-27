@@ -7,7 +7,7 @@ import pytest
 from conftest import commit, git
 from test_task import issue
 
-from software_factory import runlog
+from software_factory import commands, runlog
 from software_factory.cli import main
 from software_factory.git import GitError
 from software_factory.report import table
@@ -360,6 +360,16 @@ def test_a_build_can_save_its_specialists(working):
         ("data-cleaner", "table-model-builder"),
         (),
     ]
+
+
+def test_a_build_can_save_a_specialist_that_only_its_project_has(working, monkeypatch):
+    saved = []
+    monkeypatch.setattr(commands.runs, "record", lambda *args: saved.append(args[-1]))
+    command = ["record", "a", "7", "build", str(working), "--specialist", "tea-maker"]
+    assert main(command) == 1
+    assert main([*command, "--project", "someone/cafe"]) == 0
+    assert main([*command[:-1], "../x", "--project", "someone/cafe"]) == 1
+    assert saved == [("tea-maker",)]
 
 
 @pytest.mark.parametrize(

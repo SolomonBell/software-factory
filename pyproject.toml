@@ -29,7 +29,7 @@ packages = ["software_factory", "software_factory.claude", "software_factory.for
 
 [tool.setuptools.package-data]
 software_factory = ["checks.yml"]
-"software_factory.claude" = ["agents/*.md", "skills/**/*", "specialists/*.md"]
+"software_factory.claude" = ["agents/*.md", "skills/**/*", "specialists/**/*.md"]
 "software_factory.forms" = ["idea.yml", "pause.yml", "task.yml"]
 
 [tool.pytest.ini_options]

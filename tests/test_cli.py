@@ -50,6 +50,7 @@ def test_check_accepts_a_valid_file(tmp_path, capsys):
         "Test command: pytest\n"
         "Protected paths:\n"
         "  secrets/**\n"
+        "Always protected: factory.toml and .specialists\n"
         "Style: not set\n"
     )
 
@@ -65,6 +66,7 @@ def test_check_shows_every_setting_in_a_full_file(tmp_path, capsys):
         "Protected paths:\n"
         "  .github/**\n"
         "  secrets/**\n"
+        "Always protected: factory.toml and .specialists\n"
         "Style: Keep functions short.\n"
     )
 
@@ -78,6 +80,7 @@ def test_check_shows_what_a_minimal_file_leaves_out(tmp_path, capsys):
         "Setup command: not set\n"
         "Test command: pytest\n"
         "Protected paths: not set\n"
+        "Always protected: factory.toml and .specialists\n"
         "Style: not set\n"
     )
 
@@ -119,7 +122,8 @@ style = "real"
         r"  b\r  c"
         "\n"
         r"  d\u2028e"
-        "\nStyle: real\n"
+        "\nAlways protected: factory.toml and .specialists\n"
+        "Style: real\n"
     )
 
 
@@ -152,6 +156,7 @@ def test_check_escapes_characters_the_output_cannot_show(tmp_path):
         "\nProtected paths:\n"
         r"  \xe9/**"
         "\n"
+        "Always protected: factory.toml and .specialists\n"
         r"Style: a \u2192 b"
         "\n"
     )
@@ -162,7 +167,10 @@ def test_check_keeps_unusual_characters_the_output_can_show(tmp_path, capsys):
     assert main(["check", str(tmp_path)]) == 0
     output = capsys.readouterr().out
     assert output.startswith("caf\u00e9: settings are valid\n")
-    assert output.endswith("\n  \u00e9/**\nStyle: a \u2192 b\n")
+    assert output.endswith(
+        "\n  \u00e9/**\nAlways protected: factory.toml and .specialists\n"
+        "Style: a \u2192 b\n"
+    )
 
 
 def test_check_prints_only_errors_for_an_invalid_file(tmp_path, capsys):

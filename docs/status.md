@@ -127,7 +127,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 - **Built, not tried:** The other specialists of [the 32 that are
   written](specialists.md#the-list). A specialist is [know-how for one narrow kind of
   work](specialists.md). The planner picks up to two for a task, the builder follows them, and
-  the reviewer uses their checks. For machine learning, there are also [tools that search for
+  the reviewer uses their checks. A project can [change
+  them](specialists.md#changing-them-for-one-project) or add its own, which only tests have
+  tried. For machine learning, there are also [tools that search for
   the best model](experiments.md): they try many settings, record every result and compare the
   best ones, close ones also repeat by repeat, and the first one with a simple guess that you
   can mark. You pick the winner. They were tried twice on real public data, with [handwritten
