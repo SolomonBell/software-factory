@@ -273,6 +273,9 @@ because of this score, the 85 rows are no longer a fair test.
 
 ## Do it yourself
 
+You need Python 3.12 or newer. With an older one, such as 3.11, the install stops with an error.
+`python3 --version` shows which one you have.
+
 Use the main folder of this repo for all commands. On a Mac or Linux, make a separate place for the
 packages, and install what the example needs:
 
