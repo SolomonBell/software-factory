@@ -15,12 +15,9 @@ who wants to can [get around it](how-it-works.md#what-is-enforced-and-what-is-on
 
 ## Why no approval is required
 
-Agents that run as Claude scheduled tasks act as the owner's GitHub account.
-GitHub does not let people approve their own pull requests, so requiring an
-approval would block every merge.
+Agents act as the owner's GitHub account. GitHub does not let people approve their own pull requests, so
+requiring an approval would block every merge.
 
-This leaves a gap: GitHub cannot tell the owner's merge from an agent's. Until
-agents have their own GitHub identity, agents are told never to merge during a run.
-The owner presses the button. For now, the owner also lets Claude merge finished work
-from the project's outline, outside the runs, once the tests and the reviewer pass it.
-[Using the factory](using-it.md#what-still-needs-the-owners-yes) says which choices still need the owner.
+This leaves a gap: GitHub cannot tell the owner's merge from an agent's. So agents are only told never to
+merge during a run. [Using the factory](using-it.md#what-still-needs-the-owners-yes) says what the owner
+lets Claude merge for now.

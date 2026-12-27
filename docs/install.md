@@ -1,14 +1,10 @@
 # Install the factory in another repo
 
-The software factory turns a GitHub issue into a pull request. Claude agents plan, build,
-test and review the work, and you decide whether to merge it.
-[How it works](how-it-works.md) follows one task from start to finish.
-
 **This guide hasn't been followed from start to end in another repo yet.** Claude typed
 the Linux commands as written, with small test projects and a stand-in for GitHub, but not
-the steps on websites, Windows or a Mac. An installed copy has built one task by itself. Its
-agents loaded too late, so general agents followed their instructions. The installed check
-on GitHub hasn't been used yet. Start with a project where a mistake doesn't matter.
+the steps on websites, Windows or a Mac. An installed copy [has built one task by
+itself](status.md#11-setup-for-others). The installed check on GitHub hasn't been used yet. Start with a
+project where a mistake doesn't matter.
 
 **What you will have at the end:** a project where you describe a task in a GitHub issue,
 and Claude builds it during the hours that you choose.
@@ -70,13 +66,11 @@ If it is older, delete the `.venv` folder and use a newer one by name, such as
 the `software-factory` folder and run the activate line again (not the `venv` line)
 before you use `factory` or update it. Then you can go to any folder.
 
-Then install the command:
+Then install the command, and leave the folder, so that your project doesn't end up inside it:
 
 ```sh
 pip install .
 ```
-
-Leave the folder, so that your project doesn't end up inside it:
 
 ```sh
 cd ..
@@ -101,8 +95,7 @@ factory install path/to/project --test "npm test"
 ```
 
 If it already has a `factory.toml`, leave out `--test`. A valid file is
-kept exactly as it is. If it isn't valid, the command says what to fix. `--test` and
-`--name "my-app"`, which sets the project's name, only work for a new file.
+kept exactly as it is. If it isn't valid, the command says what to fix.
 
 If files with other content are in the way, nothing is changed at all, and the command lists
 them. Rename them, and try again.
@@ -188,9 +181,9 @@ or `.gitignore`.
    that is fine when the project's own virtual environment has it.
 4. **Add the labels** `ready`, `needs-owner`, `pause`, `idea` and `suggestion` under
    **Issues > Labels**. An issue starts only when you add `ready`. The factory adds
-   `needs-owner` when it needs you. An open issue with `pause` stops new tasks. `idea` is
-   for [a whole small app](ideas.md). `suggestion` marks a task from `/find-work`, which also
-   waits for `ready`. The idea and pause forms add their own label, but only if it exists.
+   `needs-owner` when it needs you, and `suggestion` to a task from `/find-work`. An open issue with
+   `pause` stops new tasks. `idea` is for [a whole small app](ideas.md). The idea and pause forms add
+   their own label, but only if it exists.
 5. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset (a
    set of rules) for the default branch. Require a pull request with 0 approvals, and the
    status check `factory`, which GitHub runs on each pull request.
@@ -227,16 +220,14 @@ This keeps your own changes. It was used once for real, in TestIdea, the factory
 test app.
 
 In a new terminal, go to the factory's folder and
-[activate the virtual environment](#1-run-the-command) again. Then get the newest factory:
+[activate the virtual environment](#1-run-the-command) again. Then get the newest factory.
+The second line deletes the old `build` folder, whose files `pip` would pack again:
 
 ```sh
 git pull
 git clean -fdX build
 pip install .
 ```
-
-Don't skip the second line. It deletes only the old `build` folder, whose files `pip` would
-pack again.
 
 In your project's folder, run `git switch main` and `git pull`, to start from its newest
 version. Then update it:
@@ -260,10 +251,11 @@ factory no longer has. Delete those last ones yourself if you don't use them. Th
 `.claude/factory-files.json` tells it which files you changed.
 
 To get the improvements in a file that was left, compare it with the one in the factory's
-folder and copy what you want. The factory's version of `factory.yml` is
-`src/software_factory/checks.yml`. In the recipes `run-task`, `run-queue`, `find-work` and
-`run-benchmark`, the sentence about where the `factory` command comes from is different
-there on purpose. Don't copy it.
+folder and copy what you want. Two things are different there on purpose:
+
+- The factory's version of `factory.yml` is `src/software_factory/checks.yml`.
+- The recipes `run-task`, `run-queue`, `find-work` and `run-benchmark` say in another way where the
+  `factory` command comes from. Don't copy that sentence.
 
 `factory.toml` is never changed by an update. Look through the changes and get them into
 `main`. If you protected `main`, that goes through a branch and a pull request:
@@ -283,11 +275,10 @@ starts with `claude/factory-`, the check refuses changes to protected files.
 
 In rare cases:
 
-- **Your recipes are from an older version.** They install the `factory` command from
-  "this repo", which is wrong in your project, so update before you use this guide's
-  prompts. If one of the four recipes above is left as it is and its `SKILL.md` doesn't name
-  `https://github.com/SolomonBell/software-factory`, change that sentence to say: use the
-  main branch of that repo, cloned into a new folder outside the project.
+- **Your recipes are from an older version.** If one of the four recipes above is left as it is and its
+  `SKILL.md` doesn't name `https://github.com/SolomonBell/software-factory`, it looks for the `factory`
+  command in your project. Change that sentence to say: use the main branch of that repo, cloned into a
+  new folder outside the project.
 - **Your `factory.toml` is from an older version.** Agents may be able to change their own
   instructions or hours. If `factory doctor path/to/project` says so, add `".claude/**"`,
   `"**/CLAUDE.md"`, `"**/.mcp.json"` and `"schedule.toml"` to `protected_paths`.
@@ -318,9 +309,8 @@ Left as they are, because you changed them after the factory wrote them:
 
 - **Files that you changed:** delete them if you don't need them. A `factory.yml`
   that stays still runs on every pull request, so delete it too.
-- **Links, and files in a linked folder:** the command never follows a link.
+- **Links, files in a linked folder, and everything that isn't on the list.**
 - **`factory.toml` and `schedule.toml`:** your own settings. You can delete them.
-- **Everything that isn't on the list.**
 
 The command ends with this list. Do the steps in order.
 
