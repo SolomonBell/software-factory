@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 import pytest
-from conftest import commit, git
+from conftest import commit, copy_pushed, git, make_pushed
 
 from software_factory import cli, doctor
 
@@ -26,12 +26,11 @@ def set_test(root, command, setup=None):
 
 
 @pytest.fixture
-def project(online):
+def project(copy_of, tmp_path):
     """A project that is set up right."""
-    git(online, "push", "--quiet", "origin", "main")
-    git(online, "fetch", "--quiet", "origin")
-    set_test(online, "true")
-    return online
+    root = copy_pushed(copy_of, make_pushed, tmp_path)
+    set_test(root, "true")
+    return root
 
 
 def examine(capsys, *args):

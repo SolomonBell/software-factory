@@ -633,16 +633,18 @@ def short_wait(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "answer, reason",
+    "answer, seconds, total, reason",
     [
-        (silent, "no answer for 1 seconds"),
-        (slow_body, "no complete answer within 2 seconds"),
-        (slow_headers, "no complete answer within 2 seconds"),
+        (silent, 0.2, 5, "no answer for 0.2 seconds"),
+        (slow_body, 5, 0.5, "no complete answer within 0.5 seconds"),
+        (slow_headers, 5, 0.5, "no complete answer within 0.5 seconds"),
     ],
 )
 def test_it_gives_up_on_a_slow_website(
-    capsys, site, project, short_wait, answer, reason
+    capsys, site, project, monkeypatch, answer, seconds, total, reason
 ):
+    monkeypatch.setattr(online, "SECONDS", seconds)
+    monkeypatch.setattr(online, "TOTAL", total)
     site.answers["/"] = answer
     begin = time.monotonic()
     assert reason in one_error(capsys, site.address, project)

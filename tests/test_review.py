@@ -1,7 +1,7 @@
 import subprocess
 
 import pytest
-from conftest import commit, git
+from conftest import commit, copy_pushed, git, make_pushed
 
 from software_factory.cli import main
 
@@ -11,13 +11,15 @@ def read(root, *args):
     return done.stdout.decode().strip()
 
 
+def make_work(folder):
+    make_pushed(folder)
+    commit(folder / "work", "app.py", "print(1)\n")
+    git(folder / "work", "push", "--quiet", "origin", "work")
+
+
 @pytest.fixture
-def work(online):
-    git(online, "push", "--quiet", "origin", "main")
-    git(online, "fetch", "--quiet", "origin")
-    commit(online, "app.py", "print(1)\n")
-    git(online, "push", "--quiet", "origin", "work")
-    return online
+def work(copy_of, tmp_path):
+    return copy_pushed(copy_of, make_work, tmp_path)
 
 
 @pytest.fixture

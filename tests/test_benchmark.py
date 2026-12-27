@@ -1,11 +1,10 @@
 import json
 import os
-import time
 import tomllib
 from pathlib import Path
 
 import pytest
-from conftest import commit, git
+from conftest import commit, git, make_repo, once_started
 
 from software_factory import benchmark
 from software_factory.cli import main
@@ -29,9 +28,8 @@ def test_file(project):
 """
 
 
-@pytest.fixture
-def factory(repo):
-    """A repo with one benchmark task: write 42 in answer.txt."""
+def make_factory(repo):
+    make_repo(repo)
     commit(repo, "factory.toml", SETTINGS.format("test ! -e broken"))
     commit(repo, "locked.txt", "locked\n")
     commit(repo, "answer.txt", "42\n")
@@ -39,7 +37,12 @@ def factory(repo):
     commit(repo, "benchmark/conftest.py", (REPO / "benchmark/conftest.py").read_text())
     commit(repo, "benchmark/answer/check.py", CHECK)
     set_tasks(repo, f'[answer]\nissue = 7\nsolution = "{done}"\n')
-    return repo
+
+
+@pytest.fixture
+def factory(copy_of, tmp_path):
+    """A repo with one benchmark task: write 42 in answer.txt."""
+    return copy_of(make_factory, tmp_path)
 
 
 @pytest.fixture
@@ -214,32 +217,28 @@ def test_a_skipped_check_gives_no_score(factory, work, capsys):
     assert "No Node" in capsys.readouterr().err
 
 
-def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch):
+def test_a_command_that_hangs_does_not_pass(tmp_path, monkeypatch, pipe):
     monkeypatch.setattr(benchmark, "MINUTES", 0.001)
-    assert not benchmark._shell("(sleep 1; touch late) ; true", tmp_path, os.environ)
-    time.sleep(1.5)
-    assert not (tmp_path / "late").exists()
+    once_started(monkeypatch, pipe)
+    command = f"(echo started; sleep 2; echo late) > '{pipe.path}'; true"
+    assert not benchmark._shell(command, tmp_path, os.environ)
+    assert pipe.rest() == ""
 
 
-def test_ctrl_c_also_stops_what_a_command_started(tmp_path, monkeypatch):
-    os.mkfifo(tmp_path / "pipe")
-    opened = []
-
+def test_ctrl_c_also_stops_what_a_command_started(tmp_path, monkeypatch, pipe):
     with monkeypatch.context() as patch:
 
         def interrupted(process, timeout=None):
             patch.undo()
-            opened.append((tmp_path / "pipe").open())
-            assert opened[0].readline() == "started\n"
+            pipe.wait_for_start()
             raise KeyboardInterrupt
 
         patch.setattr(benchmark.subprocess.Popen, "wait", interrupted)
-        command = "(echo started; sleep 2; echo late) > pipe; true"
+        command = f"(echo started; sleep 2; echo late) > '{pipe.path}'; true"
         with pytest.raises(KeyboardInterrupt):
             benchmark._shell(command, tmp_path, os.environ)
     # The pipe ends once every program that could write in it is gone.
-    with opened[0] as pipe:
-        assert pipe.read() == ""
+    assert pipe.rest() == ""
 
 
 def test_checks_that_cannot_run_are_an_error(factory, work, capsys):
