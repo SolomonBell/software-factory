@@ -49,10 +49,9 @@ A specialist is a page of know-how for one narrow kind of work: what usually goe
 and how to check it. The planner picks up to two for a task. The builder follows the first half
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
-Eighteen are written, such as a data cleaner, a security hole fixer, an accessibility fixer and a
-bug hunter. There will be [14 more](docs/specialists.md#planned), each just as narrow, such as a
-database designer or an algorithm solver. So far, one was used in a real task: the security
-hole fixer made TestIdea run only its own files.
+There are 32, such as a data cleaner, a security hole fixer, a database designer and an algorithm
+solver. So far, one was used in a real task: the security hole fixer made TestIdea run only its
+own files. The other 31 are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, and says what each one is for and how to add
 your own.
@@ -76,7 +75,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | The security hole fixer | Seventeen more, and a search for the best machine learning model | 14 more specialists |
+| 13. Specialists | The security hole fixer | 31 more, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.
