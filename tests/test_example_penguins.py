@@ -274,6 +274,8 @@ def test_the_requirements_have_exact_versions():
     packages = [line for line in text.splitlines() if line and not line.startswith("#")]
     assert "palmerpenguins==0.1.6" in packages
     assert [one for one in packages if not re.fullmatch(r"[\w-]+==[\d.]+", one)] == []
+    names = [one.partition("==")[0].lower() for one in packages]
+    assert len(names) == len(set(names))
 
 
 def test_the_clean_table_is_not_committed():
@@ -315,6 +317,11 @@ def test_a_person_can_repeat_it():
     lines = section("Do it yourself").splitlines()
     for command in (program.INSTALL, "python examples/penguins/clean.py"):
         assert command in lines
+
+
+def test_the_readme_names_the_python_that_the_packages_need():
+    before_the_commands = section("Do it yourself").partition("```")[0]
+    assert "Python 3.12 or newer" in before_the_commands
 
 
 def test_the_docs_say_that_the_data_cleaner_was_used():
