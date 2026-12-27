@@ -37,9 +37,8 @@ so that grams don't count more than millimeters.
 The first two are too close to call. What helps most is the bill length, which is in all three of the
 best pairs.
 
-**What the chart doesn't show:** The bill alone doesn't always tell the species, because they overlap
-a little. Two penguins without measurements are left out. Four times, two penguins lie on the same spot
-and look like one darker mark.
+**What the chart doesn't show:** Two penguins without measurements are left out. Four times, two
+penguins lie on the same spot and look like one darker mark.
 
 ## The data
 
@@ -109,10 +108,9 @@ can't notice every mistake: a size that is far too large would pass.
 ## What was left alone
 
 - **Penguins that may be the same.** The IDs were used again in other years, so there are only 190 for
-  the 344 rows. 60 pairs of rows have the same species and ID, and in 28 of them the sex or the island
-  differs. So nothing was merged. One row is one penguin in one year of the study.
-- **Two rows without any measurement:** `N2A2` in study `PAL0708` and `N38A2` in study `PAL0910`.
-  Their remark says "Adult not sampled."
+  the 344 rows. In 28 of the 60 pairs with the same species and ID, the sex or the island differs. So
+  nothing was merged.
+- **Two rows without any measurement.** Their remark says "Adult not sampled."
 - **Two columns with only one value:** `region` and `stage`. A model can't learn from them.
 - **Five `delta` values with a long tail,** such as `8.3945900000000009`.
 
@@ -166,8 +164,8 @@ scores for each model. A score of 0.908 means that about 91 of 100 guesses were 
 | Random forest: 300 decision trees that vote | 0.897 | 0.780 | 0.981 |
 
 **The two real models are too close to call.** The linear model was better in 24 of the 50 cuts,
-the forest in 13, and 13 were equal. The rule was fixed before the final test: take the linear
-model, because it is simpler, unless the forest is better in at least 40. So the linear model won.
+the forest in 13, and 13 were equal. The rule was fixed before the final test: take the linear model,
+because it is simpler, unless the forest is better in at least 40.
 
 ### Where it is wrong
 
@@ -194,9 +192,8 @@ The linear model learned from all 248 rows and then guessed the 85 that were kep
 | Linear model | 78 of 85 | 0.918 |
 | Simplest guess | 43 of 85 | 0.506 |
 
-With other nests, the share could easily be anywhere from 0.854 to 0.967. For this range, the program
-drew 38 nests from the 38 at random, with repetition, 10,000 times. In 95 of 100 cases, the share was in
-this range.
+With other nests, the share could easily be anywhere from 0.854 to 0.967. The program drew 38 nests from
+the 38 at random, with repetition, 10,000 times, and 95 of 100 shares were in this range.
 
 | Species | Real sex | Wrong in the final test |
 | --- | --- | --- |
@@ -216,8 +213,8 @@ the model because of this score, the 85 rows are no longer a fair test.
 
 - **Compared with the simplest guess:** the linear model was better in all 50 cuts.
 - **With shuffled answers:** the sexes were dealt out to the penguins at random, 100 times, and the
-  model was trained again. It got 0.482 on average, from 0.288 to 0.700 in 500 scores. Even the best
-  of them is below the lowest real score, 0.809. So the model did learn something.
+  model was trained again. It got 0.482 on average, and never more than 0.700. The lowest real score
+  is 0.809. So the model did learn something.
 - **The 50 scores aren't 50 separate tests,** because they share the same birds.
 
 ### What it can't do, and what nobody checked
@@ -248,8 +245,8 @@ stops and draws nothing:
 python examples/penguins/chart.py
 ```
 
-The first line compares the models, and the second one also does the final test. Each takes about 20
-seconds:
+The first line compares the models, and the second one also does the final test. Each took 20 to
+40 seconds:
 
 ```sh
 python examples/penguins/train.py

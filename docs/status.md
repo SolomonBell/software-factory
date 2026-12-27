@@ -93,7 +93,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ### 13. Specialists
 
-- **Working:** 27 of [the 32 specialists](specialists.md#the-list) did one real task that named them.
+- **Working:** 27 of [the 32 specialists](specialists.md#the-list) did a real task that named them.
   The list says what each one did. The planner has never picked a specialist for a real task that
   didn't name it. It did so once in a made-up project.
 - **Built, not tried:** The other five specialists. A project's [own changes to

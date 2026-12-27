@@ -59,9 +59,9 @@ tests the factory. Its repo is private, so there is no link to that work.
 The builder and the reviewer also get a few [shared
 rules](../.claude/specialists/shared/rules.md) that hold for every specialist.
 
-You can see the choice in the plan, which is a comment on the task's issue. If you want another one, say
-so in the task, such as "Use the data cleaner". A specialist adds about one page to read for the builder
-and for the reviewer, so it uses a little more of your Claude plan.
+You can see the choice in the plan, which is a comment on the task's issue. To choose yourself, say so in
+the task, such as "Use the data cleaner". A specialist adds about one page to read for the builder and
+for the reviewer, so it uses a little more of your Claude plan.
 
 ## Skills
 
@@ -73,10 +73,10 @@ shows what one looks like.
 
 ## Does a longer page help?
 
-Before all specialists got skills and more rules, we compared the old page of the data cleaner with a new
-one on December 27, 2026. An agent that saw neither made up two messy tables, with 43 kinds of problems in
-all, and a hidden list of the right answers. For each version of the page, four builders each cleaned one
-of the tables, on the same Claude model.
+On December 27, 2026, we compared the old, short page of the data cleaner with a new one that has skills
+and more rules. An agent that saw neither made up two messy tables, with 43 kinds of problems in all, and
+a hidden list of the right answers. For each page, four builders each cleaned one of the tables, on the
+same Claude model.
 
 | | Old page | First new page | Final page |
 | --- | --- | --- | --- |

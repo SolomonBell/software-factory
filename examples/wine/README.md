@@ -45,11 +45,10 @@ The best three choices then had the final test, on 38 wines that were kept aside
 
 - **The models are useful.** The worst of the five scores of the best choice (0.490) is still
   better than the best one of the simple guess (0.606).
-- **But they are too close to call.** The differences between the four kinds of models are smaller
-  than the differences between the five scores of one model. So there is no winner.
+- **But they are too close to call.** The four kinds of models differ less than the five scores of one
+  model. So there is no winner.
 - **The kept-aside score is a little worse,** by about 0.04. It is the one to trust.
-- **What goes wrong most:** weak wines are guessed too strong, and strong wines too weak. A guess
-  that is off by more than 0.5 counts as a mistake here.
+- **What goes wrong most:** weak wines are guessed too strong, and strong wines too weak.
 - **Don't expect much from it.** There are only 178 wines, all from one region in Italy. With just 38
   in the final test, luck plays a big part.
 
@@ -88,26 +87,22 @@ wasn't tried.
 
 ## What was awkward in the tools
 
-This search showed weak spots in the factory's experiment tools. Its own page still has some of them,
-because it was finished before the repairs.
+This search showed weak spots in the factory's experiment tools. It was finished before the repairs, so
+its own page still has the first two.
 
-- **Fixed for new searches: the simple guess isn't on the comparison page.** Its table shows the
-  best ten choices, and the simple guess came last of 27. You can now [mark a simple
-  guess](../../docs/experiments.md#the-files), and then the page always shows it.
-- **Fixed for new searches: the simple guess has no final test.** Only the best three got one. A
-  marked simple guess is now tested too. Here, nothing shows how far off it is on the kept-aside wines.
-- **Fixed: "too close to call" was the only check.** It only looks if the ranges of scores overlap,
-  which is true for 25 of the other 26 choices. Now the page also says in how many of the five repeats
-  the first choice was better.
-- **Fixed: the range of the final scores looked too certain.** All five trainings of a choice are tested
-  on the same 38 wines, so the range doesn't show how much luck there is in which wines were kept aside.
-  Now the page says that.
-- **Partly fixed: "largest error" on the page is an average.** For the first choice it shows 1.209, but
-  the largest error was 1.5165. The page now says that it is an average, but still doesn't show the
-  largest value.
-- **Still open: the mistakes are made for things that can be counted.** "3 read as 8" is a clear
-  mistake, but a number is always a bit off. So this example had to make up groups (weak, medium and
-  strong wine) and a limit of 0.5.
+- **Fixed for new searches: the simple guess isn't on the comparison page.** It came last of 27, and the
+  table shows only ten. A [marked simple guess](../../docs/experiments.md#the-files) is now always there.
+- **Fixed for new searches: the simple guess has no final test.** A marked one now has. Here, nothing
+  shows how far off it is on the kept-aside wines.
+- **Fixed: "too close to call" was the only check.** It is true for 25 of the other 26 choices. Now the
+  page also says in how many of the five repeats the first choice was better.
+- **Fixed: the range of the final scores looked too certain.** All five trainings are tested on the same
+  38 wines, so it doesn't show how much luck there is in that choice. Now the page says so.
+- **Partly fixed: "largest error" on the page is an average.** Now the page says so. But it still shows
+  only 1.209 for the first choice, and not the largest error, 1.5165.
+- **Still open: the mistakes are made for things that can be counted.** "3 read as 8" is clear, but a
+  number is always a bit off. So this example had to make up groups (weak, medium and strong wine) and a
+  limit of 0.5.
 
 ## The files
 

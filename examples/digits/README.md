@@ -31,9 +31,8 @@ The best three choices then had the final test, on 360 pictures that were kept a
 | `0e0996b167` | 97.7% | 95.89% |
 
 - **They are too close to call.** All three are support vectors with slightly different
-  settings. The last two are probably the same model: they got exactly the same scores and
-  mistakes everywhere. So they used up two of the three places. The scores of nearest neighbors also
-  overlap with theirs, but that model wasn't in the final test.
+  settings. The last two are probably the same model: they got exactly the same scores and mistakes. The
+  scores of nearest neighbors also overlap with theirs, but that model wasn't in the final test.
 - **The kept-aside score is about 2 points lower.** It is the one to trust.
 - **What gets mixed up most:** 3 is read as 8 or 5, and 4 is read as 9.
 - **The scores may look better than for a new person.** The pictures come from only 13 people, and the

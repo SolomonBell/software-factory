@@ -6,8 +6,8 @@ be anywhere between -0.028 and +0.044, and below 0 means worse. So the model sta
 
 ## What a column and a setting are here
 
-The model guesses how much alcohol a wine has, in percent, from 12 lab measurements. It learns from
-wines with known alcohol. It is called support vectors, and it can learn curves.
+The model guesses how much alcohol a wine has, in percent, from 12 lab measurements. It is called support
+vectors, and it can learn curves.
 
 - **A column** is one thing that is known about each wine, such as its color. You can work out new
   columns from the old ones.
@@ -18,9 +18,9 @@ wines with known alcohol. It is called support vectors, and it can learn curves.
 
 ## What came out
 
-Each model was trained and scored 50 times, each time with another mix of the same wines. The error is in
-percentage points of alcohol, so **lower is better**. The lead says how much smaller the error is than
-that of the model as it is.
+Each model was trained and scored 50 times, each time with another mix of the same wines. **Lower is
+better**, in percentage points of alcohol. The lead says how much smaller the error is than that of the
+model as it is.
 
 | Model | Average error | Lowest | Highest | Lead | Range of the lead |
 | --- | --- | --- | --- | --- | --- |
@@ -70,9 +70,8 @@ flavanoids are natural substances in the grapes. A measurement of 0 or less stop
 
 ## The final test
 
-Nothing had helped more than luck, so the model as it is had the final test. It learned from all 140
-wines and guessed the 38, once. The two simple ones were tested in the same run, only to compare. The
-other three cases were never tested on these wines.
+Nothing had helped more than luck, so only the model as it is had the final test, next to the two simple
+ones. It learned from all 140 wines and guessed the 38, once.
 
 | Model | Average error on the 38 wines |
 | --- | --- |
@@ -86,10 +85,10 @@ This is close to the average of the 50 splits. But 38 wines are few, so luck pla
 
 - **"Not more than luck" doesn't mean "no gain".** A small one can't be seen with 140 wines.
 - **These 38 wines were tested before.** [The first wine example](../wine/README.md) scored three
-  choices on them: support vectors (0.4488) and two of nearest neighbors (0.4548 and 0.4584). That was
-  known when this one was planned, but nothing here was chosen with it.
+  choices on them: support vectors (0.4488) and two of nearest neighbors (0.4548 and 0.4584). Nothing here
+  was chosen with that.
 - **All scores may be a little too good.** Support vectors were taken because they were among the best
-  on the same 140 wines there. This hardly touches the comparison of the four cases.
+  on the same 140 wines there.
 - **A trial on the 140 wines while planning** had shown about what comes out. The columns, settings and
   the rule were written before it and stayed.
 - **The list of settings may be too short.** In 17 of 100 searches, the chosen C or gamma was the

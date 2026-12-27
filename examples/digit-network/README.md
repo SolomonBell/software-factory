@@ -19,10 +19,9 @@ once is enough.
 | Network, highest | 346 of 360 | 96.1% |
 
 The advantage of the network is **-0.89 points**, with a range from -2.22 to +0.44. Below 0 means that
-the network is behind. The range says how much this can change with other pictures of the same kind: in
-95 of 100 cases, it is between these two values. It includes 0, so the difference can be luck. For it,
-the program drew 360 of these pictures at random, with repetition, 10,000 times. The rule for "as good"
-was fixed before this test.
+the network is behind. The range says how much this can change with other pictures of the same kind, in
+95 of 100 cases. It includes 0, so the difference can be luck. The program drew 360 of these pictures at
+random, with repetition, 10,000 times to find it. The rule for "as good" was fixed before this test.
 
 ## What a neural network does here
 
@@ -49,9 +48,8 @@ These are the most common mix-ups, as times per training on average:
 <img src="wrong.svg" width="480" alt="12 pictures of single digits, 8 by 8 grey dots each, that the network read wrong in at least 9 of 10 trainings. Really 8, read as 1. Really 0, read as 4. Really 4, read as 9, three times. Really 9, read as 8. Really 9, read as 5. Really 3, read as 2. Really 3, read as 5, twice. Really 1, read as 9. Really 7, read as 8.">
 
 These are the 12 worst of the 17 pictures that at least 5 of 10 trainings read wrong. The support vectors
-gave a wrong answer for the first ten too, so both models mostly fail on the same pictures. Some, such as
-the 0 and the 1, look clear to Claude, the AI that built this. The 8 and two of the 3s are hard, even if
-you know the answer.
+gave a wrong answer for the first ten too. Some of the pictures, such as the 0 and the 1, look clear to
+Claude, the AI that built this. Others are hard, even if you know the answer.
 
 This is how many of each digit were read right:
 
@@ -81,9 +79,8 @@ This is how many of each digit were read right:
 - **It always answers,** also for something that isn't a digit.
 - No graphics card, no Mac, no Windows and no photo of a real page was tried.
 
-**Why not PyTorch,** the usual tool for this? On Linux, its normal installation downloads about 3 GB,
-mostly for graphics cards. Here the network is written by hand with numpy, which is small and enough
-for tiny pictures.
+**Why not PyTorch,** the usual tool for this? On Linux, its normal installation downloads about 3 GB. Here
+the network is written by hand with numpy, which is enough for tiny pictures.
 
 ## Do it yourself
 

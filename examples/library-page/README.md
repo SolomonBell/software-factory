@@ -31,9 +31,8 @@ you close the window instead, a small folder can stay with your computer's tempo
 ## What an API is
 
 An API is a way for programs to ask another program something. Here, it is two web addresses that
-answer with plain data in the form JSON, which almost every programming language can read. The page
-uses them itself, and your own program could too. While the server runs, you can also open them in your
-browser. They only read, so nothing changes.
+answer with plain data in the form JSON. The page uses them itself, and your own program could too. You
+can also open them in your browser while the server runs. They only read, so nothing changes.
 
 ### The books
 
@@ -124,5 +123,5 @@ computer can reach it, and there is no option to change that. A page for others 
 
 The server was tried on Linux with Python 3.11, 3.12 and 3.13. The page was tried in Chromium 159 at
 widths of 320 and 1280 pixels, in light and dark, with the keyboard alone, with slow answers and
-with a server that had ended. Windows, Mac, other browsers, a real phone and a screen reader (a
-program that reads the page aloud) weren't tried.
+with a server that had ended. Windows, Mac, other browsers, a real phone and a screen reader weren't
+tried.

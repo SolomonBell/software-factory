@@ -94,7 +94,7 @@ the builder reads before every task. There can be only ten, and the owner decide
 bad lesson does harm every time. The benchmark can't measure them, because its tasks start from older
 versions of the project.
 
-**Several tasks at once, in one run.** Each one is built in its own copy of the project. Their pull
+**Several tasks at once.** Each one is built in its own copy of the project. Their pull
 requests start from the same `main` and usually change the README, so the ones that are merged later can
 need a small fix.
 

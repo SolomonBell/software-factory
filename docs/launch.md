@@ -23,10 +23,9 @@ that, the website changes each time you merge a pull request.
 
 ## Check the website
 
-After a launch, and after every merge that updates the website, one command can compare
-the website with the app's files. It is for apps without a build step, such as those from
-`factory new --kind web`. Wait until Vercel has finished, then run this in the app's
-folder with the website's own address:
+After a launch, and after every merge, one command can compare the website with the app's files. It is
+for apps without a build step, such as those from `factory new --kind web`. Wait until Vercel has
+finished, then run this in the app's folder with the website's own address:
 
 ```sh
 git switch main

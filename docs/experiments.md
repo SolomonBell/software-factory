@@ -2,8 +2,7 @@
 
 A machine learning model is a program that learns from examples. The factory can search for the
 best one: it tries many models and settings, records every result and compares the best ones.
-**You pick the winner.** This is for projects that predict something from data, such as a price or what a
-picture shows.
+**You pick the winner.**
 
 Two whole searches were done, with small models and real public data:
 [reading handwritten digits](../examples/digits/README.md) and
@@ -41,8 +40,7 @@ To do the whole search, with about 3 minutes of training, follow
 5. **Compare.** The best three get a final test on data that was kept aside. You get one page
    that compares them and says what was never tried.
 
-Both searches used the commands below. There is no record yet that somebody typed
-`/run-experiments`.
+There is no record yet that somebody typed `/run-experiments`. Both searches used the commands below.
 
 ## The files
 

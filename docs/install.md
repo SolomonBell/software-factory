@@ -16,10 +16,10 @@ and Claude builds it during the hours that you choose.
 - A Claude subscription that includes Claude Code.
 - Python 3.11 or newer, and git.
 - GitHub's command line program [`gh`](https://cli.github.com), if you use Claude Code on
-  your own computer. Claude reads your issues with it. Sign in once with `gh auth login`.
-- A GitHub account, and a project with a command that runs its tests. Part 1 can also
-  start a new one. The repo must belong to your account, not to an organization, because
-  the factory only accepts issues from the repo's owner. Its default branch must be `main`.
+  your own computer. Sign in once with `gh auth login`.
+- A GitHub account, and a project with a command that runs its tests. Part 1 can also start a new one.
+  Its repo must belong to your account and not to an organization, because the factory only accepts
+  issues from the repo's owner. Its default branch must be `main`.
 
 **What only the project's owner can do:** get the permission, and in part 2 the secret, the
 labels, the rule for `main` and the scheduled task.
@@ -63,8 +63,8 @@ If it is older, delete the `.venv` folder and use a newer one by name, such as
 `python3.13 -m venv .venv`.
 
 **The activation lasts only until you close the terminal.** In each new terminal, go to
-the `software-factory` folder and run the activate line again (not the `venv` line)
-before you use `factory` or update it. Then you can go to any folder.
+the `software-factory` folder and run the activate line again (not the `venv` line). Then you can go to
+any folder.
 
 Then install the command, and leave the folder, so that your project doesn't end up inside it:
 
@@ -86,9 +86,8 @@ factory install my-app
 ```
 
 **For a project that you already have,** give its folder and the command that runs its
-tests. `path/to/project` stands for your project's folder in this guide. Type its full
-path instead, such as `/home/ada/my-app`, which works from every folder. It must be the
-main folder of a git repo:
+tests. `path/to/project` stands for the full path of your project's main folder in this guide, such as
+`/home/ada/my-app`. It must be a git repo:
 
 ```sh
 factory install path/to/project --test "npm test"
@@ -134,8 +133,7 @@ The command ends with this list. Do the steps in order. If your project isn't on
 yet, first create an [empty repo](https://github.com/new) there, without a README, license
 or `.gitignore`.
 
-1. **Add the secret `FACTORY_TOKEN`.** A secret is a value that GitHub keeps hidden,
-   here a token, which is a key. The checks need it to download the factory while its repo is
+1. **Add the secret `FACTORY_TOKEN`.** The checks need this key to download the factory while its repo is
    private. That repo's owner creates a
    [fine-grained token](https://github.com/settings/personal-access-tokens/new) for
    only the `software-factory` repo, with **Contents** set to **Read-only**. In your
@@ -185,10 +183,10 @@ or `.gitignore`.
    `pause` stops new tasks. `idea` is for [a whole small app](ideas.md). The idea and pause forms add
    their own label, but only if it exists.
 5. **Protect `main`.** Under **Settings > Rules > Rulesets**, create a branch ruleset (a
-   set of rules) for the default branch. Require a pull request with 0 approvals, and the
-   status check `factory`, which GitHub runs on each pull request.
-   [Merge rules](merge-rules.md) explains the 0. GitHub doesn't enforce rulesets in private
-   repos on its free plan. Don't pay for this. Instead, merge only when the check is green.
+   set of rules) for the default branch. Require a pull request with [0
+   approvals](merge-rules.md#why-no-approval-is-required), and the status check `factory`, which GitHub
+   runs on each pull request. GitHub doesn't enforce rulesets in private repos on its free plan. Don't
+   pay for this. Instead, merge only when the check is green.
 6. **Create the scheduled task.** First do [part 3](#3-try-one-task), to watch one
    task. Then create it at
    [claude.ai/code/routines](https://claude.ai/code/routines), as in
@@ -282,9 +280,8 @@ In rare cases:
 - **Your `factory.toml` is from an older version.** Agents may be able to change their own
   instructions or hours. If `factory doctor path/to/project` says so, add `".claude/**"`,
   `"**/CLAUDE.md"`, `"**/.mcp.json"` and `"schedule.toml"` to `protected_paths`.
-- **Something fails halfway.** The command puts every file back, or says where the old file
-  is saved. After a power cut, update again. Then you can delete a leftover
-  `.factory-update-...` folder.
+- **Something fails halfway.** The command puts every file back, or says where the old file is saved.
+  After a power cut, update again. Then you can delete a leftover `.factory-update-...` folder.
 - **Your project has no list,** so the update refuses. Run `factory install path/to/project`
   without `--test` and `--name` to add the list. If it names files in the way, rename those,
   install again, and put your own changes back.

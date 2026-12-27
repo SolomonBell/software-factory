@@ -10,13 +10,13 @@ and see it gone after a small repair.
 
 ## What a memory mistake is
 
-Think of a computer's memory as a long row of small boxes with one byte in each. A program asks for as
-many boxes as it needs, and must use only those. The boxes after them belong to something else.
+A computer's memory is like a long row of small boxes with one byte in each. A program asks for as many
+boxes as it needs, and must use only those. In C, a text ends with a box that holds a zero, the **end
+mark**. So the text `abc` needs four boxes. If a function steps over the end mark, it goes on in boxes
+that aren't its own, and C doesn't stop it.
 
-In C, a text ends with a box that holds a zero, the **end mark**. So the text `abc` needs four boxes. If
-a function steps over the end mark, it goes on in boxes that aren't its own, and C doesn't stop it.
-Often nobody notices. But if the text comes from a stranger, for example over the internet, it can crash
-the program, or let the stranger read or change what belongs to another part.
+Often nobody notices. But if the text comes from a stranger, it can crash the program, or let the
+stranger read or change what belongs to another part.
 
 ## The mistake
 
@@ -41,12 +41,12 @@ steps, the function now looks if the text is over. If so, it stays at the end ma
 
 The task already named the function, but not what was wrong in it.
 
-1. **A small program calls the function.** It is [`check.c`](check.c). It puts each text into memory
-   of exactly the right size. In larger memory, a step too far would stay unseen.
+1. **A small program calls the function,** [`check.c`](check.c). It puts each text into memory of
+   exactly the right size. In larger memory, a step too far would stay unseen.
 2. **The compiler adds a check to each use of memory,** called AddressSanitizer. It stops the program at
    the first wrong step.
-3. **Texts around each limit were tried,** each one alone: empty, only a quote, no end, a backslash
-   as the last letter, and so on. 14 of the 26 texts were bad.
+3. **26 texts around the limits were tried,** such as an empty one, only a quote, or a backslash as the
+   last letter. 14 of them were bad.
 4. **The function was read once from top to bottom** with these messages next to it.
 
 This is the first message for a single quote, shortened:
@@ -172,15 +172,13 @@ the library. A tool finds only what ran, so this says nothing about other functi
 cJSON contributors. They have the MIT license: you may use and change them if its text stays with them.
 
 They come from `https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.10/` plus the name of the
-file. These are their SHA-256 checksums. If one letter of a file changes, so does its checksum:
+file. With these SHA-256 checksums, you can see that nothing was changed:
 
 | File | Checksum |
 | --- | --- |
 | `cJSON.c` | `a2470214ebeeb3ba196b0d221b77357348603f769343e1ae5be06a6630fa7169` |
 | `cJSON.h` | `f1a5e0b21e357eb3abc1de9b2c494410156fe4de323aadb7221fb45b413bcbdc` |
 | `LICENSE` | `a36dda207c36db5818729c54e7ad4e8b0c6fba847491ba64f372c1a2037b6d5c` |
-
-To check them yourself:
 
 ```sh
 sha256sum examples/c-memory/cJSON.c examples/c-memory/cJSON.h examples/c-memory/LICENSE

@@ -94,12 +94,8 @@ others see `LEFT` if the person was in. Nothing of the wrong line is passed on.
 | `full` | There are more than 150 connections |
 | `too-slow` | No complete `HELLO` came within 10 seconds |
 
-Two things end without an `ERROR`:
-
-- **Somebody vanishes,** also in the middle of a line. The unfinished line is dropped, and the others
-  see `LEFT`.
-- **Somebody doesn't read.** If more than 256 KB wait for them, the server cuts them off, and the
-  others see `LEFT`.
+Somebody who vanishes gets no `ERROR`, and neither does somebody who doesn't read: if more than 256 KB
+wait for them, the server cuts them off. In both cases the others see `LEFT`.
 
 ## Only on this computer
 
@@ -115,11 +111,10 @@ looks after it.
 - **Save messages.** You see only what is written while you are in, and not who was there before you.
 - **Tell you that a message arrived.** If a connection breaks, a message that was sent just before
   can be lost.
-- **Wait for you for ever.** If your terminal is paused, for example with Ctrl+S, and a lot is
-  written meanwhile, you are cut off.
-- **Slow anybody down.** Somebody who sends very fast can make slow readers drop out.
-- **Show every character.** Characters that could change the colours, clear the window or turn the
-  direction of the text are replaced. Some emojis are made of several and fall apart.
+- **Wait for you for ever.** If your terminal is paused, for example with Ctrl+S, or somebody sends very
+  fast, you can be cut off.
+- **Show every character.** Those that could change the colours, clear the window or turn the direction
+  of the text are replaced. Some emojis fall apart.
 
 It was tried on Linux with Python 3.11, 3.12 and 3.13, by tests with up to 100 people at once.
 Windows and Mac weren't tried.
