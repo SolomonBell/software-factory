@@ -258,3 +258,165 @@ def test_the_packages_are_fixed_and_not_those_of_the_factory():
     for line in lines:
         assert re.fullmatch(r"[a-z0-9-]+==[0-9.]+", line)  # So also no other index.
         assert line.partition("==")[0] not in text
+
+
+@pytest.fixture(scope="module")
+def result():
+    return json.loads((HERE / "result.json").read_text(encoding="utf-8"))
+
+
+def readme():
+    return (HERE / "README.md").read_text(encoding="utf-8")
+
+
+def flat(text):
+    return " ".join(text.split())
+
+
+def rows(part, cells):
+    """The rows of the table in one part of the README, without its first two lines."""
+    text = readme().split(f"\n## {part}\n")[1].split("\n## ")[0]
+    lines = [line for line in text.splitlines() if line.startswith("|")][2:]
+    found = [[cell.strip() for cell in line.split("|")[1:-1]] for line in lines]
+    assert found and all(len(row) == cells for row in found)
+    return found
+
+
+def average(numbers):
+    return f"{sum(numbers) / len(numbers):.3f}"
+
+
+def test_the_saved_result_is_complete(rules, result):
+    scores = result["scores"]
+    assert set(scores) == {*rules.CASES, *rules.SIMPLE, *rules.GROUPS}
+    assert all(len(errors) == 50 for errors in scores.values())
+    assert set(result["chosen"]) == {"better settings", "both"}
+    for choices in result["chosen"].values():
+        assert len(choices) == 50
+        assert all(settings in rules.TRIES for settings in choices)
+    assert result["winner"] == rules.winner(scores)
+    assert list(result["final"]) == [
+        *dict.fromkeys((result["winner"], "as it is")),
+        "straight line",
+        "simplest guess",
+    ]
+    assert len(result["alcohol"]) == 38
+    assert all(len(one["guesses"]) == 38 for one in result["final"].values())
+
+
+def test_the_answer_is_in_the_first_lines_of_the_readme(rules, result):
+    first = flat(readme().split("\n\n")[1])
+    scores = result["scores"]
+    # Another result needs another first sentence, and another test here.
+    assert not [name for name in rules.helped(scores) if name in rules.CASES]
+    assert first.startswith("**No, nothing helped more than luck.**")
+    best = min(rules.CASES, key=lambda name: sum(scores[name]))
+    assert best == "both"
+    assert "new columns and better settings together" in first
+    lead, low, high = rules.leads(scores)[best]
+    before, after = average(scores["as it is"]), average(scores[best])
+    assert f"only {lead:.3f} smaller, from {before} to {after}" in first
+    assert f"between {low:+.3f} and {high:+.3f}" in first
+
+
+def test_the_scores_and_their_spread_in_the_readme_are_the_saved_ones(rules, result):
+    scores, ranges = result["scores"], rules.leads(result["scores"])
+    expected = []
+    for name in (*("simplest guess", "straight line"), *rules.CASES):
+        errors, more = scores[name], ["", ""]
+        if name in ranges:
+            lead, low, high = ranges[name]
+            more = [f"{lead:+.3f}", f"{low:+.3f} to {high:+.3f}"]
+        numbers = [average(errors), f"{min(errors):.3f}", f"{max(errors):.3f}"]
+        expected.append([name, *numbers, *more])
+    found = rows("What came out", 6)
+    for row in found:
+        row[0] = row[0].strip("*").partition(":")[0].lower()
+    assert found == expected
+    text = flat(readme())
+    assert rules.about_the_line(scores).lower() in text.replace("**", "").lower()
+    logarithms, ratios = (average(scores[name]) for name in rules.GROUPS)
+    assert f"{logarithms} with just the logarithms, and {ratios} with just" in text
+
+
+def test_the_chosen_settings_in_the_readme_are_the_saved_ones(rules, result):
+    usual = {"C": 1, "gamma": 0.3, "epsilon": 0.1}
+    counts = []
+    for choices in result["chosen"].values():
+        assert max(choices, key=choices.count) == usual
+        counts.append(choices.count(usual))
+    text = flat(readme())
+    assert "The most common choice was C 1, gamma 0.3 and epsilon 0.1" in text
+    assert f"won {counts[0]} of 50 times with the old columns and {counts[1]}" in text
+    edge = [
+        settings
+        for choices in result["chosen"].values()
+        for settings in choices
+        if settings["C"] in (0.3, 10) or settings["gamma"] in (0.1, 3)
+    ]
+    assert f"In {len(edge)} of 100 searches, the chosen C or gamma" in text
+    assert f"**{len(rules.TRIES)} choices of settings in each search.**" in text
+
+
+def test_the_final_scores_in_the_readme_are_the_saved_ones(rules, result):
+    found = [[row[0].lower(), row[1]] for row in rows("The final test", 2)]
+    assert found == [
+        [name, f"{rules.average_error(result['alcohol'], one['guesses']):.3f}"]
+        for name, one in result["final"].items()
+    ]
+
+
+def test_every_new_column_and_its_reason_is_in_the_readme(rules):
+    found = rows("The six new columns", 3)
+    expected = []
+    for name, group, used, reason in rules.NEW:
+        if group == rules.LOGARITHM:
+            how = f"logarithm of `{used[0]}`"
+        else:
+            how = f"`{used[0]}` / `{used[1]}`"
+        expected.append([f"`{name}`", how, reason])
+    assert found == expected
+
+
+def test_the_saved_result_can_be_shown_again(rules, result, capsys):
+    rules.main()
+    text = capsys.readouterr().out
+    assert text == rules.show(result) + "\n"
+    assert "Helped more than luck: nothing" in text
+
+
+def test_the_readme_explains_the_words_and_what_to_be_careful_about():
+    text = flat(readme())
+    for words in ("**A column** is", "**A setting** is", "**C** says"):
+        assert words in text
+    assert "**gamma** says" in text
+    assert "**epsilon** says" in text
+    # The kept-aside wines were used before, by the first wine example.
+    assert "These 38 wines were tested before" in text
+    other = (ROOT / "examples" / "wine" / "README.md").read_text(encoding="utf-8")
+    for score in ("0.4488", "0.4548", "0.4584"):
+        assert score in text
+        assert score in other
+    assert "No Mac, no Windows and no graphics card was tried" in text
+    assert "https://doi.org/10.24432/C5PC7J" in text
+    assert "CC BY 4.0" in text
+
+
+def test_every_file_and_command_of_the_readme_exists():
+    names = [row[0].strip("`") for row in rows("The files", 2)]
+    there = {one.name for one in HERE.iterdir() if one.is_file()}
+    assert set(names) == there - {"README.md"}
+    for command in (
+        "pip install -r examples/wine-columns/requirements.txt",
+        "python examples/wine-columns/train.py",
+        "python examples/wine-columns/train.py --final",
+        "python examples/wine-columns/rules.py",
+    ):
+        assert command in readme().splitlines()
+
+
+def test_the_example_is_linked():
+    main = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "(examples/wine-columns/README.md)" in main
+    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
+    assert "(../examples/wine-columns)" in guide

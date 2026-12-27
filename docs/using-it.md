@@ -179,6 +179,7 @@ explains the design.
 | [`examples/digit-network`](../examples/digit-network) | A small neural network that reads handwritten digits, next to a simpler model |
 | [`examples/chat`](../examples/chat) | A tiny chat between several windows on one computer, with its own server |
 | [`examples/library-page`](../examples/library-page) | A web page for the made-up library, with its own small server and API |
+| [`examples/wine-columns`](../examples/wine-columns) | Four versions of a small wine model, and whether new columns or better settings help more than luck |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](../factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](../schedule.toml) | When the factory may work |
