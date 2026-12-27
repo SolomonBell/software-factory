@@ -9,7 +9,7 @@ They are new. It isn't known yet if they make the work better. Only for one of t
 
 ## The list
 
-By December 27, 2026, 29 of the 32 have done a real task that named them. TestIdea is an app that only
+By December 27, 2026, 31 of the 32 have done a real task that named them. TestIdea is an app that only
 tests the factory. Its repo is private, so there is no link to that work.
 
 | Specialist | What it is for | What it did in a real task |
@@ -36,8 +36,8 @@ tests the factory. Its repo is private, so there is no link to that work.
 | [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Moved the database of [a small library](../examples/library/README.md) to a better structure without losing anything ([#205](https://github.com/SolomonBell/software-factory/pull/205)) |
 | [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Built the server behind [the library page](../examples/library-page/README.md) ([#220](https://github.com/SolomonBell/software-factory/pull/220)) |
 | [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
-| [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Not yet |
-| [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Not yet |
+| [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Built [the sign-in for the staff of a small library](../examples/library-login/README.md) ([#235](https://github.com/SolomonBell/software-factory/pull/235)) |
+| [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Kept the key and the accounts of [that sign-in](../examples/library-login/README.md) out of the code and of git ([#235](https://github.com/SolomonBell/software-factory/pull/235)) |
 | [Algorithm solver](../.claude/specialists/algorithm-solver.md) | Solves puzzles such as a shortest path or a schedule, and proves the answer on small cases | Planned [a conference](../examples/timetable/README.md) in 6 time slots, and proved that 5 aren't enough ([#210](https://github.com/SolomonBell/software-factory/pull/210)) |
 | [Neural network builder](../.claude/specialists/neural-network-builder.md) | Writes and trains a neural network, and shows if a simpler model does as well | Wrote [a network that reads digits](../examples/digit-network/README.md). It isn't better than a simple model ([#215](https://github.com/SolomonBell/software-factory/pull/215)) |
 | [Image model builder](../.claude/specialists/image-model-builder.md) | Trains or uses a model that sorts pictures or finds things in them | Worked on [the same network](../examples/digit-network/README.md) ([#215](https://github.com/SolomonBell/software-factory/pull/215)) |
