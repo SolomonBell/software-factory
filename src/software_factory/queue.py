@@ -24,7 +24,6 @@ MAX_ATTEMPTS = 5
 
 # So often may a builder repair what the reviewer found, before the owner decides.
 MAX_ROUNDS = 2
-NEEDS_OWNER = "needs-owner"  # One of runlog.RESULTS.
 APPROVED = ("review", "publish")  # What a run records if the reviewer had no wishes.
 
 
@@ -206,7 +205,7 @@ def check_rounds(entries: list[Entry], number: int, project: str | None = None) 
             continue
         if entry.event == runlog.CHANGES:
             rounds += 1
-        elif entry.event == NEEDS_OWNER or (last, entry.event) == APPROVED:
+        elif entry.event == runlog.NEEDS_OWNER or (last, entry.event) == APPROVED:
             rounds = 0
         last = entry.event
     if rounds > MAX_ROUNDS:

@@ -14,7 +14,6 @@ HEADER = [
     "| --- | --- | --- | --- | --- |",
 ]
 UNFINISHED = "unfinished"
-NEEDS_OWNER = "needs-owner"  # One of runlog.RESULTS.
 # The steps whose time is shown by itself. All other working time is "other".
 TIMED_STEPS = ("plan", "build", "check", "review")
 # The log doesn't say when a run was stopped. A silence before a restart that is shorter
@@ -115,7 +114,7 @@ def _waited(before: Entry, entry: Entry) -> bool:
 
 def _answered(before: Entry, entry: Entry) -> bool:
     """Whether a run went on here with a task that had gone back to the owner."""
-    return entry.event == runlog.START and before.event == NEEDS_OWNER
+    return entry.event == runlog.START and before.event == runlog.NEEDS_OWNER
 
 
 def _restarted(before: Entry, entry: Entry) -> bool:
@@ -272,7 +271,7 @@ def _totals(by_task: dict[int, list[Entry]]) -> list[str]:
     results = [result(entries) for entries in by_task.values()]
     lines = [
         f"Pull request: {results.count('pull-request')}, "
-        f"back to the owner: {results.count('needs-owner')}, "
+        f"back to the owner: {results.count(runlog.NEEDS_OWNER)}, "
         f"unfinished: {results.count(UNFINISHED)}"
     ]
     average = average_minutes(by_task)
