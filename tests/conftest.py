@@ -1,6 +1,10 @@
+import re
 import subprocess
+from pathlib import Path
 
 import pytest
+
+GUIDE = Path(__file__).parents[1] / "docs" / "commands.md"
 
 
 @pytest.fixture
@@ -22,6 +26,35 @@ def online(repo, tmp_path_factory):
     git(github, "init", "--quiet", "--bare")
     git(repo, "remote", "add", "origin", str(github))
     return repo
+
+
+def guide_headings():
+    """The guide's text, and the start, level and title of its headings.
+
+    A line in a code block is no heading, even if it starts with #.
+    """
+    text = GUIDE.read_text(encoding="utf-8")
+    prose = re.sub(
+        r"^```.*?^```$",
+        lambda block: re.sub(r"[^\n]", " ", block[0]),
+        text,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    found = re.finditer(r"^(##|###) (.+)$", prose, re.MULTILINE)
+    return text, [(each.start(), each[1], each[2]) for each in found]
+
+
+def guide_part(name):
+    """The part of the commands guide about one command, such as "report"."""
+    text, headings = guide_headings()
+    ends = [start for start, _, _ in headings[1:]] + [len(text)]
+    parts = [
+        text[start:end]
+        for (start, level, title), end in zip(headings, ends, strict=True)
+        if (level, title) == ("###", f"`factory {name}`")
+    ]
+    assert len(parts) == 1, f"{len(parts)} parts about factory {name}"
+    return parts[0]
 
 
 def git(root, *args):

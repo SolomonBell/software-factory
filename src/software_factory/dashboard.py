@@ -1,6 +1,7 @@
 """Turns the run log, scores, first tries and pull requests into one web page.
 
-The page is about one project or about all of them. It works without internet.
+The page is about one project or about all of them. It works without internet. It fits
+on phones from 320 pixels wide, where only the table of all tasks scrolls sideways.
 """
 
 from collections import Counter
@@ -16,7 +17,7 @@ from software_factory.runlog import Entry
 from software_factory.scores import Run, Scores, Version
 
 MAX_DAYS = 30
-MAX_WEEKS = 26
+MAX_WEEKS = 26  # Half a year.
 NONE_YET = "None yet"
 NO_SCORES = Scores()
 
@@ -285,6 +286,7 @@ def page_of_all(
 
     log is the whole run log. pulls has the pull requests by the project's name in
     lower case. A project that is missing there has no section about them.
+    Paused means that projects.toml says so. A pause issue on GitHub isn't known here.
     """
     pulls = pulls or {}
     cards, parts = [], []
@@ -568,6 +570,7 @@ def _pulls(pulls: list[Pull], timezone: tzinfo, level: int = 2) -> str:
 
 
 def _pull_numbers(pulls: list[Pull]) -> str:
+    """The counts, and the share merged of those that aren't open. Drafts are open."""
     merged = sum(pull.merged_at is not None for pull in pulls)
     still_open = sum(pull.is_open for pull in pulls)
     finished = len(pulls) - still_open

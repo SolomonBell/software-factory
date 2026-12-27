@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from conftest import commit as save
-from conftest import git
+from conftest import git, guide_part
 
 from software_factory import git as software_git
 from software_factory import lessons, report, runlog
@@ -348,8 +348,7 @@ def test_the_guide_shows_the_command():
         if line.startswith("factory dashboard --out page.html")
     )
     assert "benchmark scores" in line
-    commands = (root / "docs" / "commands.md").read_text(encoding="utf-8")
-    section = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
+    section = guide_part("dashboard")
     assert "benchmark" in section
     assert "benchmark/results.jsonl" in section
 
@@ -717,9 +716,7 @@ def test_an_empty_log_still_shows_the_pull_requests():
 
 
 def test_the_docs_show_how_to_get_the_list():
-    docs = Path(__file__).parents[1] / "docs" / "commands.md"
-    text = docs.read_text(encoding="utf-8")
-    item = text.split("**See it as a web page:**")[1].split("**Morning summary:**")[0]
+    item = guide_part("dashboard")
     for part in ("--pulls", "gh api --paginate", "state=all", "per_page=100"):
         assert part in item
     assert "jq -s add" in item
@@ -872,9 +869,7 @@ def test_a_bad_first_try_writes_no_page(command, tmp_path, bad, old):
 
 
 def test_the_docs_describe_the_first_tries():
-    docs = Path(__file__).parents[1] / "docs" / "commands.md"
-    text = docs.read_text(encoding="utf-8")
-    item = text.split("**See it as a web page:**")[1].split("\n- **")[0]
+    item = guide_part("dashboard")
     assert HEADING in item
     assert "benchmark/first-builds.jsonl" in item
 
@@ -1057,8 +1052,7 @@ def test_the_tables_with_bars_can_get_narrow_on_a_phone(tries_page):
 
 def test_the_docs_describe_the_time_and_the_mistakes():
     root = Path(__file__).parents[1]
-    commands = (root / "docs" / "commands.md").read_text(encoding="utf-8")
-    item = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
+    item = guide_part("dashboard")
     assert TIME_HEADING in item
     assert MISTAKES_HEADING in item
     guide = (root / "docs" / "using-it.md").read_text(encoding="utf-8")
