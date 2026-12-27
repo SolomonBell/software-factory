@@ -181,6 +181,7 @@ explains the design.
 | [`examples/library-page`](../examples/library-page) | A web page for the made-up library, with its own small server and API |
 | [`examples/wine-columns`](../examples/wine-columns) | Four versions of a small wine model, and whether new columns or better settings help more than luck |
 | [`examples/c-memory`](../examples/c-memory) | A real memory mistake in an old C library, its repair, and how to see both |
+| [`examples/command-systems`](../examples/command-systems) | One sentence each about 4,000 terminal commands, and a small model that guesses which system a command is for |
 | [`.github`](../.github) | The forms for issues, and the checks that GitHub runs |
 | [`factory.toml`](../factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
 | [`schedule.toml`](../schedule.toml) | When the factory may work |
