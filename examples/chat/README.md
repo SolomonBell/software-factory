@@ -41,6 +41,7 @@ anna: Hello bob!
 
 - **To leave,** press Ctrl+C in your window. Ctrl+D works too (on Windows, Ctrl+Z and then Enter).
 - **To end the server,** press Ctrl+C in its window. Then the programs of all people end too.
+- **Pressing Ctrl+C several times** does the same as pressing it once.
 - **A message can appear in the middle of what you type.** It only looks untidy. Your line is still
   sent whole.
 - **If the port is used,** the server says so. A port is a number under which a program can be

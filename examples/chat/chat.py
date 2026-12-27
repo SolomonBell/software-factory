@@ -37,6 +37,7 @@ MOST_PEOPLE = 150  # Connections at once.
 MOST_WAITING = 256 * 1024  # Bytes that wait for one slow reader.
 HELLO_SECONDS = 10
 GOODBYE_SECONDS = 1
+CAN_BLOCK = hasattr(signal, "pthread_sigmask")  # Not on Windows.
 NAME = re.compile(r"[\w-]{1,20}")
 
 # Every reason that the server gives, and what the client says about it.
@@ -58,6 +59,43 @@ class Refused(Exception):
 
 class Broken(Exception):
     """Somebody broke the rules of the messages. It holds the reason, from ERRORS."""
+
+
+class CtrlC:
+    """Lets only the first Ctrl+C count. Every later one does nothing.
+
+    By default, each Ctrl+C raises KeyboardInterrupt wherever Python is at that moment.
+    The second one hits the cleanup after the first one, often in Python's own code,
+    where no `try` of this program can catch it. So this handler stays until the end.
+
+    It also blocks the signal, because at the very end Python takes all handlers away,
+    and then a Ctrl+C would kill the program. The block alone is not enough either: a
+    Ctrl+C that came just before it still calls the handler, and Windows has no block.
+    """
+
+    def __init__(self, action=None, even_if_ignored: bool = False) -> None:
+        self.pressed = False
+        self.action = action
+        self.even_if_ignored = even_if_ignored
+
+    def __call__(self, number, frame) -> None:
+        if self.pressed:
+            return
+        self.pressed = True
+        if CAN_BLOCK:
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})
+        if self.action:
+            self.action()
+
+    def __enter__(self) -> "CtrlC":
+        self.before = signal.getsignal(signal.SIGINT)
+        if self.even_if_ignored or self.before is signal.default_int_handler:
+            signal.signal(signal.SIGINT, self)
+        return self
+
+    def __exit__(self, *problem) -> None:
+        if not self.pressed:
+            signal.signal(signal.SIGINT, self.before)
 
 
 # The server. Everything runs in one thread and changes hands only at an `await`. So
@@ -241,7 +279,18 @@ async def hang_up(writer: asyncio.StreamWriter) -> None:
         writer.transport.abort()  # Does nothing if it is closed.
 
 
-async def run_server(port: int) -> None:
+async def run_server(port: int, ctrl_c: CtrlC) -> None:
+    loop, task = asyncio.get_running_loop(), asyncio.current_task()
+    ctrl_c.action = lambda: loop.call_soon_threadsafe(task.cancel)
+    if ctrl_c.pressed:  # Before there was an action.
+        ctrl_c.action()
+    try:
+        await listen(port)
+    finally:
+        ctrl_c.action = None  # It would fail after the end of the loop.
+
+
+async def listen(port: int) -> None:
     server = Server()
     try:
         port = server.open(port)
@@ -260,11 +309,11 @@ async def run_server(port: int) -> None:
 
 def serve(port: int) -> None:
     # A program that a script starts in the background can inherit "ignore Ctrl+C".
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-    try:
-        asyncio.run(run_server(port))
-    except KeyboardInterrupt:
-        print("The server has ended.")
+    with CtrlC(even_if_ignored=True) as ctrl_c:
+        try:
+            asyncio.run(run_server(port, ctrl_c))
+        except asyncio.CancelledError:
+            print("The server has ended.")
 
 
 # The client. The main thread waits for typed lines and is the only one that sends. A
@@ -360,16 +409,32 @@ def send_typed_lines(connection: socket.socket) -> None:
         connection.sendall(line + b"\n")
 
 
+def interrupt() -> None:
+    raise KeyboardInterrupt
+
+
+def start(thread: threading.Thread) -> None:
+    """Ctrl+C waits until the thread runs, and never goes to the thread itself."""
+    if not CAN_BLOCK:
+        thread.start()
+        return
+    before = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})
+    try:
+        thread.start()  # It inherits the block.
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, before)
+
+
 def join(name: str, port: int) -> None:
     connection, lines = connect(name, port)
     sys.stdout.reconfigure(errors="replace")  # For a terminal that lacks a letter.
     # Broken bytes come through here, and send_typed_lines refuses them.
     sys.stdin.reconfigure(errors="surrogateescape")
-    show(f"* You are in, {name}. Write a line and press Enter. Ctrl+C ends it.")
     leaving = threading.Event()
     thread = threading.Thread(target=receive, args=(lines, leaving), daemon=True)
-    thread.start()
     try:
+        show(f"* You are in, {name}. Write a line and press Enter. Ctrl+C ends it.")
+        start(thread)
         send_typed_lines(connection)
     except (EOFError, KeyboardInterrupt):
         leaving.set()
@@ -378,7 +443,11 @@ def join(name: str, port: int) -> None:
         except OSError:
             pass
     except OSError:
-        pass  # The connection broke. The thread says so and ends the program.
+        if thread.ident is None:
+            raise  # Nobody can read the greeting.
+        # Else the connection broke. The thread says so and ends the program.
+    if thread.ident is None:  # Ctrl+C came before its start.
+        return
     thread.join(2)
     if thread.is_alive():  # Such as a paused terminal, which would block a normal end.
         os._exit(0 if leaving.is_set() else 1)
@@ -405,7 +474,8 @@ def main(arguments: list[str] | None = None) -> None:
         if options.command == "server":
             serve(options.port)
         else:
-            join(options.name, options.port)
+            with CtrlC(interrupt):
+                join(options.name, options.port)
     except Refused as problem:
         sys.exit(f"Stopped: {problem}")
     except KeyboardInterrupt:
