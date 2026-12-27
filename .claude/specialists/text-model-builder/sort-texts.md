@@ -8,8 +8,9 @@ use: The task sorts texts into kinds, such as topics or spam.
    counted pieces of 3 to 5 letters if there are many spelling mistakes or long joined words.
 3. Fit the word list and the model together in one pipeline, so that cross-validation learns both
    from the training part only.
-4. Read the strongest words of each kind. Names, dates, signatures or the word for the kind itself
-   are a leak. Take them out, and see how far the score falls.
+4. Read the strongest words of each kind. A name, a date, a signature or the kind's own word is a
+   leak if it came in with the label or the source, or if new texts won't have it. Then take it
+   out, and see how far the score falls. Otherwise it stays: a real invoice says "invoice".
 5. Few examples: numbers for whole texts from a trained language model that runs on this computer,
    and a linear model on them. Compare on the same splits.
 6. Read 20 mistakes that the model was sure of. Many will be wrong labels or texts that fit two

@@ -30,8 +30,10 @@ use: The task trains or uses a model that reads text, such as sorting messages b
 
 Stop and say so, instead of guessing, when:
 
-- the texts hold private things about people, and the task doesn't say that they may be used
-- two people would often give the same text different labels. Label 30 yourself, and compare
+- texts with private things about people would leave this computer, or the model should guess such
+  things, and the task doesn't say that it may
+- it isn't clear what the kinds mean, even after reading the texts. If only some labels differ from
+  yours, count them in the report and go on
 
 Say in the report the score next to the simple model's, for each class with its number of texts,
 how many texts were cut, three made-up examples of typical mistakes, and for which languages and

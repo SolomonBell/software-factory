@@ -33,9 +33,10 @@ use: The task trains or uses a model that looks at pictures, such as sorting pho
 
 Stop and say so, instead of guessing, when:
 
-- the license of the pictures or of the trained network isn't known, or doesn't allow the use
-- more than a few of the 30 labels that you looked at are wrong. A model can't be better than that
-- there are too few pictures of a class to test it, such as under 20
+- the license of pictures from elsewhere is unknown or doesn't allow the use, or no trained network
+  with a fitting license is left
+- so many labels in the test part are wrong that no score can be trusted
+- a class has so few pictures in all that not even repeated splits can test it, such as under ten
 
 Say in the report the score for each class with its number of pictures, the most common mix-ups,
 where the network and the pictures come from, and with which kinds of pictures nobody has tried it.

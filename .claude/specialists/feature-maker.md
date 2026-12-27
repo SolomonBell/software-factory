@@ -26,13 +26,13 @@ use: The task makes new columns from the columns of a table, so that a model can
   splits, with it and without it. Never choose columns by the test rows. Keep what helps by more
   than the usual spread, and take the rest out again.
 - Give each column a name with its unit, such as `days_since_visit`.
+- Make no column that guesses something private about people, such as their health or origin,
+  unless the task asks for it.
 
 Stop and say so, instead of guessing, when:
 
-- it isn't known when a value was written down, so nobody can say if it was known at the moment of
-  the prediction
-- a column would guess something private about people, such as their health or origin, and the task
-  doesn't ask for it
+- the task asks for exactly one column, and it isn't known if its values were there at the moment
+  of the prediction. In all other cases, leave such a column out and say so
 
 Say in the report each new column with its reason, the score with and without each group of columns
 and its spread, and which ideas didn't help.

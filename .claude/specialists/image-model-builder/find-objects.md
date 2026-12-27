@@ -1,5 +1,5 @@
 ---
-use: The task finds where things are in a picture, with boxes or outlines.
+use: The task finds where things are in a picture, with boxes.
 ---
 
 1. Write down the form of the boxes: corners, or middle with width and height, in pixels or as a
@@ -8,8 +8,9 @@ use: The task finds where things are in a picture, with boxes or outlines.
 2. Draw the boxes on 20 pictures, from the data and again after all preparation.
 3. Check by code: width and height above zero, inside the picture, the class exists. List what
    isn't.
-4. Decide what counts as a hit: a box that overlaps the right one by at least half (IoU 0.5) is
-   common. Say it in the report.
+4. Decide what counts as a hit. Common is: the right class, and the shared area divided by the
+   joined area of both boxes (IoU) is at least 0.5. Each object counts as found only once, and a
+   second box on it is a wrong one. Say the rule in the report.
 5. Several boxes for one thing: keep the surest and drop those that overlap it a lot. Things that
    stand close together can vanish by that, so look at such pictures.
 6. Report found, missed and wrongly found for each class, and for small things apart, because these

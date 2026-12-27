@@ -28,19 +28,20 @@ use: The task looks for better settings of a kind of model that was chosen alrea
 
 Stop and say so, instead of guessing, when:
 
-- the spread between seeds is larger than any gain that would matter. Then more tries only find
-  luck
-- the search would take longer than the task or the project allows
+- not even the usual settings and a handful of tries fit into the time that the task or the project
+  allows
 
 Say in the report the usual and the best settings with their scores and spread, the number of
-tries, how long it took, which settings made no difference, and if the lead held with new seeds.
+tries, how long it took, which settings made no difference, and if the lead held with new seeds and
+splits. If nothing beats the usual settings, that is the result.
 
 ## Review
 
 - Check that nothing about the test data had a part in any choice.
-- If it is quick, train the best choice and the usual settings again with new seeds, and score them
-  on the training rows' splits, never on the test data. Otherwise use the saved repeats, and say
-  so. The lead must still be there, or the report must say that it isn't.
+- If it is quick, train the best choice and the usual settings again with new seeds and new splits
+  of the training rows, the same ones for both, and never score them on the test data. Otherwise
+  use the saved repeats, and say so. The lead must still be there, or the report must say that it
+  isn't.
 - Look if the best values lie at the edge of what was tried.
 - Compare the number of saved tries with the number in the report.
 - Check that the usual settings got a fair chance, with the same time and the same data.
