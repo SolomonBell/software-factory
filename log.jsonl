@@ -792,3 +792,4 @@
 {"at": "2026-12-27T06:07:32.937374+00:00", "run": "20261227-0127-350a", "event": "changes", "task": 15, "project": "SolomonBell/testidea", "why": ["missed-case: Holding Escape on Undo repeats the key in the next place, which closes an open form without saving or empties the search"]}
 {"at": "2026-12-27T06:07:35.785434+00:00", "run": "20261227-0127-350a", "event": "build", "task": 15, "project": "SolomonBell/testidea", "model": "opus", "specialists": ["accessibility-fixer"]}
 {"at": "2026-12-27T06:08:53.408397+00:00", "run": "20261227-0127-350a", "event": "check", "task": 15, "project": "SolomonBell/testidea"}
+{"at": "2026-12-27T06:09:00.109588+00:00", "run": "20261227-0127-350a", "event": "publish", "task": 15, "project": "SolomonBell/testidea"}
