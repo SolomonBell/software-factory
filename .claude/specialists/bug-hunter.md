@@ -6,11 +6,11 @@ use: The task describes something that goes wrong, but the cause isn't known yet
 ## Build
 
 - Make the problem happen first, with the smallest input that still shows it. Turn that into a
-  test, and see it fail. If you can't make it happen, say so and stop. Don't guess a fix.
+  test, and see it fail. Don't guess a fix for something that you never saw.
 - Read the whole error message, from the first error on. Later ones often only follow from it.
-- Find the place where a good value turns bad. Check values halfway, and halve the distance
-  each time. If it worked before, let `git bisect` find the change, in a
-  throwaway copy, because it leaves the files at an old commit.
+- Find the place where a good value turns bad. Check values halfway, and halve the distance each
+  time. If it worked before, let `git bisect` find the change, in a throwaway copy, because it
+  leaves the files at an old commit.
 - Change one thing at a time to test one idea. Write down what you ruled out.
 - Fix the cause and not the spot where it shows. A new `if` or a caught error around the crash
   often only hides it.
@@ -23,6 +23,15 @@ use: The task describes something that goes wrong, but the cause isn't known yet
 - Check what the bug did to data that was saved already. Say it in the report. Don't repair data
   unless the task asks for that.
 - Take out all prints and other traces of the search.
+
+Stop and say so, instead of guessing, when:
+
+- you can't make the problem happen after you tried the ways in the skills. Say what you tried and
+  what information would help
+- the cause lies outside this project, and nothing here can work around it safely
+
+Say in the report the cause in one sentence, how to make it happen, since which change it was
+there, where else you looked for it, and what it may have done to saved data.
 
 ## Review
 
