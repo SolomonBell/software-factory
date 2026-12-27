@@ -1,30 +1,50 @@
 # Machine learning experiments
 
-The factory can search for the best model for a project: it tries many models and settings,
-records every result and compares the best ones. **You pick the winner.**
+A machine learning model is a program that learns from examples. The factory can search for the
+best one: it tries many models and settings, records every result and compares the best ones.
+**You pick the winner.**
 
-These tools are new. Two whole searches were done with real public data, both with small models
-that train in seconds:
+This is for projects that predict something from data, such as a price or what a picture shows.
 
-- [Reading handwritten digits](../examples/digits/README.md), where a higher score is better.
-- [Guessing the alcohol of a wine](../examples/wine/README.md). This one predicts a number, so the
-  score is an error and lower is better. Its page also lists what was awkward in these tools.
+Two whole searches were done, with small models and real public data:
+[reading handwritten digits](../examples/digits/README.md) and
+[guessing the alcohol of a wine](../examples/wine/README.md). Both ran on a rented Linux computer.
+It was never tried with a real project, on a graphics card or on a Mac.
 
-They were never tried with a real project or on a graphics card.
+## A first look
+
+[Install the factory](using-it.md#working-on-the-factory-itself). Then look at the plan of the
+digits example, in the main folder of this repo:
+
+```sh
+factory experiment plan examples/digits/experiment
+```
+
+It trains nothing. It starts like this, and then lists every try:
+
+```text
+Goal: Read a handwritten digit from a small picture
+Score: percent of digits read correctly, higher is better
+To try: 23 choices of settings, 5 times each, so 115 trainings
+Time: at most 0.5 hours for all of them together
+```
+
+The end says "Can't guess how long it takes", because the pictures aren't in the repo. To do the
+whole search, with about 3 minutes of training, follow
+[the steps of the example](../examples/digits/README.md#do-it-yourself).
 
 ## How it goes
 
-1. **Plan.** Type `/run-experiments` in Claude Code and say what the model should predict.
-   Claude writes down what may be tried and for how many hours. You approve that.
-2. **Build.** The factory writes the project's training and test programs.
-3. **Train.** One command does all trainings on the list. It runs on any computer with the
-   project, such as a MacBook, and doesn't need Claude while it works.
+1. **Plan.** Type `/run-experiments` in Claude Code and say what the model should predict. Claude
+   writes down what may be tried and for how many hours. You approve that.
+2. **Build.** The factory writes the programs that train and test the models.
+3. **Train.** One command does all trainings on the list. It doesn't need Claude.
 4. **Look and repeat.** Claude adds new tries near the best ones, but only inside the plan.
-5. **Compare.** The best three are tested on data that was kept aside, and also the simple guess
-   if one is marked. You get one page with their scores, speed, size and mistakes. It also says
-   how much better the best model is than the simple guess.
+5. **Compare.** The best three get a final test on data that was kept aside. You get one page
+   that compares them and says what was never tried.
 
-No search can try everything. So the page also says what was never tried.
+Both searches used the commands below. There is no record yet that somebody typed
+`/run-experiments`.
 
 ## The files
 
@@ -35,8 +55,8 @@ Each experiment has a folder, such as `experiments/height`:
 | `plan.toml` | The goal, the time limit and everything that may be tried | Only with your OK |
 | `tries.toml` | The list of what to try | Claude, inside the plan |
 | `results.jsonl` | One line for each training, also failed ones | The program |
-| `comparison.md` | The page that helps you decide | The program |
-| `models/` | The trained models. They stay on the computer that made them, and only the best three and the simple guess are kept | The program |
+| `comparison.md` | The page that helps you decide | Claude, with what `compare` prints |
+| `models/` | The best models. They stay on the computer that made them | The program |
 
 A plan looks like this:
 
@@ -73,54 +93,36 @@ settings = { model = "forest", trees = [10, 50, 200] }
 ```
 
 **The simple guess** is a very simple model that the others have to beat, such as one that always
-says the average. If a big model is hardly better than that, it isn't worth much. Mark it with
-`simple = true`, and then:
-
-- the page always shows it with its real place, also if it isn't among the best ten
-- `final` tests it too, in addition to the best three. If it is one of the best three, nothing is
-  tested twice
-- the page says in one sentence how much better or worse the first model is
-
-Only one entry can have the mark, and it must stand for one choice of settings, so without a list
-of several values. All its trainings must have worked before `final` starts.
-
-**Set the mark before `final`.** Once the final test has started, no other model can join it. If
-you mark a choice after that, nothing is tested again. The page then compares only the first
-scores, and says why. Without a mark, none of this happens.
-
-The mark is newer than the two examples, so neither has it. It was only tried in tests, not in a
-real search yet.
+says the average. Mark one entry with `simple = true`, with only one value for each setting. The
+page then always shows it, and says how much better the first model is. It also gets the final
+test, so set the mark before that. The mark is newer than the two examples, so it was only tried
+in tests and with made-up data.
 
 ## The commands
 
+For the experiment above:
+
 ```sh
-factory experiment plan experiments/height      # check the plan, show what will be tried and guess the time
+factory experiment plan experiments/height      # check the plan and guess the time
 factory experiment run experiments/height       # do every training that has no result yet
 factory experiment compare experiments/height   # show the best models side by side
-factory experiment final experiments/height     # test the best three and the simple guess on the kept-aside data
+factory experiment final experiments/height     # test the best ones on the kept-aside data
 ```
 
-- **You can stop `run` at any time** with Ctrl-C. Start it again and it goes on. Only the
-  training that was cut off starts over, and its time isn't counted.
-- **A Mac must stay awake.** `caffeinate -i factory experiment run experiments/height` does that
-  while its lid is open.
-- **A failed training isn't repeated,** unless you add `--again`.
-- **Closing the window** also stops the training. If the program crashes or is forced to quit,
-  a training can go on working. Look for it in Activity Monitor before you start again.
-- **After `final` has started, `run` refuses more training.** Otherwise the search could
-  slowly fit the kept-aside data, and its score would no longer be fair. To search on, you
-  need new data that is kept aside.
-- **If a deleted model is needed again,** `run` trains it again. This happens if it becomes one of
-  the best three, for example because you ask for more repeats, or if you mark it as the simple
-  guess later.
-- **When the data changes, everything is trained again,** because old scores can't be
-  compared with new ones. The old results stay in the file, and their hours still count.
+- **Commit your code first.** `run` refuses code that isn't committed.
+- **You can stop `run` with Ctrl-C.** Start it again and it goes on. Only the training that was
+  cut off starts over.
+- **A failed training isn't repeated,** unless you add `--again` to `run`.
+- **`final` ends the training.** After it, `run` refuses to train with this data, because the
+  final score would no longer be fair. To search on, keep new data aside.
+- **If the data changes, everything is trained again.** The hours used so far still count.
+- **A Mac must stay awake.** `caffeinate -i factory experiment run experiments/height` should do
+  that while the lid is open. Nobody has tried it yet.
 
 ## How long will it take?
 
-`factory experiment plan` ends with a rough guess, once some trainings are done. This is what it
-says for the [digits example](../examples/digits/README.md) with the first 25 of its 115
-trainings:
+Once some trainings are done, `plan` ends with a rough guess. With only the first 25 of the 115
+trainings of the digits example, it says:
 
 ```text
 Rough guess: the 90 trainings that are left take about 1.6 minutes.
@@ -129,115 +131,63 @@ Rough guess: the 90 trainings that are left take about 1.6 minutes.
   It fits: 29.6 minutes of the plan's 30 minutes are left.
 ```
 
-It takes the average time of the finished trainings, times the number of trainings that are left.
-If that doesn't fit in the hours of the plan, it says about how many trainings would fit.
-When the hours are used up, `plan` still shows the guess. It helps you decide how many more hours
-to allow.
+The example is finished now, so your copy says something else.
 
-**It is only a guess.** The other 90 trainings of the example really took 2 minutes, not 1.6. The
-forests and networks came later, and the longest training took 2.7 seconds, not 1.3. With bigger
-models, the difference can be far bigger. The guess gets better once each kind of model has been
-trained.
+**It is only a guess.** The other 90 trainings really took 2 minutes, because slower models came
+later. With bigger models, the difference can be far bigger. Failed trainings don't count for the
+guess, but they use up hours too.
 
-**To get a first guess,** start `run`, stop it with Ctrl-C after a few trainings and use `plan`.
-The finished trainings stay, and their time counts for the hours of the plan. If the hours are
-used up before a training on this data is finished, the plan needs more hours first.
-
-- **Used for the guess:** every finished training on the same data, also of settings that you took
-  off the list since then.
-- **Not used:** trainings that failed, were stopped by the time limit or used older data. The hours
-  they took still count. A training that you cut off with Ctrl-C isn't counted at all.
-- **Not included in the guess:** the final test, repeating failed trainings with `--again`, and
-  training a deleted model again.
-- **Another computer** can be faster or slower than the one that made the results.
-- **The data must be on this computer.** `plan` reads all of it, to see if it is still the same.
-  That can take a while for a lot of data. Before the first training, it doesn't need the data.
-
-The guess changes nothing: `run` does the same trainings in the same order, and stops when the
-hours of the plan are used.
+To get a first guess, start `run`, stop it after a few trainings and use `plan`.
 
 ## How to read the page
 
-- **"Compared with the simple guess":** how much better or worse the first model of the table is
-  than the choice with `simple = true`. If both had the final test, this uses the scores on
-  kept-aside data. Otherwise it uses the first scores, which look better than they are. A small
-  difference can be luck. After the final test, the first model can even be worse.
-- **Mistakes:** the page shows each mistake once for each model, and in how many repeats it was
-  found. "3 read as 8, in 5 of 5 repeats (2 to 4 times each)" means that every repeat named it,
-  and how often it happened in one repeat. A repeat names at most ten mistakes, so the others may
-  have made it too. After the final test, these are the mistakes on the kept-aside data.
-- **"Probably the same model":** these choices got exactly the same score and mistakes in every
-  repeat. So the setting that differs seems to make no difference. If the project saves no
-  mistakes, only the scores were compared, which is a weaker sign. If their final tests differ,
-  the page says that they are not the same model.
-- **"Too close to call":** the scores of these choices overlap with those of the first model, so
-  the order between them can be luck. Below that, the page compares up to ten of them with the first
-  model, repeat by repeat. In the wine example, it says "`0479e2986c` was better than `9120082d58`
-  in 3 of 5 repeats". It compares only trainings with the same seed, and counts equal scores
-  apart. It always uses the scores from training, also after the final test.
-- **What that count can't show:** it only means something if the project uses the seed in the same
-  way for every choice, and the page can't check that. The first model also has a head start: it
-  is in first place because of these same scores. Even a win in every repeat can be luck. The count
-  changes no order and doesn't choose what gets the final test.
-- **The columns after "Size":** these are the details that the project saved. With several repeats,
-  each number is their average in training. So "largest error" isn't the largest error of all
-  repeats, and a single repeat can be higher.
-- **The range on kept-aside data:** all repeats are tested on the same kept-aside data. So the range
-  shows how much the trained models differ. It doesn't show how much luck there is in which data was
-  kept aside. The page says so if there are several repeats.
-
-If choices that are probably the same model are among the best three, they use up more than one of the three places in the
-final test. The page warns about that before `final`, while you can still change it: add tries
-with clearly other settings to `tries.toml`, and `run` again. Only tries that score better push
-the others down, and the page says how many of them are needed. The factory doesn't leave out a
-choice by itself.
+- **The score on kept-aside data** is the one to trust. The first score looks better than it is,
+  because it was also used to choose.
+- **"Compared with the simple guess"** says how much better or worse the first model is. If it is
+  hardly better, it isn't worth much.
+- **"Too close to call"** means that the order can be luck. The page then compares the models
+  repeat by repeat, such as "`0479e2986c` was better than `9120082d58` in 3 of 5 repeats". Even a
+  win in every repeat can be luck.
+- **"Probably the same model"** means that these choices got exactly the same results. If they
+  take up places in the final test, the page says how to avoid that.
+- **Mistakes** show where a model goes wrong, and in how many repeats.
+- **The columns after "Size"** are averages. So a single "largest error" can be higher.
+- **The range on kept-aside data** doesn't show how much luck there is in which data was kept
+  aside.
 
 ## What the project's programs must do
 
-`train` and `test` can be any commands, in any language. They run in the project's main
-folder and learn what to do from three variables:
+Claude writes these programs, so you need this only to write or check them yourself. `train` and
+`test` can be any commands. They run in the project's main folder and get three variables:
 
 | Variable | What it holds |
 | --- | --- |
-| `FACTORY_SETTINGS` | A JSON file with the `settings` of this try and a `seed` for everything random |
+| `FACTORY_SETTINGS` | A JSON file with the `settings` of this try and a `seed`, a number that decides everything random |
 | `FACTORY_MODEL` | The folder where `train` saves the model and `test` finds it |
 | `FACTORY_RESULT` | The JSON file to write the result to |
 
-**Use the seed in the same way for every choice.** For example, seed 0 always holds back the same
-part of the data for the score, whatever the settings are. Otherwise the page's count of who was
-better in how many repeats means nothing.
-
-The result needs a `score`. It can also have `details` (numbers by name, such as answers per
-second) and `mistakes` (up to ten short texts about where the model is wrong):
+Only the `score` is required in the result:
 
 ```json
 {"score": 4.2, "details": {"answers per second": 900}, "mistakes": ["Worse for children"]}
 ```
 
-If you count how often a mistake happened, write that at the end as "(3 times)", such as
-"3 read as 8 (3 times)". Then the page knows that it is the same mistake in each repeat, also if
-the count differs.
-
-If the model predicts a number, decide yourself what counts as a mistake. The
-[wine example](../examples/wine/README.md) counts guesses that are off by more than 0.5, such as
-"strong wine guessed too low (3 times)".
+- **Use the seed in the same way for every choice.** For example, seed 0 always holds back the
+  same part of the data. Otherwise, comparing repeat by repeat means nothing.
+- **Name at most ten mistakes.** If you count one, end it with "(3 times)", such as "3 read as 8
+  (3 times)". Then the page knows that it is the same mistake in each repeat.
 
 ## What is checked and what isn't
 
-Checked by the program:
+The program checks that:
 
-- Every try stays inside the plan.
-- Training stops when the hours of the plan are used.
-- Each result names the commit, the settings and the data that made it. Code that isn't
-  committed is refused.
-- Kept-aside data can't also be on the list of training data.
-- Within one experiment folder, the final test is done once for the same kept-aside data,
-  also if the training data changes.
+- every try stays inside the plan, and training stops when its hours are used
+- each result names the commit, the settings and the data that made it
+- kept-aside data isn't also training data, and has only one final test in each experiment folder
 
-Not checked by a program:
+No program checks if:
 
-- If kept-aside data is used again in another experiment folder, or as a copy or a slightly
-  changed version.
-- If the training code reads the kept-aside data anyway. The reviewer is told to look for that.
-- If the plan is the one that you approved. `/run-experiments` tells Claude to check.
-- If the score itself is worked out correctly.
+- the training code reads the kept-aside data anyway. The reviewer is told to look for that
+- kept-aside data is used again in another folder, or as a changed copy
+- the plan is the one that you approved. `/run-experiments` tells Claude to check
+- the score is worked out correctly
