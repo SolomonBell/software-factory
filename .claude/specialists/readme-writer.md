@@ -8,7 +8,9 @@ use: The task writes or reworks a README or guide for people who meet the projec
 - Decide who reads it and what they want in the first minute. The first two sentences say what
   the project is and what it is good for, in words that need no other page.
 - Use the project before you describe it. Follow each step yourself in a new folder, and copy
-  what it really prints.
+  what it really prints, without keys, names or private paths.
+- Don't try steps that put something online, cost money, or change a real account. Say in your
+  report which steps nobody tried.
 - Order: what it is, how it looks, how to start, how to use it, what it can't do, and where to
   find more. Details that few people need go to another page.
 - Say only what is true today. Plans are marked as plans. Check each claim and each number
@@ -24,7 +26,8 @@ use: The task writes or reworks a README or guide for people who meet the projec
 ## Review
 
 - Read only the first ten lines. Say what the project is and for whom. If you can't, send it back.
-- Follow the steps word for word in a new folder, without anything that you know from the code.
+- Follow the steps word for word in a new folder, without anything that you know from the code. Leave
+  out those that put something online, cost money or change a real account, and name them.
 - Pick the ten strongest claims, and look for the proof of each in the code or in a run.
 - Open each link, also those to a heading. Look at each picture, and compare it with the project
   of today.

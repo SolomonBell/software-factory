@@ -17,8 +17,9 @@ use: The task finds out if a trained machine learning model can be trusted, such
   how much better the model is.
 - Never give one number alone. With few rare cases, 99 percent right can be worthless. Show the
   mistakes by kind, and what each kind costs.
-- Say how sure the score is: repeat with other seeds and splits, or draw the test rows again many
-  times. Name the number of test rows.
+- Say how sure the score is. Train again for each new seed and split, keep groups together and time
+  in order. Never score a saved model on a new split, because it has seen some of those rows. If
+  you can't train again, only draw the test rows again many times. Name their number.
 - Split the score by groups that matter, such as age, place or kind of device. Give the size of each
   group, and don't conclude anything from a handful of rows.
 - If the model gives chances, check them: of all cases with 80 percent, about 80 in 100 must come true.
@@ -32,7 +33,8 @@ use: The task finds out if a trained machine learning model can be trusted, such
 
 - Work out the main score yourself from the saved answers, with your own code.
 - Look for rows that are in both parts, exactly and nearly.
-- Train the same model on shuffled answers in a throwaway copy, if that is quick. A score better
-  than guessing means a leak.
+- If it is quick, train the same model several times on shuffled answers in a throwaway copy. A score
+  that is clearly better than guessing is a warning. A normal one doesn't rule out a leak, such as
+  a column that holds the answer.
 - Pick the smallest group in the report, and check how many rows it has.
 - Look for sentences that say more than the numbers do, such as "causes", "fair" or "proves".

@@ -16,7 +16,8 @@ use: The task makes something faster or lets it use less memory, such as a slow 
 - Find out how the time grows: measure with 10 times and 100 times the data.
 - Doing less work beats doing the same work faster.
 - Save results for later only if you can say when they get old, how much memory they take and who
-  clears them. Most mistakes of this kind come from there.
+  clears them. Everything that the result depends on belongs in its key, such as the user, their
+  rights and the language. Otherwise one person sees what belongs to another.
 - Results stay the same, down to the order and the last digit, unless the task allows otherwise.
 - Stop when the goal of the task is reached. Take out changes that didn't measurably help.
 - Report before and after, with the command that anyone can use to measure it again.
@@ -27,6 +28,7 @@ use: The task makes something faster or lets it use less memory, such as a slow 
   must be clearly larger than the spread.
 - Compare the results of old and new on many inputs, also odd ones.
 - Try very small data. A clever way must not make the normal case slower.
-- If results are saved for later, change the source and see that the new result comes.
+- If results are saved for later, change the source and see that the new result comes. If there are
+  users, ask for the same thing as two different ones.
 - Look at the memory too, with large data.
 - Check that no test, check or feature was dropped to win time.

@@ -1,6 +1,6 @@
 ---
 name: package-updater
-use: The task moves a project to newer versions of packages, a language or tools that it uses, or takes out one that it doesn't need. Not for adding a new package for a feature.
+use: The task moves a project to newer versions of packages, a language or tools that it uses, also when the old one has a known security hole, or takes out one that it doesn't need. Not for adding a new package for a feature.
 ---
 
 ## Build
@@ -20,13 +20,18 @@ use: The task moves a project to newer versions of packages, a language or tools
 - Warnings about things that will go away soon belong to the task if the update brought them.
 - Tests prove little about a package that they never use. Try what it does by hand.
 - To take a package out, search for its import, its command and its settings first.
-- If an update needs more than small changes, leave that package as it is and say what it would take.
+- Make all changes in the code that the named update needs. If that goes beyond the plan, stop and
+  say what it would take. Leave packages alone that the task doesn't name.
+- The version of a language or tool often stands in several places: settings, a version file, a
+  container file, the checks on GitHub, the guide. Search for the old number everywhere. Name
+  the places that you may not change.
 
 ## Review
 
 - Install from nothing in a new environment, and run all tests. Your old environment can hide a
   missing package.
 - Compare the lock file before and after. Name each package that is new, gone or older than before.
+- Search for the old version number yourself.
 - Check three points in the lists of changes against the code yourself.
 - Use the parts of the project that need the updated packages, without the tests.
 - Read the output of the tests and the build for new warnings.
