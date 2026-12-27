@@ -8,6 +8,7 @@ with the results, how sure they are, and what nobody tried.
 | [Penguins](penguins/README.md) | A messy table, cleaned and drawn, a model that guesses the sex of a penguin, and [a one-page report](penguins/report.md) | Data cleaner, chart maker, table model builder, model checker, report writer, package updater | Python 3.12, packages |
 | [Library](library/README.md) | A database, moved to a better structure without losing anything | Database designer, SQL writer | Python 3.11 |
 | [Library page](library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder | Python 3.11, a browser |
+| [Library sign-in](library-login/README.md) | The same page, where only signed-in staff can return a book. An example to learn from, not ready for a real website | Login builder, secret keeper | Python 3.11, a browser |
 | [Conference](timetable/README.md) | A plan with as few time slots as possible, and the proof | Algorithm solver | Python 3.11 |
 | [Cafe](waiting-line/README.md) | A waiting line, imitated with one and with two people serving | Simulation builder | Python 3.11 |
 | [Chat](chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder, bug hunter | Python 3.11 |
