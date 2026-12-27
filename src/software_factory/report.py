@@ -244,8 +244,8 @@ def _step_line(by_task: dict[int, list[Entry]]) -> list[str]:
     if not total:
         return []
     whole = minutes(total)
-    amounts = _split(whole, list(times.values()))
-    shares = _split(100, list(times.values()))
+    amounts = split(whole, list(times.values()))
+    shares = split(100, list(times.values()))
     parts = ", ".join(
         f"{step} {amount} min ({share}%)"
         for step, amount, share in zip(times, amounts, shares, strict=True)
@@ -253,7 +253,7 @@ def _step_line(by_task: dict[int, list[Entry]]) -> list[str]:
     return [f"Total working time {whole} min: {parts}"]
 
 
-def _split(whole: int, parts: list[timedelta]) -> list[int]:
+def split(whole: int, parts: list[timedelta]) -> list[int]:
     """Share a whole number out by the size of the parts, so it adds up exactly.
 
     What rounding down leaves over goes to the parts that lost the most, and on a tie

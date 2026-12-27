@@ -501,8 +501,8 @@ def _step_times(by_task: dict[int, list[Entry]], level: int) -> str:
     if not total:
         return f"{heading}\n<p>No working time is in the log yet.</p>"
     whole = report.minutes(total)
-    amounts = report._split(whole, list(times.values()))
-    shares = report._split(100, list(times.values()))
+    amounts = report.split(whole, list(times.values()))
+    shares = report.split(100, list(times.values()))
     note = (
         f"Total working time {whole} min. This is time, not Claude usage. Tasks "
         "that were built at the same time each count in full."

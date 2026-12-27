@@ -57,7 +57,7 @@ def pick(
     if not schedule and not ignore_schedule:
         raise Stop("no schedule is set")
     issues = [item for item in items if "head" not in item]
-    in_review = {_branch(item) for item in items if "head" in item}
+    in_review = {branch_of(item) for item in items if "head" in item}
     _check_pause(issues, now, schedule)
     _check_undo(in_review)
     _check_other_runs(entries, run, now)
@@ -71,8 +71,8 @@ def pick(
 
     waiting, too_many = [], []
     entries_here = runlog.of(entries, project)
-    for number in _ready(issues):
-        history = _since_last_result(entries_here, number)
+    for number in ready_numbers(issues):
+        history = since_last_result(entries_here, number)
         if history is None or f"claude/factory-{number}" in in_review:
             continue
         attempts = sum(entry.event == runlog.START for entry in history)
@@ -123,7 +123,7 @@ def pick_project(
     # The factory itself is broken or paused, so it works nowhere.
     items = lists[home.name.lower()]
     _check_pause([item for item in items if "head" not in item], now, schedule)
-    _check_undo({_branch(item) for item in items if "head" in item})
+    _check_undo({branch_of(item) for item in items if "head" in item})
 
     if beside:
         listed = [p for p in listed if p.name.lower() == beside[0].lower()]
@@ -152,7 +152,7 @@ def pick_project(
             continue
         here = runlog.of(entries, name)
         last = max((entry.at for entry in here if entry.task), default=None)
-        is_new = not _since_last_result(here, chosen.task)
+        is_new = not since_last_result(here, chosen.task)
         priority, *rest = projects.urgency(project, last)
         # Unfinished work comes first among projects with the same priority.
         found.append(((priority, is_new, *rest), project, chosen))
@@ -170,7 +170,7 @@ def _why_nowhere(reasons: list[tuple[str, str]]) -> str:
     return "; ".join(f"{name}: {reason}" for name, reason in reasons)
 
 
-def _branch(pull: dict) -> str | None:
+def branch_of(pull: dict) -> str | None:
     """The branch of a pull request, unless it comes from someone's copy."""
     head, base = pull["head"], pull["base"]
     is_ours = head["repo"] and head["repo"]["id"] == base["repo"]["id"]
@@ -203,7 +203,7 @@ def _unfinished(entries: list[Entry], run: str) -> set[tuple[str | None, int]]:
     return {
         (name, task)
         for name, task in _started_by(entries, run)
-        if _since_last_result(runlog.of(entries, name), task)
+        if since_last_result(runlog.of(entries, name), task)
     }
 
 
@@ -300,7 +300,8 @@ def _check_limit(
         raise Stop(f"tonight's limit of {limit} tasks is reached")
 
 
-def _ready(issues: list[dict]) -> list[int]:
+def ready_numbers(issues: list[dict]) -> list[int]:
+    """The numbers of the tasks that are approved and complete."""
     numbers = []
     for issue in issues:
         try:
@@ -310,7 +311,7 @@ def _ready(issues: list[dict]) -> list[int]:
     return numbers
 
 
-def _since_last_result(entries: list[Entry], number: int) -> list[Entry] | None:
+def since_last_result(entries: list[Entry], number: int) -> list[Entry] | None:
     """The unfinished work on a task. None if its pull request is waiting."""
     history: list[Entry] = []
     for entry in entries:
