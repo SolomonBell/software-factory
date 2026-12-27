@@ -57,8 +57,9 @@ own](docs/your-specialists.md).
 By December 27, 2026, thirteen have done a real task. For example, the data cleaner cleaned
 [a table of penguins](examples/penguins/README.md), the security hole fixer made TestIdea run only
 its own files, and the database designer and the SQL writer planned
-[a small library](examples/library/README.md) and answered questions with it. The others are
-written and reviewed, but not tried.
+[a small library](examples/library/README.md) and answered questions with it. The algorithm solver
+planned [a small conference](examples/timetable/README.md) with as few time slots as possible.
+The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.

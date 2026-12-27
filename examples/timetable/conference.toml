@@ -1,0 +1,106 @@
+# A small conference for timetable.py. Everything is made up: no person, talk or room is real.
+
+# The name of each room and how many seats it has.
+[rooms]
+"Big hall" = 150
+Library = 80
+Studio = 60
+Attic = 40
+
+# One part like this for each talk. "groups" are the people who want to hear it, and "seats" is
+# how many seats it needs.
+[[talks]]
+title = "Painting a sunrise"
+speaker = "Ada Applebee"
+groups = ["painters"]
+seats = 100
+
+[[talks]]
+title = "Songs for an exam week"
+speaker = "Ben Biscuit"
+groups = ["singers", "students"]
+seats = 50
+
+[[talks]]
+title = "Bread without a recipe"
+speaker = "Cleo Cloud"
+groups = ["bakers"]
+seats = 50
+
+[[talks]]
+title = "Paint your own bike"
+speaker = "Dan Dandelion"
+groups = ["cyclists", "painters"]
+seats = 100
+
+[[talks]]
+title = "Cycling with a child"
+speaker = "Ben Biscuit"
+groups = ["cyclists", "parents"]
+seats = 40
+
+[[talks]]
+title = "The patient sourdough"
+speaker = "Eve Eggplant"
+groups = ["bakers"]
+seats = 40
+
+[[talks]]
+title = "Collecting seeds by bike"
+speaker = "Eve Eggplant"
+groups = ["gardeners", "cyclists"]
+seats = 70
+
+[[talks]]
+title = "Cakes from the garden"
+speaker = "Dan Dandelion"
+groups = ["bakers", "gardeners"]
+seats = 120
+
+[[talks]]
+title = "How to take notes"
+speaker = "Cleo Cloud"
+groups = ["students"]
+seats = 70
+
+[[talks]]
+title = "Cheap bikes for students"
+speaker = "Cleo Cloud"
+groups = ["cyclists", "students"]
+seats = 70
+
+[[talks]]
+title = "Baking with children"
+speaker = "Dan Dandelion"
+groups = ["bakers", "parents"]
+seats = 100
+
+[[talks]]
+title = "Moving out of home"
+speaker = "Finn Firefly"
+groups = ["parents", "students"]
+seats = 20
+
+[[talks]]
+title = "A choir for beginners"
+speaker = "Gus Gumboot"
+groups = ["singers", "students"]
+seats = 120
+
+[[talks]]
+title = "Sing louder"
+speaker = "Hana Honeybee"
+groups = ["singers"]
+seats = 30
+
+[[talks]]
+title = "Songs for tomatoes"
+speaker = "Ben Biscuit"
+groups = ["gardeners", "singers"]
+seats = 30
+
+[[talks]]
+title = "Lullabies that work"
+speaker = "Dan Dandelion"
+groups = ["singers", "parents"]
+seats = 70
