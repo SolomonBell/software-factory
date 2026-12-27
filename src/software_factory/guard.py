@@ -1,8 +1,8 @@
 """The two checks that GitHub runs on every pull request, apart from the rest.
 
-Agents may change cli.py for a task. If GitHub started the checks through it, such a
-change could switch them off for every later pull request. This file and all that it
-uses are protected.
+Agents may change cli.py and commands.py for a task. If GitHub started the checks
+through them, such a change could switch them off for every later pull request. This
+file and all that it uses are protected.
 """
 
 import argparse

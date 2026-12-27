@@ -10,6 +10,8 @@ from dataclasses import dataclass, field, replace
 from http.client import HTTPException
 from pathlib import Path
 
+from software_factory.errors import FactoryError
+
 FILENAME = "pyproject.toml"
 PYPI = "https://pypi.org/pypi"
 SECONDS = 10  # How long PyPI may stay silent.
@@ -35,7 +37,7 @@ STAGES = {"a": 1, "b": 2, "r": 3, "c": 3, "p": 3}  # By first letter: pre means 
 ONLY_DEV, FINAL = (0, 0), (4, 0)  # Before and after every numbered stage.
 
 
-class OutdatedError(Exception):
+class OutdatedError(FactoryError):
     """The project's packages can't be read. Says why."""
 
 

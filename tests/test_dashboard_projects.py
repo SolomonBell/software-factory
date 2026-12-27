@@ -339,8 +339,9 @@ def test_the_docs_explain_the_page():
     assert "factory dashboard --projects --pulls" in item
     listing = (root / "docs" / "projects.md").read_text(encoding="utf-8")
     assert "factory dashboard --projects --out" in listing
-    readme = (root / "README.md").read_text(encoding="utf-8")
-    assert "\nfactory dashboard --projects --out" in readme
-    for phase in ("| 6. Measure |", "| 9. Many projects |"):
-        row = next(line for line in readme.splitlines() if line.startswith(phase))
-        assert "every project on one" in row
+    guide = (root / "docs" / "using-it.md").read_text(encoding="utf-8")
+    assert "\nfactory dashboard --projects --out" in guide
+    status = (root / "docs" / "status.md").read_text(encoding="utf-8")
+    for phase in ("\n### 6. Measure\n", "\n### 9. Many projects\n"):
+        part = " ".join(status.split(phase)[1].split("\n#")[0].split())
+        assert "every project on one" in part

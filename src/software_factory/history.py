@@ -3,10 +3,11 @@
 from datetime import tzinfo
 from itertools import groupby
 
+from software_factory.errors import FactoryError
 from software_factory.runlog import Entry
 
 
-class NoHistory(Exception):
+class NoHistory(FactoryError):
     """The run log has no entry for the task."""
 
 

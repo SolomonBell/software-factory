@@ -15,6 +15,20 @@ better.
 | [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price |
 | [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection |
 
+## Planned
+
+These 29 come next, in small groups:
+
+| Kind of work | Specialists |
+| --- | --- |
+| Data | Data collector, feature maker, chart maker, SQL writer |
+| Machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
+| Security | Login builder, secret keeper, package updater |
+| Apps | Page builder, phone layout fixer, accessibility fixer, API builder, database designer, service connector |
+| Better code | Test writer, bug hunter, speed fixer, code simplifier |
+| Computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
+| Writing | README writer, report writer |
+
 ## Where they fit in
 
 1. **The planner picks.** It reads one line about each specialist, and writes none, one or

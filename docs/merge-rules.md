@@ -21,4 +21,4 @@ This leaves a gap: GitHub cannot tell the owner's merge from an agent's. Until
 agents have their own GitHub identity, agents are told never to merge during a run.
 The owner presses the button. For now, the owner also lets Claude merge finished work
 from the project's outline, outside the runs, once the tests and the reviewer pass it.
-The [README](../README.md#what-keeps-it-safe) says which choices still need the owner.
+[Using the factory](using-it.md#what-still-needs-the-owners-yes) says which choices still need the owner.

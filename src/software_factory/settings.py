@@ -5,6 +5,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from software_factory.errors import FactoryError
+
 FILENAME = "factory.toml"
 
 ALLOWED_KEYS = {
@@ -17,12 +19,8 @@ MOST_LESSONS = 10
 MOST_LETTERS = 200
 
 
-class SettingsError(Exception):
+class SettingsError(FactoryError):
     """The settings file is missing or invalid. Lists every problem found."""
-
-    def __init__(self, problems: list[str]):
-        self.problems = problems
-        super().__init__("; ".join(problems))
 
 
 @dataclass(frozen=True)

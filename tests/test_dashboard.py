@@ -339,12 +339,12 @@ def test_a_file_that_cant_be_written_is_an_error(command, tmp_path, name, reason
     assert command(MIXED, out) == (1, "", f"error: can't write {out}: {reason}\n")
 
 
-def test_the_readme_shows_the_command():
+def test_the_guide_shows_the_command():
     root = Path(__file__).parents[1]
-    readme = (root / "README.md").read_text(encoding="utf-8")
+    guide = (root / "docs" / "using-it.md").read_text(encoding="utf-8")
     line = next(
         line
-        for line in readme.splitlines()
+        for line in guide.splitlines()
         if line.startswith("factory dashboard --out page.html")
     )
     assert "benchmark scores" in line
@@ -1061,10 +1061,10 @@ def test_the_docs_describe_the_time_and_the_mistakes():
     item = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
     assert TIME_HEADING in item
     assert MISTAKES_HEADING in item
-    readme = (root / "README.md").read_text(encoding="utf-8")
+    guide = (root / "docs" / "using-it.md").read_text(encoding="utf-8")
     line = next(
         line
-        for line in readme.splitlines()
+        for line in guide.splitlines()
         if line.startswith("factory dashboard --out page.html")
     )
     for text in (item, line):

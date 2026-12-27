@@ -6,7 +6,7 @@ import pytest
 from test_schedule import SETTINGS, at, parse
 from test_task import issue
 
-from software_factory import cli, queue, upcoming
+from software_factory import cli, commands, queue, upcoming
 from software_factory.runlog import Entry
 
 WEEK = """\
@@ -116,7 +116,7 @@ def test_the_command_reads_the_schedule_and_the_clock(tmp_path, monkeypatch, cap
         def now(cls, tz=None):
             return at("2027-01-04 12:00").astimezone(tz)
 
-    monkeypatch.setattr(cli, "datetime", Clock)
+    monkeypatch.setattr(commands, "datetime", Clock)
     write_schedule(tmp_path)
     assert cli.main(["schedule", str(tmp_path)]) == 0
     assert capsys.readouterr().out == f"{WEEK}\n"

@@ -70,13 +70,13 @@ def test_other_headings_stay_inside_their_field():
 def test_one_reason_is_enough_to_refuse(changes, reason):
     with pytest.raises(NotReady) as caught:
         from_issue(issue(**changes))
-    assert caught.value.reasons == [reason]
+    assert caught.value.problems == [reason]
 
 
 def test_an_issue_with_no_text_lists_both_gaps():
     with pytest.raises(NotReady) as caught:
         from_issue(issue(body=None))
-    assert caught.value.reasons == ["Goal is empty", "Done means is empty"]
+    assert caught.value.problems == ["Goal is empty", "Done means is empty"]
 
 
 def test_command_prints_the_task(monkeypatch, capsys):

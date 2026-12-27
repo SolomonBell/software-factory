@@ -23,6 +23,7 @@ protected_paths = [
     "src/software_factory/benchmark.py",
     "src/software_factory/changes.py",
     "src/software_factory/checks.yml",
+    "src/software_factory/errors.py",
     "src/software_factory/git.py",
     "src/software_factory/guard.py",
     "src/software_factory/improve.py",

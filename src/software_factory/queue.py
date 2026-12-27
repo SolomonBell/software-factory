@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from software_factory import projects, runlog, task
+from software_factory.errors import FactoryError
 from software_factory.projects import Project
 from software_factory.runlog import Entry
 from software_factory.schedule import Schedule
@@ -27,7 +28,7 @@ MAX_ATTEMPTS = 5
 LAST_ZONE = timezone(timedelta(hours=-12))
 
 
-class Stop(Exception):
+class Stop(FactoryError):
     """There is nothing this run may do now. Says why."""
 
 
