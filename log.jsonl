@@ -905,3 +905,4 @@
 {"at": "2026-12-27T15:11:40.289737+00:00", "run": "20261227-0127-350a", "event": "publish", "task": 188}
 {"at": "2026-12-27T15:11:44.938665+00:00", "run": "20261227-0127-350a", "event": "review", "task": 188}
 {"at": "2026-12-27T15:18:51.125736+00:00", "run": "20261227-0127-350a", "event": "changes", "task": 188, "why": ["missed-case: in a very quiet cafe the two columns of the result run together and can't be read"]}
+{"at": "2026-12-27T15:18:54.192156+00:00", "run": "20261227-0127-350a", "event": "build", "task": 188, "model": "opus", "specialists": ["simulation-builder"]}
