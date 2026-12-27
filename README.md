@@ -10,7 +10,8 @@ The end goal: write an idea in a doc, and get a finished app with little help.
 **Where it stands:** the factory builds small, clearly described tasks by itself. By
 December 26, 2026, it had built more than 40 tasks for this repo. That day it also built
 its first whole app from a written idea: TestIdea, a planner that only tests the factory.
-Then it grew TestIdea into a full-size app. Putting an app online hasn't been tried yet.
+Then it grew TestIdea into a full-size app. That app is online now, at
+[testidea.vercel.app](https://testidea.vercel.app).
 [What exists today](#what-exists-today) says what works and what doesn't.
 
 <img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
@@ -21,7 +22,7 @@ another repo, which is private.*
 
 **On this page**
 
-- [How a task moves through it](#how-a-task-moves-through-it)
+- [How a task moves through it](#how-a-task-moves-through-it), and [the specialists](#the-specialists)
 - [One real task, step by step](#one-real-task-step-by-step)
 - [From an idea to a whole app](#from-an-idea-to-a-whole-app)
 - [What exists today](#what-exists-today), and [the numbers so far](#the-numbers-so-far)
@@ -35,19 +36,61 @@ another repo, which is private.*
 ## How a task moves through it
 
 ```mermaid
-flowchart LR
-    queue["Task list<br/>you write an issue"] --> planner[Planner]
-    guard["Schedule<br/>when it may work"] --> planner
-    planner --> builder[Builder]
-    builder --> tests[Automated checks]
+flowchart TD
+    issue["<b>1. Task list</b><br/>you write what you want"] --> planner["<b>2. Planner</b><br/>writes a short plan"]
+    planner --> builder["<b>3. Builder</b><br/>writes the code and its tests"]
+    planner -. picks up to two .-> specialists["<b>Specialists</b><br/>know-how for one kind of work"]
+    specialists -. how to build it .-> builder
+    specialists -. what to check .-> reviewer
+    builder --> tests["<b>4. Automatic checks</b><br/>tests, passwords, protected files"]
     tests -- fail --> builder
-    tests -- pass --> reviewer[Reviewer]
+    tests -- pass --> reviewer["<b>5. Reviewer</b><br/>tries it with fresh eyes"]
     reviewer -- changes needed --> builder
-    reviewer -- looks good --> pull["Pull request<br/>the finished work"]
-    pull --> merge["Merge<br/>you decide"]
+    reviewer -- looks good --> pull["<b>6. Pull request</b><br/>the finished work, explained"]
+    pull --> merge["<b>7. Merge</b><br/>you decide"]
 ```
 
-The words that this page uses:
+The planner, the builder and the reviewer are Claude three times, each with its own job. They
+don't share a conversation, so the reviewer isn't influenced by what the builder thought. A
+schedule starts all of this, and up to three builders can work on different tasks at the same
+time.
+
+**The solid lines work today. The dotted lines are new:** they are built and tested, but no
+task has used them yet.
+
+### The specialists
+
+A specialist isn't another program or another Claude. It is **a page of know-how for one narrow
+kind of work**: what usually goes wrong there, and how to check it. The normal builder reads
+it before it starts, and the reviewer gets a list of extra things to try.
+
+For example, take the task "Clean up this spreadsheet of survey answers":
+
+1. The planner reads the task and picks the **data cleaner**.
+2. The builder gets its advice, such as "never change the raw file" and "a zip code is a
+   text, or it loses its first zero".
+3. The reviewer gets its checks, such as "take ten changed rows and compare each with the raw
+   file".
+
+If no specialist fits, the normal builder works alone. That is right for most tasks.
+
+For machine learning there is a tool too. It trains [many models and compares
+them](docs/experiments.md), so that you can pick the best one.
+
+| | Specialists |
+| --- | --- |
+| **Built, not used yet** | Data cleaner, table model builder, security hole fixer |
+| Planned: data | Data collector, feature maker, chart maker, SQL writer |
+| Planned: machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
+| Planned: security | Login builder, secret keeper, package updater |
+| Planned: apps | Page builder, phone layout fixer, accessibility fixer, API builder, database designer, service connector |
+| Planned: better code | Test writer, bug hunter, speed fixer, code simplifier |
+| Planned: computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
+| Planned: writing | README writer, report writer |
+
+[Specialists](docs/specialists.md) says what each finished one is for and how to add your own.
+
+### Words to know
 
 | Word | What it means |
 | --- | --- |
@@ -126,29 +169,30 @@ app](docs/ideas.md) explains how to write one.
 | **Core factory** | | | |
 | 1. Foundation | Task form, project settings, automated tests, check for passwords and keys | [GitHub's lock on `main`](docs/merge-rules.md). It is off, because it's only free for public repos | |
 | 2. One task at a time | Planner, builder and reviewer. The reviewer works in a copy, with a check that the real work didn't change meanwhile | | |
-| 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes. `factory report` and the dashboard page don't count such a wait as working time | The normal night hours, a new run that takes over from one that never came back, pausing | |
+| 3. Runs by itself | Schedule, task list, run log. On December 26, 2026, Claude's usage limit stopped a run in the middle of a step. After the reset, Claude woke the same run, which went on by itself and finished that step. The log has a gap of 47 minutes. `factory report` and the dashboard page don't count such a wait as working time. Pausing: with a pause issue open, a run stopped at once, although three tasks were waiting | The normal night hours, a new run that takes over from one that never came back | |
 | **Proof that it works** | | | |
 | 4. Idea to app | Starter projects, a plan from an idea, step-by-step building, and hidden tests by a separate tester. Tried with TestIdea, first as a small app: seven steps, of which the reviewer sent two back once, and then all 12 hidden tests passed. The idea was made up by Claude for this test, and the owner allowed Claude to approve the plan | | |
-| 5. Get it online | Pictures in pull requests | Launch with Vercel, undoing a bad change (tried on a copy only). `factory online`, which compares a website with the project's files after a launch. It hasn't been tried on a real website yet, only with a small server on one computer | |
+| 5. Get it online | Pictures in pull requests. Launch with Vercel: TestIdea has been online since December 26, 2026, at [testidea.vercel.app](https://testidea.vercel.app). `factory online`, which compares a website with the project's files after a launch. It found the real website the same as the project, with nothing private on it. After the next merge, the website updated itself | Undoing a bad change (tried on a copy only) | |
 | 6. Measure | Report, dashboard page with the merge rate, morning summary, [benchmark](docs/benchmark.md) that scores the factory. Scores on December 25, 2026: 10 of 10 on easy tasks, then 5 of 6 on harder ones. The dashboard page has a chart of these scores and one of the builder's first tries. It can show one project, or every project on one page | | |
 | 7. Improve itself | A lighter Claude model for small tasks. If it saves usage isn't known yet. To find out, runs save which model built each task, and `factory report` compares the models' first tries. There are too few tasks with a saved model to compare yet. The [self-improvement test](docs/benchmark.md#improving-itself): it can write itself a new rule, test it and reject it. The one rule it tried didn't raise the score: 3 of 6 tasks, against 4 of 6 without it. That was one try each, so luck can play a part | The end of that test, for a rule that does raise the score: a second round, a check with a bigger model and suggesting the rule to you. Lessons for the builder from what reviews find. The list is still empty | |
 | **Bigger and wider** | | | |
 | 8. Parallel builders | Up to three builders at once, if their plans don't change the same code. Two worked at once in two runs, and three in the run after that. All three tasks were approved at the first review | | |
-| 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both. The dashboard can show every project on one page | The morning summary for all projects in one message. Finished tasks take one line for each project. A first try with real data on December 26, 2026 gave a message that was too long, and this shorter form hasn't been tried with real data yet | |
-| 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
-| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo, but this repo's agents built that app. The installed ones haven't built anything by themselves yet, and nobody but Claude has installed them | A license that lets others use it |
-| 12. Full-size app | A second written idea grew TestIdea into a planner for a whole semester, with lists, repeating tasks, search, a month view and use without internet. It took ten steps, of which the reviewer sent three back once. All 12 hidden tests passed the first time. It was only tried in one browser on a computer, not on a real phone | | Putting it online, which needs phase 5 |
-| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. They also roughly guess how long the search still takes. You pick the winner. Tried twice on real public data, in [an example that reads handwritten digits](examples/digits/README.md) and [one that guesses a number, the alcohol of a wine](examples/wine/README.md). Not tried on a graphics card or a real project | Using them on a real project |
+| 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both. The dashboard can show every project on one page, and one message can sum up all of them. Finished tasks take one line for each project in it | | |
+| 10. Checking agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
+| 11. Setup for others | The copy that is installed in TestIdea's repo built a task by itself, from issue to a reviewed pull request, on December 26, 2026. It used only the `factory` command from this repo | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The update was used once for real, in TestIdea's repo. In TestIdea's repo, the agents loaded too late, so general agents used their instructions. Nobody but Claude has installed it yet | A license that lets others use it |
+| 12. Full-size app | A second written idea grew TestIdea into a planner for a whole semester, with lists, repeating tasks, search, a month view and use without internet. It took ten steps, of which the reviewer sent three back once. All 12 hidden tests passed the first time. It is [online](https://testidea.vercel.app). The owner added a task on a phone, and it was still there after closing the page. The rest was only tried in one browser on a computer | | |
+| 13. Specialists | | [Know-how for one narrow kind of work](docs/specialists.md). The planner picks up to two specialists for a task, the builder follows them, and the reviewer uses their checks. There are three: for cleaning data, for models that predict from tables, and for closing security holes. No task has used one yet. For machine learning, there are also [tools that search for the best model](docs/experiments.md): they try many settings, record every result and compare the best ones, and you pick the winner. They were tried twice on real public data, with [handwritten digits](examples/digits/README.md) and [the alcohol of a wine](examples/wine/README.md), but not on a graphics card | [29 more specialists](#the-specialists), such as for charts, databases, phone layouts and slow code. Machine learning on a real project |
 
 **What comes next,** in this order:
 
-1. Phases 5 and 12: put TestIdea online, after the owner's yes.
-2. Make this repo public.
+1. Phase 13: the first tasks that use a specialist.
+2. Clean up the code and the guides, and make this repo public.
+3. Phase 13: more specialists, in small groups.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
 
-Real machine learning (phase 13) comes later. Phase 11 waits for a license.
+Phase 11 waits for a license.
 
 ## The numbers so far
 
@@ -185,12 +229,16 @@ gets only what it needs. So the reviewer can't be talked into anything by the bu
 | [Reviewer](.claude/agents/reviewer.md) | Tries the result and sends it back if something is wrong | No |
 | [Idea planner](.claude/agents/idea-planner.md) | Turns an idea for an app into build steps | No |
 | [Tester](.claude/agents/tester.md) | Uses a finished app like a visitor would | No |
-| Specialists for [security](.claude/agents/security-checker.md), [docs](.claude/agents/docs-checker.md), [tests](.claude/agents/test-checker.md) and [packages](.claude/agents/package-checker.md) | Each looks for one kind of problem | No |
+| Checkers for [security](.claude/agents/security-checker.md), [docs](.claude/agents/docs-checker.md), [tests](.claude/agents/test-checker.md) and [packages](.claude/agents/package-checker.md) | Each looks for one kind of problem | No |
 | [Idea finder](.claude/agents/idea-finder.md) | Suggests the next useful task | No |
 
 "No" is an instruction, because these agents can still run commands. For the reviewer and
 the tester there is a check too: they work in a copy, and if the real work changed during
 the review, the review doesn't count.
+
+**The specialists** are extra instructions for the builder and the reviewer, each for one
+narrow kind of work, such as cleaning data. The planner picks them. [Specialists](docs/specialists.md)
+lists them and explains how to add one.
 
 **The skills** are step-by-step recipes that connect the agents. You type them in
 Claude Code:
@@ -200,7 +248,7 @@ Claude Code:
 | [`/run-task 12`](.claude/skills/run-task/SKILL.md) | Builds issue 12, from plan to pull request |
 | [`/run-queue`](.claude/skills/run-queue/SKILL.md) | Builds every ready issue, up to three at a time |
 | [`/run-idea`](.claude/skills/run-idea/SKILL.md) | Builds a small app from an issue with the label `idea` |
-| [`/find-work`](.claude/skills/find-work/SKILL.md) | Lets the specialists and the idea finder look, and suggests up to five tasks |
+| [`/find-work`](.claude/skills/find-work/SKILL.md) | Lets the checkers and the idea finder look, and suggests up to five tasks |
 | [`/take-pictures`](.claude/skills/take-pictures/SKILL.md) | Shows a visible change on a phone and a computer |
 | [`/undo-change`](.claude/skills/undo-change/SKILL.md) | Finds the change that broke something and suggests taking it out |
 | [`/launch-app`](.claude/skills/launch-app/SKILL.md) | Puts a finished web app online after your yes |
@@ -216,8 +264,8 @@ slipped in. [Commands](docs/commands.md) explains the ones you may want to use. 
 them, `factory doctor`, finds what is wrong with a project's setup, such as factory files
 that were never pushed. It hasn't found a real problem in another project yet. Another,
 `factory online`, is part of `/launch-app`. It checks after a launch that a website has
-the same files as the project and doesn't show private ones. It hasn't been tried on a
-real website yet.
+the same files as the project and doesn't show private ones. It was used for
+TestIdea's launch.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may
@@ -387,6 +435,7 @@ agents are told to do this. No program checks it.
 | --- | --- |
 | [`.claude/agents`](.claude/agents) | The instructions of each agent |
 | [`.claude/skills`](.claude/skills) | The recipes, such as `/run-task` |
+| [`.claude/specialists`](.claude/specialists) | The know-how of each specialist |
 | [`src/software_factory`](src/software_factory) | The `factory` program |
 | [`tests`](tests) | The tests of that program |
 | [`docs`](docs) | The guides below |
@@ -410,6 +459,7 @@ agents are told to do this. No program checks it.
 | [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
 | [Merge rules](docs/merge-rules.md) | GitHub's settings for `main` |
 | [The list of projects](docs/projects.md) | Letting it work on several projects |
+| [Specialists](docs/specialists.md) | What each one is for, and how to add one |
 | [Machine learning experiments](docs/experiments.md) | Searching for the best model |
 | [Install in another repo](docs/install.md) | Using it on another project |
 

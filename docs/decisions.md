@@ -122,7 +122,7 @@ anything that can't be undone [still need the owner's own yes](../README.md#what
 
 - **What happened:** It missed a quoted password inside a notebook or another JSON data
   file, and didn't read commit messages, the notes saved with each change.
-- **How it was noticed:** The security and test specialists, agents that each look for one
+- **How it was noticed:** The security and test checkers, agents that each look for one
   kind of problem, found it.
 - **What changed:** Both are found now, with tests that fail without the fix ([#106](https://github.com/SolomonBell/software-factory/pull/106)). The
   check still knows only common formats.
@@ -132,7 +132,7 @@ anything that can't be undone [still need the owner's own yes](../README.md#what
 - **What happened:** GitHub ran the tests of a **branch**, a separate copy, before the
   safety checks. A test can run any command, so it could have tricked them. Nobody had
   used this.
-- **How it was noticed:** The security specialist found it in its first check. The
+- **How it was noticed:** The security checker found it in its first check. The
   reviewer then found one more way around, a tag (a named marker) with the same name as
   `main`.
 - **What changed:** The checks for passwords and protected files now run first ([#73](https://github.com/SolomonBell/software-factory/pull/73)).

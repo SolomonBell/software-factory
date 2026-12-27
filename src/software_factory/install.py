@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from software_factory import init, schedule, settings
+from software_factory import init, schedule, settings, specialists
 
 PACKAGE = Path(__file__).parent
 CHECKS = ".github/workflows/factory.yml"
@@ -410,11 +410,10 @@ def _checksum(content: bytes) -> str:
 
 def _originals() -> dict[str, bytes]:
     """The files to copy, by their path in the other repo."""
-    claude, forms = PACKAGE / "claude", PACKAGE / "forms"
-    if not claude.is_dir():
+    claude, forms = specialists.folder(), PACKAGE / "forms"
+    if not forms.is_dir():
         # With `pip install -e`, the files are only where this repo uses them.
-        repo = PACKAGE.parents[1]
-        claude, forms = repo / ".claude", repo / ".github" / "ISSUE_TEMPLATE"
+        forms = PACKAGE.parents[1] / ".github" / "ISSUE_TEMPLATE"
     paths = [
         path
         for folder in ("agents", "skills")

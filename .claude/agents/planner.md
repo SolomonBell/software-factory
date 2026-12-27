@@ -37,6 +37,12 @@ only if all of this is true, and `normal` when you are not sure:
 - it doesn't touch logins, private data, saved data, money, or work that happens at
   the same time
 
+You may also be given a list of specialists. Each one is extra knowledge for one narrow
+kind of work, which the builder and the reviewer then get. Pick one only if its line fits
+the main work of this task, and a second one only if a real part of the task needs it. If
+none fits, say `none`: the normal builder is right for most tasks. Never pick a name that
+isn't on the list.
+
 Reply with one of these and nothing else.
 
     QUESTIONS
@@ -46,6 +52,7 @@ or
 
     PLAN
     Size: <small or normal>
+    Specialists: <"none", or one or two names from the list you were given>
     Files: <every file the builder will change or add, as a JSON list, tests and docs too.
     Use a pattern such as "docs/**" if you can't name them>
     Approach: <two or three sentences: what to build and why this way>
