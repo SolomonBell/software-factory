@@ -1,15 +1,16 @@
-"""Turns the run log, scores, first tries and pull requests into one web page.
+"""Decides what the dashboard page says about the run log, scores and pull requests.
 
-The page is about one project or about all of them. It works without internet. It fits
-on phones from 320 pixels wide, where only the table of all tasks scrolls sideways.
+That includes the builder's first tries. The page is about one project or about all of
+them. It works without internet. It fits on phones from 320 pixels wide, where only the
+table of all tasks scrolls sideways.
 """
 
 from collections import Counter
 from collections.abc import Sequence
 from datetime import date, timedelta, tzinfo
-from html import escape
 from itertools import dropwhile
 
+from software_factory import dashboard_html as html
 from software_factory import lessons, report, runlog
 from software_factory.projects import Project
 from software_factory.pulls import Pull
@@ -18,233 +19,7 @@ from software_factory.scores import Run, Scores, Version
 
 MAX_DAYS = 30
 MAX_WEEKS = 26  # Half a year.
-NONE_YET = "None yet"
 NO_SCORES = Scores()
-
-STYLE = """\
-:root {
-  color-scheme: light dark;
-  --background: #ffffff;
-  --text: #1f2933;
-  --quiet: #52606d;
-  --border: #d5dae1;
-  --accent: #1d4ed8;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #12161c;
-    --text: #e6e9ee;
-    --quiet: #a8b3c1;
-    --border: #374151;
-    --accent: #93c5fd;
-  }
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--text);
-  font: 1rem/1.5 system-ui, sans-serif;
-}
-
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-  overflow-wrap: anywhere;
-}
-
-h1 {
-  margin: 0;
-  line-height: 1.2;
-}
-
-h2 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1.25rem;
-}
-
-p {
-  margin: 0.5rem 0;
-}
-
-.quiet,
-dt,
-th {
-  color: var(--quiet);
-  font-size: 0.875rem;
-}
-
-.numbers {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.75rem;
-  margin: 1.5rem 0 0;
-}
-
-.numbers div {
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-
-dd {
-  margin: 0;
-}
-
-.number {
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-th,
-td {
-  padding: 0.375rem 1rem 0.375rem 0;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.scroll {
-  overflow-x: auto;
-}
-
-.scroll th,
-.scroll td {
-  border-bottom: 1px solid var(--border);
-}
-
-.chart th:first-child {
-  width: 1%;
-}
-
-.chart td {
-  padding-right: 0;
-}
-
-/* A narrow column, so that the bars get the rest of the room. */
-.chart .between {
-  width: 1%;
-  padding-right: 1rem;
-}
-
-.mistakes th,
-.mistakes td {
-  vertical-align: top;
-}
-
-.mistakes td:last-child {
-  width: 100%;
-  padding-right: 0;
-  white-space: normal;
-}
-
-.day {
-  display: flex;
-  align-items: center;
-}
-
-.count {
-  flex: none;
-  min-width: 2.5rem;
-}
-
-.count.wide {
-  min-width: 4.5rem;
-}
-
-.track {
-  flex: 1;
-}
-
-.bar {
-  display: block;
-  height: 1rem;
-  border-radius: 0 0.25rem 0.25rem 0;
-  background: var(--accent);
-}
-
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Without this, the page is too wide for the narrowest phones. It must stay last,
-   so that it wins over the rules above. */
-@media (max-width: 30rem) {
-  .chart thead th,
-  .mistakes thead th {
-    overflow-wrap: break-word;
-    vertical-align: bottom;
-    white-space: normal;
-  }
-
-  .chart th,
-  .chart .between,
-  .mistakes th,
-  .mistakes td:not(:last-child) {
-    padding-right: 0.5rem;
-  }
-
-  .chart .between {
-    font-size: 0.875rem;
-  }
-
-  .day {
-    flex-wrap: wrap;
-  }
-
-  .count.wide,
-  .count.wide + .track {
-    flex-basis: 100%;
-  }
-}
-"""
-
-HEAD = f"""\
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" \
-content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Factory dashboard</title>
-<style>
-{STYLE}</style>
-</head>
-<body>
-<main>
-<h1>Factory dashboard</h1>"""
-FOOT = "</main>\n</body>\n</html>\n"
-
-# Only for the page about every project, which has one more level of headings.
-ALL_STYLE = """
-h2 {
-  font-size: 1.5rem;
-}
-
-h3 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: 1.2rem;
-}
-
-h4 {
-  margin: 1rem 0 0.5rem;
-  font-size: 1rem;
-}
-"""
-HEAD_OF_ALL = HEAD.replace("</style>", f"{ALL_STYLE}</style>")
 
 
 def page(
@@ -270,7 +45,7 @@ def page(
         zone = [times] if any(pull.merged_at for pull in pulls or []) else []
         log = [*zone, "<p>The run log is empty.</p>", *section]
     tries = [_first_tries(first_tries)] if first_tries else []
-    return "\n".join([HEAD, *log, _benchmark(scores), *tries, FOOT])
+    return "\n".join([html.HEAD, *log, _benchmark(scores), *tries, html.FOOT])
 
 
 def page_of_all(
@@ -299,7 +74,9 @@ def page_of_all(
     overview = ["<h2>Overview</h2>", '<dl class="numbers">', *cards, "</dl>"]
     tries = [_first_tries(first_tries)] if first_tries else []
     shared = [_benchmark(scores), *tries]
-    return "\n".join([HEAD_OF_ALL, _times(timezone), *overview, *parts, *shared, FOOT])
+    return "\n".join(
+        [html.HEAD_OF_ALL, _times(timezone), *overview, *parts, *shared, html.FOOT]
+    )
 
 
 def _card(
@@ -314,7 +91,7 @@ def _card(
         share = "First tries approved: none yet"
         if known:
             share = (
-                f"{_percent(approved, known)} of first tries approved "
+                f"{html.percent(approved, known)} of first tries approved "
                 f"({approved} of {known} reviewed tasks)"
             )
         last = max(entry.at for entry in entries if entry.task)
@@ -327,7 +104,7 @@ def _card(
         # A pull request is work, even if the log doesn't know about it.
         facts.append("No work in the run log" if has_pulls else "No work yet")
     values = "".join(f"<dd>{fact}</dd>" for fact in facts)
-    return f"<div><dt>{_safe(project.name)}</dt>{values}</div>"
+    return f"<div><dt>{html.safe(project.name)}</dt>{values}</div>"
 
 
 def _part(
@@ -351,13 +128,13 @@ def _part(
             content.append(_pulls(pulls, timezone, 3))
     else:
         content = [f"<p>{'Paused. ' if project.paused else ''}No work yet.</p>"]
-    heading = f'<h2 id="{name}">{_safe(project.name)}</h2>'
+    heading = f'<h2 id="{name}">{html.safe(project.name)}</h2>'
     start = f'<section aria-labelledby="{name}">'
     return "\n".join([start, heading, *content, "</section>"])
 
 
 def _times(timezone: tzinfo) -> str:
-    return f'<p class="quiet">Times are in {_safe(timezone)}.</p>'
+    return f'<p class="quiet">Times are in {html.safe(timezone)}.</p>'
 
 
 def _work(
@@ -407,11 +184,6 @@ def approved_at_first_review(entries: list[Entry]) -> bool | None:
     return None
 
 
-def _safe(value: object) -> str:
-    """Text for the page. The log's values can have any type."""
-    return escape(str(value))
-
-
 def _results(by_task: dict[int, list[Entry]]) -> list[str]:
     return [report.result(entries) for entries in by_task.values()]
 
@@ -422,34 +194,25 @@ def _first_reviews(by_task: dict[int, list[Entry]]) -> tuple[int, int]:
     return verdicts.count(True), len(verdicts) - verdicts.count(None)
 
 
-def _percent(part: int, whole: int) -> str:
-    return f"{round(100 * part / whole)}%"
-
-
 def _numbers(by_task: dict[int, list[Entry]]) -> str:
     results = _results(by_task)
     average = report.average_minutes(by_task)
     approved, known = _first_reviews(by_task)
-    share, note = NONE_YET, ""
+    share, note = html.NONE_YET, ""
     if known:
-        share = _percent(approved, known)
+        share = html.percent(approved, known)
         note = f"{approved} of {known} reviewed tasks"
     parts = [
-        _number("Pull request", results.count("pull-request")),
-        _number("Back to the owner", results.count("needs-owner")),
-        _number("Unfinished", results.count(report.UNFINISHED)),
-        _number(
+        html.number("Pull request", results.count("pull-request")),
+        html.number("Back to the owner", results.count("needs-owner")),
+        html.number("Unfinished", results.count(report.UNFINISHED)),
+        html.number(
             "Average working time with a pull request",
-            NONE_YET if average is None else f"{average} min",
+            html.NONE_YET if average is None else f"{average} min",
         ),
-        _number("Approved at the first review", share, note),
+        html.number("Approved at the first review", share, note),
     ]
     return "\n".join(['<dl class="numbers">', *parts, "</dl>"])
-
-
-def _number(label: str, value: object, note: str = "") -> str:
-    below = f'<dd class="quiet">{note}</dd>' if note else ""
-    return f'<div><dt>{label}</dt><dd class="number">{value}</dd>{below}</div>'
 
 
 def _finished_per_day(
@@ -485,9 +248,12 @@ def _table(
     size = min((last - min(counts)).days // step + 1, limit)
     days = [last - timedelta(days=step * n) for n in range(size)]
     busiest = max(counts[day] for day in days)
-    rows = [_row(day, counts[day], round(100 * counts[day] / busiest)) for day in days]
+    rows = [
+        html.bar_row(day, counts[day], round(100 * counts[day] / busiest))
+        for day in days
+    ]
     older = counts.total() - sum(counts[day] for day in days)
-    return _bar_table(names, rows), older
+    return html.bar_table(names, rows), older
 
 
 def _step_times(by_task: dict[int, list[Entry]], level: int) -> str:
@@ -508,10 +274,10 @@ def _step_times(by_task: dict[int, list[Entry]], level: int) -> str:
         "that were built at the same time each count in full."
     )
     rows = [
-        _row(step.capitalize(), f"{share}%", share, between=f"{amount} min")
+        html.bar_row(step.capitalize(), f"{share}%", share, between=f"{amount} min")
         for step, amount, share in zip(times, amounts, shares, strict=True)
     ]
-    table = _bar_table(("Step", "Working time", "Share"), rows)
+    table = html.bar_table(("Step", "Working time", "Share"), rows)
     return "\n".join([heading, f'<p class="quiet">{note}</p>', table])
 
 
@@ -533,8 +299,8 @@ def _mistakes(by_task: dict[int, list[Entry]], level: int) -> str:
     names = ("Kind", "Tasks", "What it means")
     header = "".join(f'<th scope="col">{name}</th>' for name in names)
     rows = [
-        f'<tr><th scope="row">{_safe(kind)}</th><td>{tasks[kind]}</td>'
-        f"<td>{_safe(lessons.KINDS[kind])}</td></tr>"
+        f'<tr><th scope="row">{html.safe(kind)}</th><td>{tasks[kind]}</td>'
+        f"<td>{html.safe(lessons.KINDS[kind])}</td></tr>"
         for kind in sorted(tasks, key=lambda kind: (-tasks[kind], kind))
     ]
     parts = [
@@ -574,15 +340,15 @@ def _pull_numbers(pulls: list[Pull]) -> str:
     merged = sum(pull.merged_at is not None for pull in pulls)
     still_open = sum(pull.is_open for pull in pulls)
     finished = len(pulls) - still_open
-    share, note = NONE_YET, ""
+    share, note = html.NONE_YET, ""
     if finished:
-        share = _percent(merged, finished)
+        share = html.percent(merged, finished)
         note = f"{merged} of {finished} finished pull requests"
     parts = [
-        _number("Merged", merged),
-        _number("Closed without merging", finished - merged),
-        _number("Still open", still_open),
-        _number("Share merged", share, note),
+        html.number("Merged", merged),
+        html.number("Closed without merging", finished - merged),
+        html.number("Still open", still_open),
+        html.number("Share merged", share, note),
     ]
     return "\n".join(['<dl class="numbers">', *parts, "</dl>"])
 
@@ -613,7 +379,7 @@ def _benchmark(scores: Scores) -> str:
         )
         rows = [_score(run) for run in reversed(scores.finished)]
         parts.append(f'<p class="quiet">{note}</p>')
-        parts.append(_bar_table(("Date", "Tasks solved"), rows))
+        parts.append(html.bar_table(("Date", "Tasks solved"), rows))
         if any(run.old_tasks for run in scores.finished):
             note = "Runs with an older list of tasks can't be compared with the others."
             parts.append(f'<p class="quiet">{note}</p>')
@@ -643,7 +409,7 @@ def _score(run: Run) -> str:
     solved = f"{run.solved} of {run.total}"
     # Next to the count, the note would push this row's bar out of line.
     label = f"{run.date}<br>(older tasks)" if run.old_tasks else run.date
-    return _row(label, solved, width, "count wide")
+    return html.bar_row(label, solved, width, "count wide")
 
 
 def _first_tries(versions: Sequence[Version]) -> str:
@@ -657,7 +423,7 @@ def _first_tries(versions: Sequence[Version]) -> str:
     parts = [
         "<h2>First tries of the builder</h2>",
         f'<p class="quiet">{note}</p>',
-        _bar_table(names, [_version(version) for version in versions]),
+        html.bar_table(names, [_version(version) for version in versions]),
     ]
     return "\n".join(parts)
 
@@ -665,38 +431,8 @@ def _first_tries(versions: Sequence[Version]) -> str:
 def _version(version: Version) -> str:
     width = round(100 * version.solved / version.total)
     solved = f"{version.solved} of {version.total}"
-    label = f"{_safe(version.commit)}<br>({version.model})"
-    return _row(label, solved, width, "count wide", between=version.date)
-
-
-def _bar_table(names: tuple[str, ...], rows: list[str]) -> str:
-    header = "".join(f'<th scope="col">{name}</th>' for name in names)
-    parts = [
-        '<table class="chart">',
-        f"<thead><tr>{header}</tr></thead>",
-        "<tbody>",
-        *rows,
-        "</tbody>",
-        "</table>",
-    ]
-    return "\n".join(parts)
-
-
-def _row(
-    label: object,
-    value: object,
-    width: int,
-    kind: str = "count",
-    *,
-    between: object | None = None,
-) -> str:
-    bar = f'<span class="bar" style="width: {width}%"></span>'
-    middle = "" if between is None else f'<td class="between">{between}</td>'
-    return (
-        f'<tr><th scope="row">{label}</th>{middle}<td><div class="day">'
-        f'<span class="{kind}">{value}</span><span class="track">{bar}</span>'
-        "</div></td></tr>"
-    )
+    label = f"{html.safe(version.commit)}<br>({version.model})"
+    return html.bar_row(label, solved, width, "count wide", between=version.date)
 
 
 def _tasks(
@@ -740,5 +476,5 @@ def _task(task: int, entries: list[Entry], timezone: tzinfo) -> str:
         last.event,
         f"{last.at.astimezone(timezone):%Y-%m-%d %H:%M}",
     )
-    columns = "".join(f"<td>{_safe(cell)}</td>" for cell in cells)
-    return f'<tr><th scope="row">#{_safe(task)}</th>{columns}</tr>'
+    columns = "".join(f"<td>{html.safe(cell)}</td>" for cell in cells)
+    return f'<tr><th scope="row">#{html.safe(task)}</th>{columns}</tr>'
