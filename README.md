@@ -7,7 +7,7 @@ you, [these words](docs/using-it.md#words-to-know) help.
 
 **The goal:** write an idea in a doc, and get a finished app with little help.
 
-**So far,** by December 26, 2026, it has built 52 small tasks for this repo and one whole app from
+**So far,** by December 27, 2026, it has built 66 small tasks for this repo and one whole app from
 a written idea. That app is [TestIdea](https://testidea.vercel.app), a planner that only tests
 the factory. Nobody should rely on it, and its code is in a private repo.
 
@@ -49,16 +49,19 @@ A specialist is a page of know-how for one narrow kind of work: what usually goe
 and how to check it. The planner picks up to two for a task. The builder follows the first half
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
-There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Only a
-few have done a real task so far. For example, the data cleaner cleaned
-[a table of penguins](examples/penguins/README.md), and the security hole fixer made TestIdea run
-only its own files.
-The database designer and the SQL writer planned [a small library](examples/library/README.md) and
-answered questions with it.
-The others are written and reviewed, but not tried.
+There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Each has
+rules, a list of when to stop, checks for the reviewer, and step-by-step skills that the builder
+opens when a task needs them. You can [change them for a project or add your
+own](docs/your-specialists.md).
 
-[Specialists](docs/specialists.md) lists all of them, and says what each one is for, which ones did a
-real task and how to change them or add your own.
+By December 27, 2026, thirteen have done a real task. For example, the data cleaner cleaned
+[a table of penguins](examples/penguins/README.md), the security hole fixer made TestIdea run only
+its own files, and the database designer and the SQL writer planned
+[a small library](examples/library/README.md) and answered questions with it. The others are
+written and reviewed, but not tried.
+
+[Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
+real task.
 
 ## What exists today
 
@@ -79,7 +82,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [A few specialists](docs/specialists.md#the-list), in real tasks | The other specialists, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [13 of 32 specialists](docs/specialists.md#the-list), in real tasks | The other 19, a project's own changes to them, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.

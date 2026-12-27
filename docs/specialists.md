@@ -30,8 +30,8 @@ The table says which ones were used in a real task.
 | [Model tuner](../.claude/specialists/model-tuner.md) | Looks for better settings of a model, and tells luck from progress | Not yet |
 | [Page builder](../.claude/specialists/page-builder.md) | Builds a new page with all its states, such as empty, full and broken | Not yet |
 | [Report writer](../.claude/specialists/report-writer.md) | Writes up results so that no sentence says more than the numbers | Not yet |
-| [SQL writer](../.claude/specialists/sql-writer.md) | Answers a question with a database query that counts nothing twice | Not yet |
-| [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Not yet |
+| [SQL writer](../.claude/specialists/sql-writer.md) | Answers a question with a database query that counts nothing twice | Once, for [a small library](../examples/library) |
+| [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Once, for [a small library](../examples/library) |
 | [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Not yet |
 | [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
 | [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Not yet |
