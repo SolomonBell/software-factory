@@ -14,7 +14,9 @@ use: Rows may come more than once, or a key should be unique.
    then a date or version says which is newer. If nothing says it, keep both, mark them and
    list them in the report.
 6. Never put together one row out of the values of two, unless the task asks for it.
-7. Rows that only look alike, such as the same name with another birthday, stay. Two people can
+7. An empty or unreadable value proves nothing. If two rows would be the same only because one of
+   them lacks a value, such as a birthday, both stay, and the report lists them.
+8. Rows that only look alike, such as the same name with another birthday, stay. Two people can
    share a name. List them if the task asks about them.
-8. Check what else points to a row that you remove, such as another table with its id.
-9. Count the keys afterwards: as many different keys as rows, if the key must be unique.
+9. Check what else points to a row that you remove, such as another table with its id.
+10. Count the keys afterwards: as many different keys as rows, if the key must be unique.

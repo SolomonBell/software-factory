@@ -53,7 +53,8 @@ Hand over a short report, written by the program itself:
 - In a copy of the raw file, change one value at a time: an impossible date, a text in place of
   a number, a kind that isn't in the list, a new name. The program must finish. Only a value that
   can't be right becomes empty, and the report names it with its row. Compare the whole clean
-  table with the one from before: no other row may change.
+  table with the one from before: the changed row must still be there, and no other row may
+  change.
 - Run the cleaning on its own output. Nothing may change.
 - Look for values that quietly became something else: a zip code without its zero, a day
   swapped with a month, a text turned into a gap.

@@ -112,6 +112,10 @@ of the page, four builders each cleaned one of the tables. All of them ran on th
   So the rule for dates was corrected, and four other builders tried the final page.
 - **It has a price.** The programs have more than twice as many lines as those from the old page.
 
+The final page isn't perfect either. In a further check, the second reviewer changed one birth date
+to a day that doesn't exist, and one of the four programs then took two people with the same name and
+phone for one. The page now has a rule against that, which no builder has tried yet.
+
 This is a small test, with two made-up tables and two builders for each table and page. Half of the
 surprises were known when the page was corrected. The others were new, and the final page's
 programs coped with all of those too. It says something about this page, and not about
