@@ -1,10 +1,50 @@
-# Example: cleaning a messy table of penguins
+# Example: cleaning a messy table of penguins, and a chart of it
 
-A program that turns a raw table into a clean one, with real public data. A model that
-learns from a table needs one clear way to write each thing. This example only cleans. It
-doesn't train a model.
+One program turns a raw table into a clean one, with real public data. A model that learns
+from a table needs one clear way to write each thing. A second program draws a chart from the
+clean table. This example doesn't train a model.
 
-It was built with the help of the factory's [data cleaner](../../docs/specialists.md#the-list).
+It was built with the help of two of the factory's [specialists](../../docs/specialists.md#the-list):
+the data cleaner and the chart maker.
+
+## What sets the species apart
+
+<img src="bills.svg" width="520" alt="A dot chart of the bills of 342 penguins, with the length from left to right and the depth from bottom to top. Most Adelie penguins are on the left, with short bills. Most Gentoos are at the bottom right, with long and thin bills. Most Chinstraps are at the top right, with long and thick bills. The groups overlap a little.">
+
+Each mark is one penguin. The depth of a bill is its height from top to bottom, so a thick bill
+is a deep one. "Long" and "thick" mean more than the middle one of all these penguins, which is
+44.45 mm for the length and 17.3 mm for the depth. The middle one is the value that you find
+halfway when you sort them all by size.
+
+| Species | Penguins | Middle length | Middle depth | Fit the title |
+| --- | --- | --- | --- | --- |
+| Adelie | 151 | 38.8 mm | 18.4 mm | 148 |
+| Chinstrap | 68 | 49.55 mm | 18.45 mm | 51 |
+| Gentoo | 123 | 47.3 mm | 15.0 mm | 105 |
+
+**How the two measurements were chosen.** The table has four sizes of each penguin, so there are
+six pairs. For each pair, the program looks for the penguin that is most similar to each one. If
+that is a penguin of another species, the pair mixes them up. Fewer mix-ups are better. Before
+that, each size is divided by how much it varies, so that grams don't count more than millimeters.
+
+| Pair | Mixed up, of 342 |
+| --- | --- |
+| bill length and bill depth | 19 |
+| bill length and flipper length | 20 |
+| bill length and body mass | 30 |
+| flipper length and body mass | 96 |
+| bill depth and body mass | 101 |
+| bill depth and flipper length | 107 |
+
+The first two are too close to call. Bill length with flipper length would do about as well. What
+helps most is the bill length, which is in all three of the best pairs.
+
+**What the chart doesn't show:**
+
+- The species overlap a little, so the bill alone doesn't always tell the species.
+- Two penguins without any measurement are left out.
+- Four times, two penguins lie on exactly the same spot and look like one darker mark.
+- These are the penguins that were measured in this study, and not all penguins.
 
 ## The data
 
@@ -132,9 +172,20 @@ python examples/penguins/clean.py --from examples/penguins/data/penguins.csv --t
 
 `--from` and `--to` also work alone. The program refuses to write over the table that it reads.
 
+To draw the chart again from the clean table, and to see the numbers from above:
+
+```sh
+python examples/penguins/chart.py
+```
+
+It writes `examples/penguins/bills.svg`, and the same table always gives the same file. If the
+title isn't true for a table, the program stops and draws nothing. It also has `--from` and `--to`.
+
 ## The files
 
 | File | What it does |
 | --- | --- |
 | `clean.py` | Cleans the table and prints the report. It uses only what comes with Python |
+| `chart.py` | Compares the pairs of measurements and draws the chart. It also uses only what comes with Python |
+| `bills.svg` | The chart. The program writes it, so don't change it by hand |
 | `requirements.txt` | The package with the table and what it brings along, with exact versions. The factory itself doesn't need them |
