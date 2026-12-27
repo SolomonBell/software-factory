@@ -5,8 +5,11 @@ second draws a chart from the clean table. The third trains a small model that
 [guesses the sex of a penguin](#can-a-model-tell-the-sex) from its measurements, and checks how
 good the guesses are.
 
-It was built with the help of four of the factory's [specialists](../../docs/specialists.md#the-list):
-the data cleaner, the chart maker, the table model builder and the model checker.
+**Only want the results?** [This one-page report](report.md) sums them up.
+
+It was built with the help of five of the factory's [specialists](../../docs/specialists.md#the-list):
+the data cleaner, the chart maker, the table model builder, the model checker and, for the report,
+the report writer.
 
 ## What sets the species apart
 
@@ -329,6 +332,7 @@ may give slightly different scores.
 | `clean.py` | Cleans the table and prints the report. It uses only what comes with Python |
 | `chart.py` | Compares the pairs of measurements and draws the chart. It also uses only what comes with Python |
 | `bills.svg` | The chart. The program writes it, so don't change it by hand |
+| [`report.md`](report.md) | What the penguins showed, on one page. Written by hand from the output of the programs |
 | `train.py` | Compares the models, and does the final test with `--final`. It needs scikit-learn |
 | `rows.py` | Decides what the model gets, how the rows are split, which model wins, and counts the mistakes. `train.py` uses it, and you don't start it yourself |
 | `requirements.txt` | The packages with the table and the models and what they bring along, with exact versions. The factory itself doesn't need them |
