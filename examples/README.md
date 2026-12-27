@@ -10,10 +10,11 @@ with the results, how sure they are, and what nobody tried.
 | [Library page](library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder | Python 3.11, a browser |
 | [Conference](timetable/README.md) | A plan with as few time slots as possible, and the proof | Algorithm solver | Python 3.11 |
 | [Cafe](waiting-line/README.md) | A waiting line, imitated with one and with two people serving | Simulation builder | Python 3.11 |
-| [Chat](chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder | Python 3.11 |
+| [Chat](chat/README.md) | A tiny chat between windows on one computer | Network builder, parallel code builder, bug hunter | Python 3.11 |
 | [Old C library](c-memory/README.md) | A real memory mistake in C, made visible and repaired | C memory fixer | Linux, a C compiler, `patch`, Valgrind |
 | [Search: handwritten digits](digits/README.md) | A whole search for the best model, for small pictures | [Experiment tools](../docs/experiments.md) | Python 3.11, packages, the `factory` command |
 | [Search: strength of a wine](wine/README.md) | A whole search for a model that predicts a number | [Experiment tools](../docs/experiments.md) | Python 3.11, packages, the `factory` command |
+| [Commands](command-systems/README.md) | 4,000 sentences about terminal commands, and a small model that guesses which system each one is for. It is right for about 64 of 100 | Data collector, text model builder | Python 3.11, packages |
 | [Digit network](digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder | Python 3.11, packages |
 | [Wine columns](wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner | Python 3.11, packages |
 
@@ -24,7 +25,7 @@ with the results, how sure they are, and what nobody tried.
 All examples were tried on Linux only. Use the main folder of this repo for every command.
 
 An example that needs packages has a file `requirements.txt` with exact versions. Everything in it is
-free, and about 220 MB in all. First make a separate place for the packages. On a Mac or Linux:
+free. The packages of one example take about 220 to 270 MB. First make a separate place for the packages. On a Mac or Linux:
 
 ```sh
 python3 -m venv .venv

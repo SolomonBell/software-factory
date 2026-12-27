@@ -26,7 +26,8 @@ BUILD = "build"
 STEPS = ("plan", BUILD, "check", "review", "publish")
 MODELS = ("haiku", "sonnet", "opus")  # What a builder may run on.
 CHANGES = "changes"  # The reviewer sent the work back.
-RESULTS = ("pull-request", "needs-owner")
+NEEDS_OWNER = "needs-owner"
+RESULTS = ("pull-request", NEEDS_OWNER)
 STOP = "stop"
 
 

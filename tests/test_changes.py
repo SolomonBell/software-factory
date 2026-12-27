@@ -1,6 +1,7 @@
 import pytest
 from conftest import commit, git
 
+from software_factory import init
 from software_factory.changes import protected_changes
 from software_factory.cli import main
 from software_factory.settings import SettingsError
@@ -80,10 +81,9 @@ def test_command_fails_when_main_has_no_settings(repo, capsys):
 
 @pytest.fixture
 def initialized(repo):
-    """A project whose main has the settings that init writes, and some rules."""
+    """A project whose main has the settings of a new project, and some rules."""
     git(repo, "checkout", "--quiet", "main")
-    assert main(["init", str(repo), "--test", "npm test"]) == 0
-    git(repo, "add", "factory.toml")
+    commit(repo, "factory.toml", init.render(repo, "npm test").decode())
     commit(repo, ".claude/agents/builder.md", "be careful\n")
     git(repo, "checkout", "--quiet", "-B", "work")
     return repo

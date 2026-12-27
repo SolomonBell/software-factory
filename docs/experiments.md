@@ -107,7 +107,7 @@ factory experiment final experiments/height     # test the best ones on the kept
 - **Commit your code first.** `run` refuses code that isn't committed.
 - **You can stop `run` with Ctrl-C.** Start it again and it goes on. Only the training that was
   cut off starts over.
-- **A failed training isn't repeated,** unless you add `--again` to `run`.
+- **A failed training isn't repeated,** unless you add `--again` to `run`. It uses up hours too.
 - **`final` ends the training.** After it, `run` refuses to train with this data, because the
   final score would no longer be fair. To search on, keep new data aside.
 - **If the data changes, everything is trained again.** The hours used so far still count.

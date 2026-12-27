@@ -500,6 +500,94 @@ def test_ctrl_c_lets_a_person_leave_without_an_error():
     in_room(scenario)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows can't send Ctrl+C to one program")
+@pytest.mark.parametrize("times", [1, 2, 8])
+def test_quick_ctrl_c_end_the_server_like_a_single_one(times):
+    for _ in range(3):  # Another program could grab the port in between.
+        with started("server", "--port", 0) as server:
+            port = port_of(server)
+            for _ in range(times):
+                server.send_signal(signal.SIGINT)
+            result = server.communicate(timeout=LIMIT)
+            assert (server.returncode, *result) == (0, b"The server has ended.\n", b"")
+        with started("server", "--port", port) as server:
+            if port_of(server) == port:
+                return
+    pytest.fail("The port was never free after the end of the server.")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows can't send Ctrl+C to one program")
+@pytest.mark.parametrize("times", [1, 2, 8])
+def test_quick_ctrl_c_end_the_client_like_a_single_one(times):
+    with started("server", "--port", 0) as server:
+        with started("join", "anna", "--port", port_of(server)) as anna:
+            assert next_line(anna).startswith("* You are in")
+            for _ in range(times):
+                anna.send_signal(signal.SIGINT)
+            result = anna.communicate(timeout=LIMIT)
+            assert (anna.returncode, *result) == (0, b"", b"")
+
+
+# Runs the program behind it, and presses Ctrl+C twice more at moments that quick
+# presses hit only sometimes: when Python has begun to end, and at the very end, when
+# it has taken all handlers away. Only a blocked signal does no harm there.
+PRESS_AGAIN = """
+import os, runpy, signal, sys, threading
+
+end = threading._shutdown  # A private name. Python calls it at its end.
+
+def press_and_end():
+    os.kill(os.getpid(), signal.SIGINT)
+    print("pressed again", flush=True)
+    end()
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # As Python does a moment later.
+    os.kill(os.getpid(), signal.SIGINT)
+
+threading._shutdown = press_and_end
+sys.argv = sys.argv[2:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows can't send Ctrl+C to one program")
+def test_a_second_ctrl_c_while_python_ends_shows_no_error():
+    again = [sys.executable, "-c", PRESS_AGAIN]
+    with started("server", "--port", 0, before=again) as server:
+        port = port_of(server)
+        with started("join", "anna", "--port", port, before=again) as anna:
+            assert next_line(anna).startswith("* You are in")
+            anna.send_signal(signal.SIGINT)
+            out, err = anna.communicate(timeout=LIMIT)
+            assert err == b""
+            assert out == b"pressed again\n", "Python no longer calls _shutdown?"
+            assert anna.returncode == 0
+        server.send_signal(signal.SIGINT)
+        out, err = server.communicate(timeout=LIMIT)
+        assert err == b""
+        assert out == b"The server has ended.\npressed again\n"
+        assert server.returncode == 0
+
+
+def test_a_refused_command_leaves_ctrl_c_as_it_was():
+    def own_handler(number, frame):
+        pass
+
+    before = signal.getsignal(signal.SIGINT)
+    try:
+        with socket.socket() as taken:
+            taken.bind((chat.HOST, 0))
+            taken.listen()
+            port = taken.getsockname()[1]
+            for handler in (own_handler, signal.default_int_handler):
+                signal.signal(signal.SIGINT, handler)
+                assert "can't listen" in stopped("server", "--port", port)
+                assert signal.getsignal(signal.SIGINT) is handler
+                assert "1 to 20 letters" in stopped("join", "a b", "--port", port)
+                assert signal.getsignal(signal.SIGINT) is handler
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
 # The client and the commands by themselves
 
 

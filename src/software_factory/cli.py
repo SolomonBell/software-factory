@@ -71,11 +71,6 @@ def _parser() -> argparse.ArgumentParser:
 
 def _add_setup(add: Add) -> None:
     """Set up a project."""
-    start = add("init", commands.run_init, "write a starter factory.toml for a project")
-    _add_root(start)
-    start.add_argument("--test", required=True, help="command that runs the tests")
-    start.add_argument("--name", help="project name (default: the folder's name)")
-
     setup = add(
         "install", commands.run_install, "put the factory's files in another git repo"
     )
@@ -120,10 +115,6 @@ def _add_setup(add: Add) -> None:
 
 def _add_checks(add: Add) -> None:
     """Look for problems in a project, a change or a website."""
-    protects = add("protects", commands.run_protects, "say if a path is off limits")
-    protects.add_argument("path")
-    _add_root(protects)
-
     scan = add(
         "secrets", commands.run_secrets, "find passwords and keys in new commits"
     )
@@ -229,21 +220,13 @@ def _add_work(add: Add) -> None:
         )
     )
 
-    several = add(
-        "projects",
-        commands.run_projects,
-        "list the projects in the order of work, or with next, pick one",
+    _add_root(
+        add(
+            "projects",
+            commands.run_projects,
+            "list the projects in the order of work",
+        )
     )
-    # Not subparsers: the folder must also work without a word in front of it.
-    several.add_argument(
-        "part",
-        nargs="?",
-        metavar="next",
-        help="pick a project, given waiting tasks as JSON on stdin; "
-        "a folder may also stand here, alone",
-    )
-    several.add_argument("root", nargs="?", metavar="folder", help="default: .")
-    several.set_defaults(error=several.error)
 
     add(
         "together",

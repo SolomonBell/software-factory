@@ -234,7 +234,7 @@ def test_the_pictures_that_are_wrong_most_often_are_chosen(program):
     assert len(program.often_wrong("1" * 20, ["2" * 20])) == 12
 
 
-def test_the_saved_result_is_complete(program, result):
+def test_the_saved_result_is_complete(result):
     answers = result["network"]["answers"]
     assert len(answers) == 10
     for each in (*answers, result["digits"], result["vectors"]["answers"]):

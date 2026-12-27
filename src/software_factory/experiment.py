@@ -315,6 +315,28 @@ def used_hours(results: list[Result]) -> float:
     return sum(one.seconds for one in results if one.kind == TRAIN) / 3600
 
 
+def seconds_left(plan: Plan, results: list[Result]) -> float:
+    """The time of the plan that is left for training. Below 0 if it took longer."""
+    return plan.hours * 3600 - used_hours(results) * 3600
+
+
+def in_words(seconds: float) -> str:
+    """A length of time for people, such as 1 second or 2.5 minutes."""
+    if round(seconds, 1) <= 0:
+        return "less than 0.1 seconds"
+    for length, unit in ((1, "second"), (60, "minute")):
+        # Rounded first, so that 59.99 seconds are 1 minute and not 60 seconds.
+        if round(seconds / length, 1) < 60:
+            return amount(f"{seconds / length:.1f}", unit)
+    return amount(f"{seconds / 3600:.1f}", "hour")
+
+
+def amount(number: str, unit: str) -> str:
+    """The number with its unit, which gets an s unless the number is 1."""
+    number = number.removesuffix(".0")
+    return f"{number} {unit}" if number == "1" else f"{number} {unit}s"
+
+
 def describe(settings: dict[str, Value]) -> str:
     return ", ".join(f"{name} {show(value)}" for name, value in settings.items())
 

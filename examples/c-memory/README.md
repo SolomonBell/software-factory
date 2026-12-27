@@ -166,6 +166,9 @@ This was on Ubuntu 24.04 with gcc 13.3, clang 18.1 and Valgrind 3.22.
 **Not tried:** Windows, Mac, other kinds of processors, clang's own address check, and the rest of
 the library. A tool finds only what ran, so this says nothing about other functions of cJSON.
 
+**Not repaired:** both versions take `/*/` for a whole comment, although its star is used twice. That
+isn't a memory mistake, so it was left alone.
+
 ## Where the files are from
 
 `cJSON.c`, `cJSON.h` and `LICENSE` are unchanged copies of version 1.7.10, made by Dave Gamble and the

@@ -82,7 +82,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
   26, 2026, from the issue to a reviewed pull request. But its agents loaded too late, so general agents
   used their instructions.
 - **Built, not tried:** Nobody but Claude has [installed it](install.md) yet, and it was never taken out
-  of a real project.
+  of a real project. `factory doctor` hasn't found a real problem in another project yet.
 - **Not built:** A license that lets others use it.
 
 ### 12. Full-size app
@@ -93,7 +93,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ### 13. Specialists
 
-- **Working:** 27 of [the 32 specialists](specialists.md#the-list) did a real task that named them.
+- **Working:** 29 of [the 32 specialists](specialists.md#the-list) did a real task that named them.
   The list says what each one did. The planner has never picked a specialist for a real task that
   didn't name it. It did so once in a made-up project.
 - **Built, not tried:** The other five specialists. A project's [own changes to
@@ -105,25 +105,25 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ## What comes next
 
-1. Real tasks for the other specialists (phase 13).
-2. Clean up the code and the guides. Then the owner makes this repo public.
+1. Real tasks for the last three specialists (phase 13).
+2. A last look at the code and the guides. Then the owner makes this repo public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test makes sense
 once reviews have shown more mistakes to learn from. Phase 11 waits for a license.
 
 ## The numbers so far
 
-For this repo only, on December 27, 2026 at 2 PM Pacific time:
+For this repo only, on December 27, 2026 at about 2:10 PM Pacific time:
 
-- **73 tasks** got a finished pull request, in four days and eleven runs. 72 were merged, and one was
-  still open. Three earlier tasks aren't counted, because they are older than the run log.
+- **73 tasks** got a finished pull request, in four days and eleven runs. 72 were merged by
+  then, and one was still open. Three earlier tasks aren't counted, because they are older than the run log.
 - **53 of the 73** were approved at the first review. The reviewer sent the others back at least once.
 - **36 minutes** is the average working time for a task. The quickest took 3 minutes and the longest
   183. Half took 21 minutes or less.
 - **Two** came back to the owner: [one](https://github.com/SolomonBell/software-factory/issues/12) after
   a third review without approval, and
   [one](https://github.com/SolomonBell/software-factory/issues/218) with questions about where to get its
-  data. The first was finished after one more round. The second is under way again.
+  data. The first was finished after one more round. The second was finished later that day, with other data.
 
 `factory report` and `factory dashboard` count this from the run log, and [the report's
 rules](how-it-works.md#how-the-report-counts-time-and-first-tries) say how. The merged pull requests
