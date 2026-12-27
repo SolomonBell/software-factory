@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import commit
+from conftest import commit, guide_part
 
 from software_factory import markdown
 from software_factory.cli import _command_options, _parser, main
@@ -506,6 +506,6 @@ def test_this_repo_passes(capsys):
 def test_the_readme_shows_the_command():
     text = (ROOT / "docs" / "commands.md").read_text("utf-8")
     assert "```sh\nfactory docs\n```" in text
-    section = text.split("## Checking the docs\n")[1].split("\n## ")[0]
+    section = guide_part("docs")
     assert "options" in section
     assert "no option --dayz in factory report" in section

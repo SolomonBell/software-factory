@@ -5,6 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from conftest import guide_part
 from test_dashboard import MIXED, NAMES, SCHEDULE, Page, merged, steps
 
 from software_factory import runlog
@@ -333,8 +334,7 @@ def test_the_same_number_in_two_projects_stays_apart():
 
 def test_the_docs_explain_the_page():
     root = Path(__file__).parents[1]
-    commands = (root / "docs" / "commands.md").read_text(encoding="utf-8")
-    item = commands.split("**See it as a web page:**")[1].split("\n- **")[0]
+    item = guide_part("dashboard")
     assert "factory dashboard --projects --out" in item
     assert "factory dashboard --projects --pulls" in item
     listing = (root / "docs" / "projects.md").read_text(encoding="utf-8")

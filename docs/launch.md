@@ -46,7 +46,7 @@ yours, and that private files such as the tests can't be opened. What to do with
 - **The page asks for a login or leads elsewhere:** check that you used the website's own
   address. The longer address of a single deployment asks for a Vercel login, which is right.
 
-[Commands](commands.md#checking-a-website-after-its-launch) explains what it checks and
+[Commands](commands.md#factory-online) explains what it checks and
 what it can't see. `/launch-app` uses this command too. It worked for
 the first launch, TestIdea.
 

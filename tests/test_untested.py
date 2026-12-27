@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import guide_part
 
 from software_factory import untested
 from software_factory.cli import main
@@ -220,7 +221,7 @@ def test_the_page_shows_how():
     assert "node --test --experimental-test-coverage --test-reporter=lcov" in page
     assert "coverage run --source=src -m pytest\ncoverage lcov -o lcov.info" in page
     assert "A line that was run isn't always a line that was checked" in page
-    section = page.split("## Finding code that no test runs")[1]
+    section = guide_part("untested")
     example = re.search(r"```text\n(.*?)```", section, re.DOTALL)[1]
     price = {1: 1, 2: 1, 3: 0, 6: 1, 7: 0, 8: 1, 11: 1, 12: 0}
     files = {"src/price.py": price, "src/unused.py": {1: 0, 2: 0}}

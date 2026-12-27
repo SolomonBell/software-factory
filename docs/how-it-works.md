@@ -108,6 +108,38 @@ GitHub account, so GitHub can't tell their merges from the owner's. Requiring an
 approval wouldn't help: nobody can approve their own pull request, so every merge
 would be blocked.
 
+## How the report counts time and first tries
+
+`factory report` and `factory dashboard` work everything out from the run log. The log has the
+time at which each step began, and not much more.
+
+**Working time.** A step lasts until the next entry of the same task in the same run. "Other"
+is the rest, such as getting started, publishing and the moment after a review sent work back.
+The time between two runs doesn't count. If a run was cut off, nobody knows how long it still
+worked after its last entry, so that isn't counted either.
+
+**Waits.** A run that was stopped and goes on by itself writes `start` again for its task. The
+time before that is a wait, and so is the time from `needs-owner` to the next `start`. Neither
+is working time. The report has a line for each kind:
+
+- "Runs that stopped" counts only the time in which the run worked on no task at all. Tasks that
+  were stopped together are one stop, unless nothing happens for 5 minutes or more before the
+  next one goes on.
+- "Tasks waited for the owner" counts each task's whole wait, also while the run worked on
+  another task. So the two lines can overlap. Don't add them up.
+
+The log doesn't say why a run stopped. If a task goes on without a new `start`, its wait
+stays in the working time.
+
+**The average run.** Only runs that finished a task count, from their first entry to their
+last. Tasks built side by side count once here. Time in which a run only waited is left out.
+
+**First tries.** The log doesn't store an approval. If publishing or the pull request comes after
+the first finished review, it approved the work, unless the task then went back to the owner. A
+task counts for the model of its first build, also if a stronger model took over later. If the log
+doesn't name that model, the report says "not known" and never guesses. With fewer than 10
+tasks for a model, it says that this is too few to compare.
+
 ## Finding your way in the code
 
 The program is in [`src/software_factory`](../src/software_factory), and uses only Python's

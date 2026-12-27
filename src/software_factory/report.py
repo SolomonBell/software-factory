@@ -417,6 +417,7 @@ def _tasks(count: int) -> str:
 
 
 def _row(number: int, entries: list[Entry]) -> str:
+    """One task. Rows are rounded one by one, so their sum can differ from the total."""
     runs = len({entry.run for entry in entries})
     reviews = sum(entry.event == "review" for entry in entries)
     time = minutes(working_time(entries))
