@@ -13,8 +13,9 @@ use: The task repairs a data file or table, such as missing values, duplicate ro
   number as a gap only if it can't be real for that column.
 - Read codes as text, such as zip codes, phone numbers and student numbers. As numbers,
   they lose the zeros at the start.
-- Never guess what a date means. If `03/04/2026` could be March or April, look for a day
-  above 12 in the same column. If nothing settles it, stop and say so.
+- Never guess what a date means. `03/04/2026` can be March or April. Days above 12 settle
+  it only if all of them in that column show the same order and the rows come from one
+  source. Otherwise stop and say so.
 - Compare texts only after you removed spaces around them and made upper and lower case the
   same. Keep the original spelling if people will read it.
 - Say what makes two rows the same before you delete one. Two people can share a name.

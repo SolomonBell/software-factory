@@ -55,8 +55,8 @@ don't share a conversation, so the reviewer isn't influenced by what the builder
 schedule starts all of this, and up to three builders can work on different tasks at the same
 time.
 
-**The solid lines work today.** **The dotted
-lines are new:** they are built and tested, but no task has used them yet.
+**The solid lines work today. The dotted lines are new:** they are built and tested, but no
+task has used them yet.
 
 ### The specialists
 
@@ -73,6 +73,9 @@ For example, take the task "Clean up this spreadsheet of survey answers":
    file".
 
 If no specialist fits, the normal builder works alone. That is right for most tasks.
+
+For machine learning there is a tool too. It trains [many models and compares
+them](docs/experiments.md), so that you can pick the best one.
 
 | | Specialists |
 | --- | --- |
@@ -176,20 +179,20 @@ app](docs/ideas.md) explains how to write one.
 | 8. Parallel builders | Up to three builders at once, if their plans don't change the same code. Two worked at once in two runs, and three in the run after that. All three tasks were approved at the first review | | |
 | 9. Many projects | One run that takes tasks from every project on [a list](docs/projects.md). There are two on it: this repo and TestIdea. One run built tasks for both. The dashboard can show every project on one page, and one message can sum up all of them. Finished tasks take one line for each project in it | | |
 | 10. Specialist agents | Agents that look for security, docs, test and package problems, and one that suggests ideas. Commands they use for broken links, `factory` commands and options that don't exist, untested code, and outdated or unsafe packages. Ten suggestions were accepted, and the factory built them | | |
-| 11. Setup for others | | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The update was used once for real, in TestIdea's repo. The installed recipes say where the `factory` command comes from. It is installed in TestIdea's repo, but this repo's agents built that app. The installed ones haven't built anything by themselves yet, and nobody but Claude has installed them | A license that lets others use it |
+| 11. Setup for others | The copy that is installed in TestIdea's repo built a task by itself, from issue to a reviewed pull request, on December 26, 2026. It used only the `factory` command from this repo | A command that installs the factory in another project, with the forms for tasks, ideas and pauses, updates it, and takes it out again. The update was used once for real, in TestIdea's repo. In TestIdea's repo, the agents loaded too late, so general agents used their instructions. Nobody but Claude has installed it yet | A license that lets others use it |
 | 12. Full-size app | A second written idea grew TestIdea into a planner for a whole semester, with lists, repeating tasks, search, a month view and use without internet. It took ten steps, of which the reviewer sent three back once. All 12 hidden tests passed the first time. It is [online](https://testidea.vercel.app). The owner added a task on a phone, and it was still there after closing the page. The rest was only tried in one browser on a computer | | |
-| 13. Machine learning experiments | | [General tools](docs/experiments.md) that try many models and settings, record every result and compare the best ones. They also roughly guess how long the search still takes. You pick the winner. Tried twice on real public data, in [an example that reads handwritten digits](examples/digits/README.md) and [one that guesses a number, the alcohol of a wine](examples/wine/README.md). Not tried on a graphics card or a real project | Using them on a real project |
-| 14. Specialist builders | | [Extra instructions](docs/specialists.md) for one narrow kind of work. The planner picks up to two specialists for a task, the builder follows them, and the reviewer uses their checks. There are three: for cleaning data, for models that predict from tables, and for closing security holes. No task has been built with one yet | [29 more](#the-specialists), such as for charts, databases, phone layouts and slow code |
+| 13. Specialists | | [Know-how for one narrow kind of work](docs/specialists.md). The planner picks up to two specialists for a task, the builder follows them, and the reviewer uses their checks. There are three: for cleaning data, for models that predict from tables, and for closing security holes. No task has used one yet. For machine learning, there are also [tools that search for the best model](docs/experiments.md): they try many settings, record every result and compare the best ones, and you pick the winner. They were tried twice on real public data, with [handwritten digits](examples/digits/README.md) and [the alcohol of a wine](examples/wine/README.md), but not on a graphics card | [29 more specialists](#the-specialists), such as for charts, databases, phone layouts and slow code. Machine learning on a real project |
 
 **What comes next,** in this order:
 
-1. Phase 14: more specialists, in small groups, and first tasks that use them.
-2. Make this repo public.
+1. Phase 13: the first tasks that use a specialist.
+2. Clean up the code and the guides, and make this repo public.
+3. Phase 13: more specialists, in small groups.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
 
-Real machine learning (phase 13) comes later. Phase 11 waits for a license.
+Phase 11 waits for a license.
 
 ## The numbers so far
 
@@ -432,6 +435,7 @@ agents are told to do this. No program checks it.
 | --- | --- |
 | [`.claude/agents`](.claude/agents) | The instructions of each agent |
 | [`.claude/skills`](.claude/skills) | The recipes, such as `/run-task` |
+| [`.claude/specialists`](.claude/specialists) | The know-how of each specialist |
 | [`src/software_factory`](src/software_factory) | The `factory` program |
 | [`tests`](tests) | The tests of that program |
 | [`docs`](docs) | The guides below |
@@ -455,6 +459,7 @@ agents are told to do this. No program checks it.
 | [Benchmark](docs/benchmark.md) | What a score means and how it is kept honest |
 | [Merge rules](docs/merge-rules.md) | GitHub's settings for `main` |
 | [The list of projects](docs/projects.md) | Letting it work on several projects |
+| [Specialists](docs/specialists.md) | What each one is for, and how to add one |
 | [Machine learning experiments](docs/experiments.md) | Searching for the best model |
 | [Install in another repo](docs/install.md) | Using it on another project |
 

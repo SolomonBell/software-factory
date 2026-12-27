@@ -26,8 +26,9 @@ If you are also given a run name, record your progress. Run `factory record RUN 
 STEP` just before steps 3, 4, 5 and 7, with the step names `plan`, `build`,
 `check` and `review`. Record them again when you repeat a step. Add `--model MODEL` to
 `build`, with the model that this builder runs on: `haiku`, `sonnet` or `opus`. Leave it
-out if it is another one or you don't know. If the builder gets a specialist's instructions,
-add `--specialist NAME`, once for each. Also record
+out if it is another one or you don't know. If the builder gets a specialist's instructions
+in step 4, get those first and add `--specialist NAME`, once for each one that worked. Also
+record
 `publish` right before every push, comment, label or pull request, even if you
 just recorded another step. If you are also given a project name, add
 `--project OWNER/REPO` to every `factory record`, and run it in the folder of the
@@ -51,13 +52,13 @@ fails for another reason, try once more, then stop.
    tests already fail, main is broken and no task can start. Follow `/undo-change`
    instead, and end there unless it finds that the tests pass after all. Leave the
    issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1
-   and of `factory specialists`.
+   and of `factory specialists`. Specialists are only extra help: if one of their commands
+   fails here or later, go on without it.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
 4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task
    and the plan. If the plan names specialists, also give it the output of
-   `factory specialists NAME --for builder`, with one or two names. If that fails, build
-   without them. Choose its model as described below. If it is stuck, stop as
+   `factory specialists NAME --for builder`, with one or two names. Choose its model as described below. If it is stuck, stop as
    described below, unless it can still move to the stronger model.
 5. **Check the work.** Run all of these yourself, even if the builder says they
    pass. On any failure, send the output back to the builder. If your own model's

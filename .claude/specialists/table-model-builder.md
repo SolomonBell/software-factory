@@ -32,7 +32,8 @@ use: The task trains a model that predicts something from rows and columns, such
 - Check that no row, and no person or group, is in both the training and the test part.
 - Train again with the same seed. The score must be the same. Then use another seed, and see
   if the claims still hold.
-- Shuffle the answers in the training rows and train once more. The score must drop to about
-  that of the simple guess.
+- Shuffle the answers in the training rows and train once more. The score must not be clearly
+  better than the simple guess, and worse is normal. This doesn't find a column that holds
+  the answer, so look for that yourself.
 - Work out the score yourself from the predictions for a few rows.
 - Give it a row with a gap and one with a new category.
