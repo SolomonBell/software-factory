@@ -50,8 +50,23 @@ agents use.
   new `start`, the log doesn't show the stop, so the wait stays in that task's working
   time. The line above still counts it if another task got a new `start` and the run
   recorded nothing for the 5 minutes or more right before that.
-  Waiting for your answer is not such a wait: if the same run starts a task again after
-  it went back to you, the time in between still counts.
+
+  A task can also go back to you with a question or a plan to approve. If the same run
+  goes on with it after your answer, the time from `needs-owner` to that task's next
+  `start` isn't working time either, here, in the table or on the web page. Work on
+  other tasks in that time still counts. One line says how often this happened and for
+  how long:
+
+  ```text
+  Tasks waited for the owner within a run: 1 time, 87 min in all. This wait isn't working time.
+  ```
+
+  This line counts each task's whole wait, also while the run worked on other tasks, and
+  adds up the waits of several tasks at the same time. So it can overlap with the line
+  about stopped runs, and the two should not be added together. If your answer comes only
+  in a later run, the time between the two runs never counts as working time, and there
+  is no such line for it. The line also covers only the project shown and is not on the
+  web page.
 
   This is time, not Claude usage. The times of tasks built at the same time overlap,
   so the total can be longer than the time that really passed.
@@ -66,11 +81,11 @@ agents use.
   They cover the runs that finished at least one task, meaning that it got a pull
   request. A run's time goes from its first to its last entry, so tasks built at the
   same time count by the time that really passed, not twice. If a run was cut off,
-  the time after its last entry isn't known. If it was stopped and went on by itself,
-  the wait is left out, except for the time in which another task was worked on. The
-  first line then says "average run from first to last entry, without the waits".
-  With `--days`, they use the same tasks
-  as the table. These lines are not on the web page.
+  the time after its last entry isn't known. If it waited because it was stopped
+  or because a task went back to you, that time is left out, except for the time in which
+  another task was worked on. Waits that overlap are left out only once. The first line
+  then says "average run from first to last entry, without the waits". With `--days`,
+  they use the same tasks as the table. These lines are not on the web page.
 
   This is a rough guess: tasks differ in size, and the usage limit can end a run
   earlier. For example, at about 6.3 tasks an hour, a night of five hours has time
