@@ -24,7 +24,10 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 - **Working:** Schedule, task list, run log. On December 26, 2026, Claude's usage limit
   stopped a run in the middle of a step. After the reset, Claude woke the same run, which went
   on by itself and finished that step. The log has a gap of 47 minutes. `factory report` and
-  the dashboard page don't count such a wait as working time. The wait for the owner's answer
+  the dashboard page don't count such a wait as working time. On December 27, the limit stopped the
+  factory again, on purpose this time, with three tasks under way. After about an hour, the same run
+  went on by itself. No finished work was lost, but two reviews had to start again. The limit has not
+  yet stopped a task in another project. The wait for the owner's answer
   within a run doesn't count either. Pausing: with a pause issue open, a run stopped at once,
   although three tasks were waiting
 - **Built, not tried:** The normal night hours, a new run that takes over from one that never
@@ -106,8 +109,8 @@ The [README](../README.md#what-exists-today) has the short version of this page.
 
 ### 13. Specialists
 
-- **Working:** Seven specialists, each used for one real task that named it. It isn't known if
-  the work got better because of them. The planner has never picked a specialist that the task
+- **Working:** Nine specialists, each used in a real task that named it. Only the data cleaner's
+  page was [compared with an older one](specialists.md#does-a-longer-page-help). The planner has never picked a specialist that the task
   didn't name
   - The security hole fixer, on December 26, 2026, in TestIdea's repo. The app's page now lets
     the browser run only its own files. The reviewer loaded about 100 files with harmful or odd
@@ -120,6 +123,9 @@ The [README](../README.md#what-exists-today) has the short version of this page.
     trained a small model that [guesses the sex of a
     penguin](../examples/penguins/README.md#can-a-model-tell-the-sex). It was right for 78 of 85
     penguins that it hadn't seen. Always the same answer was right for 43
+  - The test writer, in this repo. It added 50 test cases for parts of the factory that no test
+    checked, such as whether GitHub hears about a password that was found
+  - The code simplifier, in this repo. It split the code of the dashboard into two clear files
   - The phone layout fixer, in TestIdea's repo. Every screen now fits on a small phone, also
     sideways and with the browser's text at 200 percent. This was measured in one browser on a
     computer, not on a real phone

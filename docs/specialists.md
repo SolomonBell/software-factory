@@ -4,8 +4,9 @@ The normal builder can build most things. A specialist gives it extra knowledge 
 narrow kind of work: what usually goes wrong there, and how to check it. Each specialist is
 one short file with instructions, and not another program or another Claude model.
 
-They are new, and it isn't known yet if they make the work better. The table says which ones were
-used in a real task.
+They are new. For one of them, the data cleaner, we [compared an old and a new
+version](#does-a-longer-page-help). For the others, it isn't known yet if they make the work better.
+The table says which ones were used in a real task.
 
 ## The list
 
@@ -17,8 +18,8 @@ used in a real task.
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | [Once](status.md#13-specialists) |
 | [Accessibility fixer](../.claude/specialists/accessibility-fixer.md) | Makes a page usable with a keyboard or a screen reader, and with enough contrast | [Once](status.md#13-specialists) |
 | [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Once, for [a chart of penguins](../examples/penguins) |
-| [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
-| [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
+| [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Once, for the factory's own code |
+| [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Once, for the code of the [dashboard](using-it.md) |
 | [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Once, for [the sex of a penguin](../examples/penguins) |
 | [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
 | [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | Not yet |
@@ -83,7 +84,35 @@ use: A column holds dates.
 1. The first step
 ```
 
-None of the 32 has a skill yet. They come next.
+So far, only the data cleaner has skills: six, for dates, gaps, duplicates, numbers, categories and
+files. The other 31 specialists come next.
+
+## Does a longer page help?
+
+The data cleaner was one short page. Before the others also got skills and more rules, we compared
+the old page with the new one on December 27, 2026. An agent that saw neither made up two messy
+tables, with 43 kinds of problems in all, and a hidden list of the right answers. Four builders
+cleaned them with the old page and four with the new one. All eight ran on the same Claude model.
+
+| | Old page | New page | New page, improved |
+| --- | --- | --- | --- |
+| Builders | 4 | 4 | 4 |
+| Kinds of problems solved, on average | 99.7 percent | 99.9 percent | 100 percent |
+| Odd new values that the finished program coped with | 0 of 20 | 10 of 20 | 20 of 20 |
+
+- **The tables were no harder with the old page.** Claude already cleans a table well, so the new
+  page made no real difference there.
+- **The next file is where it helps.** We put a value that nobody could foresee into a copy of each
+  table, such as "ask Tom" as a price. All the programs from the old page stopped with an error.
+  None of the programs wrote a wrong value in silence.
+- **One clear rule did more than many hints.** With the first new page, it depended on the builder. So
+  we added a rule that says what has to happen with such a value, and four other builders tried it.
+- **It has a price.** The programs from the improved page are about twice as long as those from the
+  old one.
+
+This is a small test, with two made-up tables and two builders for each table and page. The improved
+page was tried with the same odd values that showed what was missing. So it says something about this
+page, and not about specialists in general.
 
 ## Changing them for one project
 
