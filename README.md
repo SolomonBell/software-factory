@@ -11,7 +11,26 @@ The end goal: write an idea in a doc, and get a finished app with little help.
 December 26, 2026, it had built more than 40 tasks for this repo. That day it also built
 its first whole app from a written idea: TestIdea, a planner that only tests the factory.
 Then it grew TestIdea into a full-size app. Putting an app online hasn't been tried yet.
-The table below shows what works.
+[What exists today](#what-exists-today) says what works and what doesn't.
+
+<img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
+
+*TestIdea on a phone. The factory built it from a written idea of less than a page. It is a
+made-up planner that only tests the factory, so nobody should rely on it. Its code is in
+another repo, which is private.*
+
+**On this page**
+
+- [How a task moves through it](#how-a-task-moves-through-it)
+- [One real task, step by step](#one-real-task-step-by-step)
+- [From an idea to a whole app](#from-an-idea-to-a-whole-app)
+- [What exists today](#what-exists-today), and [the numbers so far](#the-numbers-so-far)
+- [The parts and how they fit together](#the-parts-and-how-they-fit-together)
+- [What keeps it safe](#what-keeps-it-safe), and [what it costs](#what-it-costs)
+- [What it can't do](#what-it-cant-do), and [what went wrong](#what-went-wrong)
+- [Using it](#using-it), and [common questions](#common-questions)
+- [What is in which folder](#what-is-in-which-folder), [guides](#guides) and
+  [working on the factory itself](#working-on-the-factory-itself)
 
 ## How a task moves through it
 
@@ -28,9 +47,70 @@ flowchart LR
     pull --> merge["Merge<br/>you decide"]
 ```
 
-A few GitHub words: an **issue** is a note that describes a task. A **branch** is a
-separate copy to work on. A **repo** is a project's folder on GitHub. A **pull request** is finished work that waits for a yes. To
-**merge** is to say yes, which puts the work in `main`, the real copy.
+The words that this page uses:
+
+| Word | What it means |
+| --- | --- |
+| Agent | Claude with one job and its own instructions, such as building or reviewing |
+| Repo | A project's folder on GitHub, with its whole history |
+| Issue | A note on GitHub that describes a task |
+| Branch | A separate copy to work on, so that nothing else is touched |
+| Pull request | Finished work that waits for a yes |
+| Merge | Saying yes, which puts the work in `main`, the real copy |
+| Run | One time that the factory starts, works through the task list and stops |
+| Owner | The person whose project it is. Only the owner's tasks count |
+
+## One real task, step by step
+
+This is [task 117](https://github.com/SolomonBell/software-factory/issues/117), from
+December 26, 2026. The factory built it at the same time as two others.
+
+1. **The task.** `factory doctor`, a command that checks a project's setup, should notice
+   when somebody forgot to put the factory's files on GitHub. The issue lists what "done"
+   means in six points, and which files are off limits.
+2. **9:02 AM, the plan.** The planner read the code and wrote a short plan on the issue. It
+   called the task small, so a lighter Claude model got to build it.
+3. **9:07 AM, the build.** The builder wrote the code, its tests and the guide's new part.
+4. **9:12 AM, the checks.** The run started all tests itself, and looked for passwords and
+   for changes to protected files.
+5. **9:15 AM, the review.** The reviewer got the task and a copy of the work, but not the
+   builder's explanation. It tried the command in throwaway projects and approved.
+6. **9:21 AM, the pull request.** [Pull request 122](https://github.com/SolomonBell/software-factory/pull/122)
+   explains in plain words what changed, how each point was checked and one small gap that
+   no test guards.
+7. **The yes.** It was merged after GitHub had repeated the tests.
+
+Not every task goes this smoothly. For [task 140](https://github.com/SolomonBell/software-factory/issues/140),
+the reviewer found private files that the new check never looked at, and sent the work back.
+The builder fixed that, and the second review approved it.
+
+## From an idea to a whole app
+
+An idea is an issue too, with the label `idea`. It says in a page or less what the app should
+do, who it is for and what is off limits. Then:
+
+1. **The idea planner writes a plan** with steps that build on each other, and up to twelve
+   **stories**, such as "Ada adds a task for Friday and sees it under Next 7 days".
+2. **The owner approves the plan.** This is the first of two decisions.
+3. **The builder does one step after the other.** Each step gets its own review.
+4. **A tester uses the finished app like a visitor** and checks every story. The builder
+   never sees the stories, so it can't build something that only looks right to its own tests.
+5. **The owner tries the app and merges it.** Putting it online is a separate yes.
+
+So far this was done twice, both times with TestIdea:
+
+| | First version | Full-size version |
+| --- | --- | --- |
+| What it is | A list of tasks by day | A planner for a whole semester, with lists, repeating tasks, search and a month view |
+| Steps | 7 | 10 |
+| Steps that the reviewer sent back | 2, once each | 3, once each |
+| Automatic tests at the end | 84 | 261 |
+| Hidden stories that passed the first time | 12 of 12 | 12 of 12 |
+| Time to build, after the plan was approved | About 50 minutes | About two and a half hours, with a wait of 47 minutes for Claude's usage limit |
+
+Claude made up both ideas for this test and approved both plans, with the owner's
+permission. So it isn't proven yet how well this works with someone's own idea.
+[From an idea to an app](docs/ideas.md) explains how to write one.
 
 ## What exists today
 
@@ -60,12 +140,30 @@ separate copy to work on. A **repo** is a project's folder on GitHub. A **pull r
 **What comes next,** in this order:
 
 1. Phases 5 and 12: put TestIdea online, after the owner's yes.
-2. A README that explains more, and then this repo becomes public.
+2. Make this repo public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test
 makes sense once reviews have shown more mistakes to learn from.
 
 Real machine learning (phase 13) comes later. Phase 11 waits for a license.
+
+## The numbers so far
+
+From the run log, for this repo only, on December 26, 2026:
+
+- **46 tasks** got a finished pull request, in three days and nine runs. All 46 were merged.
+- **34 of the 46** were approved at the first review. The reviewer sent the others back at
+  least once.
+- **17 minutes** is the average working time for a task. The quickest took 3 minutes and the
+  longest 73.
+- **None** came back to the owner because the factory was stuck.
+
+The tasks were small and clearly described, and Claude wrote most of the descriptions too.
+So these numbers say little about vague or big tasks.
+
+`factory dashboard` makes a web page of such numbers from the run log:
+
+<img src="docs/images/dashboard.png" width="640" alt="The dashboard page: 46 tasks with a pull request, 74 percent approved at the first review, finished tasks per day and time per step">
 
 ## The parts and how they fit together
 
@@ -107,13 +205,14 @@ Claude Code:
 | [`/improve-factory`](.claude/skills/improve-factory/SKILL.md) | Adds something to the builder's instructions, and suggests it only if the builder's first try gets clearly better |
 
 **The `factory` program** is ordinary Python code in [`src`](src/software_factory). It
-makes the decisions that shouldn't depend on an agent reading its instructions well:
-which task is next, if it is time to work, if a protected file was touched, if a
-password slipped in. [Commands](docs/commands.md) explains the ones you may want to use.
-One of them, `factory doctor`, finds what is wrong with a project's setup, such as
-factory files that were never pushed. It hasn't found a real problem in another project yet.
-Another, `factory online`, is part of `/launch-app`. It checks after a launch that a website has the same files as the
-project and doesn't show private ones. It hasn't been tried on a real website yet.
+makes the decisions that shouldn't depend on an agent reading its instructions well: which
+task is next, if it is time to work, if a protected file was touched, if a password
+slipped in. [Commands](docs/commands.md) explains the ones you may want to use. One of
+them, `factory doctor`, finds what is wrong with a project's setup, such as factory files
+that were never pushed. It hasn't found a real problem in another project yet. Another,
+`factory online`, is part of `/launch-app`. It checks after a launch that a website has
+the same files as the project and doesn't show private ones. It hasn't been tried on a
+real website yet.
 
 **The schedule** is a Claude scheduled task that starts `/run-queue`. The file
 [`schedule.toml`](schedule.toml) says when it may work, and how many tasks it may
@@ -124,8 +223,8 @@ no limit. `factory report` gives a rough guess of how many tasks fit in an hour 
 run, which helps to choose the nightly limit.
 
 **The run log** remembers what every run did. It is a file on its own branch,
-`claude/factory-log`. It also makes sure that only one run works at a time. When a review sends work back, it
-keeps the reasons.
+`claude/factory-log`. It also makes sure that only one run works at a time. When a review
+sends work back, it keeps the reasons.
 
 **GitHub** keeps everything, and repeats the tests on every pull request.
 
@@ -163,7 +262,50 @@ explains the design.
 Some of these are checked by code, and some are only instructions to an agent.
 [How it works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
 
+## What it costs
+
+- **A Claude subscription.** The factory works with the usage that comes with it, and was
+  built with the Pro plan. Usage credits, which cost extra, stay off. At the usage limit it
+  has to wait.
+- **Nothing else.** GitHub's free plan is enough, and so is Vercel's free Hobby plan for
+  putting an app online. The `factory` program needs only Python, and no other packages.
+
+The factory shares the usage limit with everything else that the owner does with Claude. So
+a run while the owner is working can leave them without Claude for some hours. That is
+why the schedule normally keeps to the night.
+
+## What it can't do
+
+- **Judge if an idea is good.** It builds what the task says.
+- **See how much Claude usage is left.** It works until it is cut off.
+- **Guarantee good work.** The reviewer is a Claude agent too, and can miss a mistake that
+  the builder made. Hidden tests and a person's look help, but don't remove that risk.
+- **Enforce all of its rules.** Some are only instructions to an agent, as
+  [How it works](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says openly.
+- **Improve itself, as far as is known.** It can change its own instructions and test the
+  change, but no change has raised its score yet.
+- **Work for a team.** It accepts only tasks from the one owner of the repo, and only on
+  GitHub.
+- **Try an app on a real phone.** It uses a browser on a computer, set to a phone's size.
+
+## What went wrong
+
+[Decisions and failures](docs/decisions.md#what-failed) has the full list. The ones that
+taught the most:
+
+- **The first benchmark was too easy.** The factory solved 10 of 10 tasks, which can't show
+  if anything gets better. Six harder ones replaced them.
+- **A rule that the factory wrote for itself didn't help.** With it, 3 of 6 tasks were
+  right, and 4 of 6 without it. So the rule wasn't added.
+- **The check for passwords had gaps.** The factory's own security and test agents found
+  them, and the factory closed them.
+- **Three builders at once didn't happen at first.** The rule for which tasks may be built
+  together was too strict, and had to be loosened.
+
 ## Using it
+
+The [license](LICENSE) doesn't allow others to use the factory yet. This part describes how
+the owner uses it.
 
 **Give it a task.** Open an issue with the **Factory task** form and add the label
 `ready`. The next scheduled run builds it. To start at once, open this repo in Claude
@@ -199,13 +341,49 @@ factory history 12                  # every step of one task
 factory schedule                    # when it may work next
 ```
 
-A run can't see how much Claude usage is left, so it works until it is cut off. Finished
-steps are already on GitHub. Claude can wake the same run after the limit's reset, which
-has worked once. If that doesn't happen, a later run is meant to continue from there.
+## Common questions
 
-This README should always match what exists. Every change that alters what the project can
-do also updates its README, and the reviewer checks that. The agents are told to do this.
-No program checks it.
+**Does it write code without anyone looking?** Every change is read by a reviewer agent and
+goes through automatic tests. The owner decides what goes in, and has let Claude merge
+finished work from the project's outline for now. [What keeps it safe](#what-keeps-it-safe)
+has the exact rules.
+
+**What does the person do, then?** They choose what gets built, set the rules, approve plans,
+decide on launches and answer questions. Claude agents wrote most of the code and the guides.
+
+**Why not one agent that does everything?** An agent that checks its own work tends to
+believe its own explanation. The reviewer starts fresh, isn't told what the builder says and
+has to try the result.
+
+**What happens when Claude's usage limit is reached?** The run stops where it is. Finished
+steps are already on GitHub. Claude can wake the same run after the limit's reset, which has
+worked once. If that doesn't happen, a later run is meant to continue from there.
+
+**Can it break my project?** It works on its own branches and never changes `main` by itself.
+If a merged change breaks something anyway, `/undo-change` finds it and suggests taking it out.
+
+**Can it work on other projects?** Yes, on every project on [the owner's list](docs/projects.md).
+So far that is this repo and TestIdea.
+
+**Is this README up to date?** It should always match what exists. Every change that
+alters what the project can do also updates its README, and the reviewer checks that. The
+agents are told to do this. No program checks it.
+
+## What is in which folder
+
+| Folder or file | What is in it |
+| --- | --- |
+| [`.claude/agents`](.claude/agents) | The instructions of each agent |
+| [`.claude/skills`](.claude/skills) | The recipes, such as `/run-task` |
+| [`src/software_factory`](src/software_factory) | The `factory` program |
+| [`tests`](tests) | The tests of that program |
+| [`docs`](docs) | The guides below |
+| [`benchmark`](benchmark) | The tasks and results of the factory's own exam |
+| [`examples`](examples) | A complete search for a machine learning model, on public data |
+| [`.github`](.github) | The forms for issues, and the checks that GitHub runs |
+| [`factory.toml`](factory.toml) | This project's settings: its test command, protected files and lessons for the builder |
+| [`schedule.toml`](schedule.toml) | When the factory may work |
+| [`projects.toml`](projects.toml) | The projects that it works on |
 
 ## Guides
 
@@ -257,8 +435,6 @@ pytest
 ```
 
 When you report a problem, include the output of `factory --version`.
-
-Claude agents write most of the code here. A person chooses the work and sets the rules.
 
 ## License
 
