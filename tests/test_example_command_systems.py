@@ -12,6 +12,7 @@ import sys
 import tomllib
 import urllib.error
 import zipfile
+from collections import Counter
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -449,3 +450,198 @@ def test_the_packages_are_fixed_and_not_those_of_the_factory():
     for line in lines:
         assert re.fullmatch(r"[a-z0-9-]+==[0-9.]+", line)  # So also no other index.
         assert line.partition("==")[0] not in text
+
+
+# The saved result and the README
+
+
+@pytest.fixture(scope="module")
+def result():
+    return json.loads((HERE / "result.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def judged(rules, table, result):
+    return rules.judge(table, result["guesses"])
+
+
+@pytest.fixture(scope="module")
+def readme():
+    return (HERE / "README.md").read_text(encoding="utf-8")
+
+
+def flat(text):
+    return " ".join(text.split())
+
+
+def cells(readme, start):
+    """The rows of the table whose first line begins with `start`."""
+    lines = readme.split(f"\n| {start} |")[1].split("\n\n")[0].splitlines()[2:]
+    return [[one.strip(" *") for one in line.split("|")[1:-1]] for line in lines]
+
+
+def points(value):
+    return f"{100 * value:.1f}"
+
+
+def test_the_saved_result_belongs_to_the_table(rules, table, result, parts):
+    assert result["table"] == rules.table_checksum()
+    assert list(result["guesses"]) == list(rules.NAMES)
+    assert result["seconds"] < 120
+    assert [one["settings"] for one in result["choices"]] == rules.CHOICES
+    assert result["settings"] == rules.pick(result["choices"])
+    sentences = [table[row][1] for row in parts[1]]
+    by_rule = [rules.word_rule(sentence) for sentence in sentences]
+    assert result["guesses"][rules.RULE] == rules.pack(by_rule)
+    assert result["guesses"][rules.ALWAYS] == "c" * len(sentences)
+    needed = (HERE / "requirements.txt").read_text(encoding="utf-8")
+    for name in ("scikit-learn", "numpy"):
+        assert f"{name}=={result['versions'][name]}\n" in needed
+
+
+def test_the_first_lines_of_the_readme_have_the_answer(rules, judged, readme):
+    first = flat(readme.split("\n## ")[0])
+    everything, unnamed = judged["all"], judged["unnamed"]
+    ranges = everything["ranges"]
+    counts = rules.mix_ups(everything["real"], everything["guesses"][rules.MODEL])
+    many = Counter(everything["real"])
+    share, low, high = ranges["right", rules.MODEL]
+    hits = sum(counts[group, group] for group in GROUPS)
+    assert f"right for {hits} of {sum(many.values())} commands, or {share:.1%}" in first
+    assert f"between {low:.1%} and {high:.1%}" in first
+    always, rule = (ranges["right", one][0] for one in (rules.ALWAYS, rules.RULE))
+    assert f'always saying "all systems" is right for {always:.1%}' in first
+    assert f"name of a system is right for {rule:.1%}" in first
+    lead, low, high = map(points, ranges["right", rules.MODEL, rules.RULE])
+    assert f"is {lead} points" in first
+    assert f"its range is {low} to {high}" in first
+    # Another result needs other words there, and here.
+    assert rules.ahead(ranges, rules.MODEL, rules.RULE)
+    mixed = [pair for pair, _ in counts.most_common() if pair[0] != pair[1]]
+    assert mixed[:2] == [("linux", "common"), ("common", "linux")]
+    assert f"{counts[mixed[0]]} of {many['linux']} Linux commands were taken" in first
+    assert f"{counts[mixed[1]]} the other way round" in first
+    assert f"{counts['osx', 'osx']} of {many['osx']} Mac commands" in first
+    assert f"{counts['windows', 'windows']} of {many['windows']} Windows" in first
+    assert rules.more_than_names(judged)
+    assert "find the name of a system? Yes" in first
+    assert f"Of the {len(unnamed['real'])} sentences that name no system" in first
+    model, always = (
+        unnamed["ranges"]["right", one][0] for one in (rules.MODEL, rules.ALWAYS)
+    )
+    assert (
+        f'right for {model:.1%}, and always saying "all systems" for {always:.1%}'
+        in (first)
+    )
+
+
+def test_the_tables_of_the_readme_have_the_saved_scores(rules, judged, result, readme):
+    ranges = judged["all"]["ranges"]
+    expected = []
+    for name in rules.NAMES:
+        row = [name.capitalize()]
+        for kind in rules.SCORES:
+            value, low, high = ranges[kind, name]
+            row += [f"{value:.1%}", f"{low:.1%} to {high:.1%}"]
+        expected.append(row)
+    assert cells(readme, "On the 800 test rows") == expected
+
+    versions = [
+        [
+            f"C {one['settings']['C']}"
+            + (", equal weight" if one["settings"]["class_weight"] else ""),
+            f"{one['right']:.1%}",
+            f"{one['average']:.1%}",
+        ]
+        for one in result["choices"]
+    ]
+    assert cells(readme, "Version") == versions
+    best = versions[rules.CHOICES.index(result["settings"])][0]
+    assert f"| **{best}** |" in readme
+
+    real, guesses = judged["all"]["real"], judged["all"]["guesses"]
+    counts = rules.mix_ups(real, guesses[rules.MODEL])
+    assert cells(readme, "Really") == [
+        [
+            f"`{group}`",
+            *(str(counts[group, other]) for other in GROUPS),
+            f"{counts[group, group]} of {real.count(group)}",
+        ]
+        for group in GROUPS
+    ]
+    counts = rules.mix_ups(real, guesses[rules.RULE])
+    assert (
+        f"found {counts['linux', 'linux']} of the {real.count('linux')} Linux "
+        f"commands, "
+        f"{counts['osx', 'osx']} of the {real.count('osx')} for a Mac and "
+        f"{counts['windows', 'windows']} of the {real.count('windows')} for Windows"
+    ) in flat(readme)
+    assert cells(readme, "Group") == [
+        [f"`{group}`", ", ".join(result["words"][group][:6])] for group in GROUPS
+    ]
+
+
+def test_the_counts_in_the_readme_are_those_of_the_table(rules, table, parts, readme):
+    text = flat(readme)
+    groups = Counter(group for *_, group in table)
+    last = cells(readme, "Step")[-1]
+    numbers = [len(table), *(groups[group] for group in GROUPS)]
+    assert last == ["In the table", *(f"{number:,}" for number in numbers)]
+    assert f"**{len(parts[1])} rows were kept aside**" in text
+    assert f"learned from the other {len(table) - len(parts[1]):,}" in text
+    words = sum(map(len, rules.SYSTEM_WORDS.values()))
+    assert f"looks for {words} names" in text
+    several = []
+    for key in (lambda row: row[0], lambda row: rules.plain(row[1])):
+        found = {}
+        for row in table:
+            found.setdefault(key(row), set()).add(row[2])
+        several.append(sum(len(one) > 1 for one in found.values()))
+    commands, sentences = several
+    assert f"{commands} commands stand in several groups, and so do {sentences}" in text
+
+
+def test_the_readme_names_the_source_and_the_changes(monkeypatch, readme):
+    collect = load(monkeypatch, "collect")
+    text = flat(readme.split("\n## The data\n")[1].split("\n## ")[0])
+    project = collect.ADDRESS.split("/releases/")[0]
+    assert f"[tldr pages]({project})" in text
+    assert f"({project}/releases/tag/{collect.RELEASE})" in text
+    assert f"release {collect.RELEASE}" in text
+    assert "March 7, 2025" in text
+    assert f"(https://{collect.LICENSE_LINK})" in text
+    assert "CC BY 4.0" in text
+    assert "not under the [license of this repo]" in text
+    assert "**Changed here:** only the first sentence" in text
+
+
+def test_the_saved_result_can_be_shown_again(
+    rules, table, result, judged, monkeypatch, capsys
+):
+    monkeypatch.setattr(rules, "judge", lambda *_: judged)
+    monkeypatch.setattr(rules, "read_table", lambda: table)
+    rules.main()
+    text = capsys.readouterr().out
+    assert "Better than the word rule in both scores: True" in text
+    assert "More than the name of a system: True" in text
+
+
+def test_the_commands_and_files_of_the_readme_exist(
+    trainer, collector, monkeypatch, readme
+):
+    commands = [line for line in readme.splitlines() if line.startswith("python ex")]
+    asked = [line.removeprefix("python examples/command-systems/") for line in commands]
+    assert asked == ["train.py", "train.py --final", "rules.py", "collect.py"]
+    assert not trainer.make_parser().parse_args([]).final
+    assert trainer.make_parser().parse_args(["--final"]).final
+    collector.make_parser().parse_args([])
+    listed = {row[0].strip("`") for row in cells(readme, "File")}
+    there = {one.name for one in HERE.iterdir() if one.is_file()}
+    assert listed == there - {"README.md"}
+
+
+def test_the_example_is_linked():
+    main = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "(examples/command-systems/README.md)" in main
+    guide = (ROOT / "docs" / "using-it.md").read_text(encoding="utf-8")
+    assert "(../examples/command-systems)" in guide

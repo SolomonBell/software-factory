@@ -68,6 +68,7 @@ not tried. You can look at most of what they made:
 | [Library page](examples/library-page/README.md) | The small library in the browser, with a search and the late books | API builder, page builder |
 | [Wine](examples/wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner |
 | [Old C library](examples/c-memory/README.md) | A real memory mistake in C, made visible and repaired | C memory fixer |
+| [Commands](examples/command-systems/README.md) | 4,000 sentences about terminal commands, and a small model that guesses which system each one is for. It is right for about 64 of 100 | Data collector, text model builder |
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.
