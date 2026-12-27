@@ -257,6 +257,8 @@ def _add_work(add: Add) -> None:
     knows.add_argument("names", nargs="*", metavar="name")
     about = "whose part of the instructions to show"
     knows.add_argument("--for", dest="reader", choices=specialists.READERS, help=about)
+    about = "the project's folder, for its own changes to them (default: here)"
+    knows.add_argument("--root", type=Path, default=Path("."), help=about)
 
     record = add("record", commands.run_record, "add a step or a result to the run log")
     record.add_argument("name", metavar="run")

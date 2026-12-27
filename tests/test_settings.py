@@ -45,6 +45,23 @@ def test_unknown_section_is_rejected():
     assert problems(MINIMAL | {"rule": {}}) == ["unknown section: rule"]
 
 
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        ("x", "specialists must be a table"),
+        ({"cook": "x"}, "specialists.cook must be a table"),
+        ({"cook": {"rule": []}}, "unknown setting: specialists.cook.rule"),
+        ({"cook": {"off": "yes"}}, "specialists.cook.off must be true or false"),
+        ({"cook": {"rules": "x"}}, "specialists.cook.rules must be a list"),
+        ({"cook": {"checks": ["a\nb"]}}, "specialists.cook.checks must be a list"),
+        ({"cook": {"rules": ["x"] * 11}}, "specialists.cook.rules has 11 texts"),
+    ],
+)
+def test_wrong_changes_to_a_specialist_are_rejected(changes, problem):
+    [found] = problems(MINIMAL | {"specialists": changes})
+    assert found.startswith(problem)
+
+
 @pytest.mark.parametrize("value", ["secrets/**", [1], [""]])
 def test_protected_paths_must_be_a_list_of_paths(value):
     data = MINIMAL | {"rules": {"protected_paths": value}}

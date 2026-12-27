@@ -2,7 +2,7 @@
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from software_factory.errors import FactoryError
@@ -14,6 +14,10 @@ ALLOWED_KEYS = {
     "commands": {"setup", "test"},
     "rules": {"protected_paths", "style", "lessons"},
 }
+CHANGE_KEYS = {"rules", "checks", "off"}  # For each one below [specialists].
+# The factory's own folder in a project, with the specialists that only this project
+# has. It tells agents what to do, so no project has to list it to protect it.
+OWN = ".factory"
 # The builder reads every lesson for every task, so only a few short ones help.
 MOST_LESSONS = 10
 MOST_LETTERS = 200
@@ -21,6 +25,15 @@ MOST_LETTERS = 200
 
 class SettingsError(FactoryError):
     """The settings file is missing or invalid. Lists every problem found."""
+
+
+@dataclass(frozen=True)
+class Changes:
+    """What a project changes about one specialist."""
+
+    rules: tuple[str, ...] = ()  # For the builder.
+    checks: tuple[str, ...] = ()  # For the reviewer.
+    off: bool = False
 
 
 @dataclass(frozen=True)
@@ -32,6 +45,7 @@ class Settings:
     protected_paths: tuple[str, ...] = ()
     style: str = ""
     lessons: tuple[str, ...] = ()  # From mistakes that the reviewer found.
+    specialists: dict[str, Changes] = field(default_factory=dict)  # By name.
 
     def protects(self, path: str) -> bool:
         """Whether agents must leave this path (relative to the root) alone."""
@@ -46,7 +60,8 @@ class Settings:
             else:
                 parts.append(part)
         clean = "/".join(parts)
-        return any(_matches(clean, pattern) for pattern in self.protected_paths)
+        patterns = (f"{OWN}/**", *self.protected_paths)
+        return any(_matches(clean, pattern) for pattern in patterns)
 
 
 def load(root: Path) -> Settings:
@@ -68,7 +83,9 @@ def loads(text: str) -> Settings:
 
 
 def parse(data: dict) -> Settings:
-    problems = _unknown_keys(data)
+    data = dict(data)
+    changes, problems = _changes(data.pop("specialists", {}))
+    problems = _unknown_keys(data) + problems
     tables = {}
     for table in ALLOWED_KEYS:
         value = data.get(table, {})
@@ -102,16 +119,7 @@ def parse(data: dict) -> Settings:
         problems.append("rules.style must be text")
 
     lessons = rules.get("lessons", [])
-    if not isinstance(lessons, list) or not all(_is_lesson(x) for x in lessons):
-        problems.append(
-            "rules.lessons must be a list of texts, each on one line and at most "
-            f"{MOST_LETTERS} characters"
-        )
-    elif len(lessons) > MOST_LESSONS:
-        problems.append(
-            f"rules.lessons has {len(lessons)} lessons, and {MOST_LESSONS} is the "
-            "most. Take out the least useful ones"
-        )
+    problems += _lines_problems("rules.lessons", lessons)
 
     if problems:
         raise SettingsError(problems)
@@ -123,7 +131,47 @@ def parse(data: dict) -> Settings:
         protected_paths=tuple(protected),
         style=style,
         lessons=tuple(lessons),
+        specialists=changes,
     )
+
+
+def _changes(table: object) -> tuple[dict[str, Changes], list[str]]:
+    """What the project changes about specialists, and what is wrong with it."""
+    if not isinstance(table, dict):
+        return {}, ["specialists must be a table"]
+    found, problems = {}, []
+    for name, values in table.items():
+        label = f"specialists.{name}"
+        if not isinstance(values, dict):
+            problems.append(f"{label} must be a table")
+            continue
+        unknown = sorted(values.keys() - CHANGE_KEYS)
+        wrong = [f"unknown setting: {label}.{key}" for key in unknown]
+        for key in ("rules", "checks"):
+            wrong += _lines_problems(f"{label}.{key}", values.get(key, []))
+        off = values.get("off", False)
+        if not isinstance(off, bool):
+            wrong.append(f"{label}.off must be true or false")
+        if not wrong:
+            rules, checks = (tuple(values.get(key, [])) for key in ("rules", "checks"))
+            found[name] = Changes(rules, checks, off)
+        problems += wrong
+    return found, problems
+
+
+def _lines_problems(label: str, lines: object) -> list[str]:
+    """What is wrong with a list of short texts that an agent reads for a task."""
+    if not isinstance(lines, list) or not all(_is_lesson(line) for line in lines):
+        return [
+            f"{label} must be a list of texts, each on one line and at most "
+            f"{MOST_LETTERS} characters"
+        ]
+    if len(lines) > MOST_LESSONS:
+        return [
+            f"{label} has {len(lines)} texts, and {MOST_LESSONS} is the most. "
+            "Take out the least useful ones"
+        ]
+    return []
 
 
 def _unknown_keys(data: dict) -> list[str]:

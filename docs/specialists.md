@@ -56,12 +56,63 @@ used in a real task.
 4. **The run log keeps the names.** So later, tasks with and without a specialist can be
    compared. No command does that yet.
 
+The builder and the reviewer also get a few [shared
+rules](../.claude/specialists/shared/rules.md) that hold for every specialist, such as looking at
+the real data first and proving the result.
+
 You can see the choice in the plan, which is a comment on the task's issue. If you want
 another one, say so in the task, such as "Use the data cleaner".
 
 There are still at most three builders at once, however many specialists there are. A
 specialist adds about one page to read for the builder and for the reviewer, so it uses a
 little more of your Claude plan.
+
+## Skills
+
+A specialist can have skills: step-by-step pages for jobs that only some tasks need, such as
+working out what the dates in a table mean. The builder gets only a list of them, with one line
+that says when to read each. It opens the ones that its task needs, so the others cost nothing.
+
+A skill is a file in a folder with the specialist's name, such as `data-cleaner/dates.md`:
+
+```text
+---
+use: A column holds dates.
+---
+
+1. The first step
+```
+
+None of the 32 has a skill yet. They come next.
+
+## Changing them for one project
+
+This is new, and only tests have tried it so far. You can say to Claude what you want in plain
+words, such as "my dates are always month first". These are the places where it goes:
+
+- **A rule or a check** goes in the project's `factory.toml`. The builder gets the `rules`, and
+  the reviewer gets the `checks`. There can be ten of each, and each has at most 200 characters.
+
+  ```toml
+  [specialists.data-cleaner]
+  rules = ["Dates in this project are always month first"]
+  checks = ["Every order number has exactly 9 digits"]
+  ```
+
+- **`off = true`** in the same place keeps the project from using that specialist.
+- **A skill of your own** is a file such as `.factory/specialists/data-cleaner/my-dates.md`. If
+  the factory has a skill with the same name, yours takes its place.
+- **A specialist of your own** is a file such as `.factory/specialists/tax-helper.md`, in the form
+  below. It needs a name that the factory doesn't use.
+
+`factory check` tells you if something is wrong with them. A normal task can't change any of
+these files.
+
+**What wins if two of them clash:** first the factory's rules for every builder and reviewer,
+such as never spending money. Then the task and its plan, then your changes, then the
+specialist, and last the shared rules. An agent reads and follows this order. The checks that
+are code, such as those for passwords and protected files, don't depend on it, and nothing here
+can switch them off.
 
 ## Adding one
 
@@ -92,4 +143,4 @@ use: The task repairs a data file or table. Not for collecting data or training 
   tell agents what to do. Each new one is a pull request for you.
 
 In a project where you [installed the factory](install.md), the specialists come with the
-`factory` command. A project can't have its own ones yet.
+`factory` command.

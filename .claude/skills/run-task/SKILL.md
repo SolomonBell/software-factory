@@ -66,7 +66,7 @@ fails for another reason, try once more, then stop.
    tests already fail, main is broken and no task can start. Follow `/undo-change`
    instead, and end there unless it finds that the tests pass after all. Leave the
    issue and its labels alone, so that a later run picks it up once main works. Give the `planner` the output of step 1
-   and of `factory specialists`. Specialists are only extra help: if one of their commands
+   and of `factory specialists`, run in the project's folder. Specialists are only extra help: if one of their commands
    fails here or later, go on without it.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.

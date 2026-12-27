@@ -269,10 +269,14 @@ protected_paths = [           # what agents must not change
 ]
 style = "Follow the existing code. Keep functions short."
 lessons = ["Try every new command with an empty file too."]   # optional
+
+[specialists.data-cleaner]    # optional
+rules = ["Dates in this project are always month first."]
 ```
 
 `lessons` is for mistakes that the builder keeps making: at most ten, each on one line with
-up to 200 characters.
+up to 200 characters. [Specialists](specialists.md#changing-them-for-one-project) explains the last
+part. Files in `.factory` are always protected, without being listed.
 
 ### `factory check`
 
@@ -546,6 +550,9 @@ two names, it shows the part for the `builder` or the `reviewer`. More than two 
 factory specialists
 factory specialists data-cleaner --for builder
 ```
+
+It includes what the project in this folder [changed about them](specialists.md#changing-them-for-one-project).
+For another folder, add `--root FOLDER`.
 
 ### `factory record`
 

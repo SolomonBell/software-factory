@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from software_factory import specialists
+from software_factory import settings, specialists
 from software_factory.cli import main
 from software_factory.specialists import SpecialistError
 
@@ -41,10 +41,138 @@ def test_each_reader_gets_only_its_own_part(tmp_path):
         "tea-maker: The task makes tea. Not for coffee."
     )
     show = specialists.instructions
-    assert show(found, ["tea-maker"], "builder") == (
-        "tea-maker\n\n- Boil the water.\n\n- Wait."
+    for reader, own, other in [
+        ("builder", "- Boil the water.\n\n- Wait.", "Taste"),
+        ("reviewer", "- Taste it.", "Boil"),
+    ]:
+        text = show(found, ["tea-maker"], reader)
+        assert text.startswith("for every specialist\n\n- ")
+        assert text.endswith(f"\n\ntea-maker\n\n{own}")
+        assert other not in text
+
+
+def test_the_shared_rules_come_once_for_two_specialists():
+    text = specialists.instructions(specialists.load(), NAMES[:2], "builder")
+    assert text.count("for every specialist") == 1
+    assert text.index("Look first") < text.index(f"\n\n{NAMES[0]}\n")
+
+
+SKILL = """\
+---
+use: The tea is green.
+---
+
+1. Wait until the water is less hot.
+"""
+SETTINGS = '[project]\nname = "cafe"\n[commands]\ntest = "true"\n'
+
+
+def project(root, changes="", files=()):
+    """A project with its own tea maker, and what it changes."""
+    own = root / ".factory" / "specialists"
+    own.mkdir(parents=True)
+    write(own)
+    (root / "factory.toml").write_text(SETTINGS + changes, encoding="utf-8")
+    for name, text in files:
+        (own / name).parent.mkdir(exist_ok=True)
+        (own / name).write_text(text, encoding="utf-8")
+    return root
+
+
+def test_only_the_builder_gets_the_skills_with_their_files(tmp_path):
+    root = project(tmp_path, files=[("tea-maker/green.md", SKILL)])
+    found = specialists.for_project(root)
+    text = specialists.instructions(found, ["tea-maker"], "builder")
+    file = root.resolve() / ".factory/specialists/tea-maker/green.md"
+    assert text.endswith(f"- green: The tea is green. {file}")
+    assert "Wait until" not in text
+    assert "green" not in specialists.instructions(found, ["tea-maker"], "reviewer")
+
+
+def test_a_project_can_add_a_skill_to_one_of_the_factory(tmp_path):
+    root = project(tmp_path, files=[("data-cleaner/tea.md", SKILL)])
+    text = specialists.instructions(
+        specialists.for_project(root), ["data-cleaner"], "builder"
     )
-    assert show(found, ["tea-maker"], "reviewer") == "tea-maker\n\n- Taste it."
+    assert "- tea: The tea is green. " in text
+
+
+def test_a_skill_of_the_project_takes_the_place_of_one_with_its_name(tmp_path):
+    first = project(tmp_path / "a", files=[("tea-maker/green.md", SKILL)])
+    found = specialists.for_project(first)
+    other = tmp_path / "b" / "tea-maker"
+    other.mkdir(parents=True)
+    (other / "green.md").write_text(SKILL.replace("is green", "is mine"), "utf-8")
+    [(name, use, file)] = specialists.with_skills(found, tmp_path / "b")[
+        "tea-maker"
+    ].skills
+    assert (name, use) == ("green", "The tea is mine.")
+    assert file.is_relative_to(other.resolve())
+
+
+def test_a_project_adds_rules_and_checks_for_the_right_reader(tmp_path, capsys):
+    changes = (
+        '[specialists.data-cleaner]\nrules = ["Month first"]\nchecks = ["9 digits"]\n'
+    )
+    root = str(project(tmp_path, changes))
+    for reader, mine, other in [
+        ("builder", "Month first", "9 digits"),
+        ("reviewer", "9 digits", "Month first"),
+    ]:
+        options = ["data-cleaner", "tea-maker", "--for", reader, "--root", root]
+        assert main(["specialists", *options]) == 0
+        out = capsys.readouterr().out
+        assert (
+            f"wins over the other instructions of the data-cleaner:\n\n- {mine}" in out
+        )
+        assert other not in out
+        assert out.count("From the owner") == 1
+
+
+def test_a_project_can_switch_one_off(tmp_path, capsys):
+    root = str(project(tmp_path, "[specialists.data-cleaner]\noff = true\n"))
+    assert main(["specialists", "--root", root]) == 0
+    listed = capsys.readouterr().out
+    assert "data-cleaner: " not in listed
+    assert "tea-maker: " in listed
+    options = ["data-cleaner", "--for", "builder", "--root", root]
+    assert main(["specialists", *options]) == 1
+    assert "factory.toml switches off data-cleaner" in capsys.readouterr().err
+
+
+def test_check_refuses_changes_to_an_unknown_specialist(tmp_path, capsys):
+    root = project(tmp_path, "[specialists.wizard]\noff = true\n")
+    assert main(["check", str(root)]) == 1
+    assert "no specialist called wizard" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "name, text, problem",
+    [
+        ("wizard/magic.md", SKILL, "wizard/magic.md belongs to no specialist"),
+        ("tea-maker/green.md", "Just wait.\n", "tea-maker/green.md needs a use"),
+        (
+            "data-cleaner.md",
+            FILE.replace("tea-maker", "data-cleaner"),
+            "Give it another name",
+        ),
+    ],
+)
+def test_wrong_files_of_a_project_are_refused(tmp_path, name, text, problem):
+    root = project(tmp_path, files=[(name, text)])
+    with pytest.raises(SpecialistError, match=problem):
+        specialists.for_project(root)
+
+
+def test_no_task_may_change_what_a_project_added():
+    found = settings.loads(SETTINGS)
+    assert found.protects(".factory/specialists/tea-maker/green.md")
+    assert not found.protects("factory/tea.md")
+
+
+@pytest.mark.parametrize("file", sorted(FOLDER.glob("*/*.md")), ids=str)
+def test_a_skill_is_short(file):
+    assert len(file.read_text(encoding="utf-8")) <= 3000
 
 
 @pytest.mark.parametrize(
@@ -114,4 +242,5 @@ def test_a_specialist_is_short_and_says_what_it_is_not_for(name):
 
 def test_the_docs_list_all_of_them():
     text = (REPO / "docs" / "specialists.md").read_text(encoding="utf-8")
-    assert sorted(re.findall(r"\(\.\./\.claude/specialists/(.+)\.md\)", text)) == NAMES
+    listed = re.findall(r"\(\.\./\.claude/specialists/([a-z-]+)\.md\)", text)
+    assert sorted(listed) == NAMES
