@@ -3,17 +3,15 @@
 import re
 from dataclasses import dataclass
 
+from software_factory.errors import FactoryError
+
 READY = "ready"
 NEEDS_OWNER = "needs-owner"
 EMPTY = "_No response_"  # What GitHub writes for a form field left blank.
 
 
-class NotReady(Exception):
+class NotReady(FactoryError):
     """The factory must not start this issue. Lists every reason."""
-
-    def __init__(self, reasons: list[str]):
-        self.reasons = reasons
-        super().__init__("; ".join(reasons))
 
 
 @dataclass(frozen=True)

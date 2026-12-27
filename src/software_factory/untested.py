@@ -3,6 +3,8 @@
 import re
 from pathlib import Path, PurePosixPath
 
+from software_factory.errors import FactoryError
+
 # A line's number and how often it was run. Some tools add a checksum. The limit on
 # digits is far above any real count, and keeps int() from failing on a longer one.
 DATA = re.compile(r"DA:(\d{1,18}),(\d{1,18})(?:,[^,]*)?", re.ASCII)
@@ -12,7 +14,7 @@ OTHER = re.compile(r"(?!DA:|SF:)[A-Z]+:.*", re.DOTALL)
 Files = dict[str, dict[int, int]]  # File, then line number, then times it was run.
 
 
-class UntestedError(Exception):
+class UntestedError(FactoryError):
     """The report can't be read. Says why."""
 
 

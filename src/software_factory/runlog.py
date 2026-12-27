@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from software_factory import git
+from software_factory.errors import FactoryError
 
 BRANCH = "claude/factory-log"
 REF = f"refs/heads/{BRANCH}"
@@ -29,7 +30,7 @@ RESULTS = ("pull-request", "needs-owner")
 STOP = "stop"
 
 
-class LogError(Exception):
+class LogError(FactoryError):
     """The log can't be read or written, so the run must not continue."""
 
 

@@ -8,9 +8,10 @@ stops it from writing files. It makes sure that such a change is found.
 from pathlib import Path
 
 from software_factory import git
+from software_factory.errors import FactoryError
 
 
-class ReviewError(Exception):
+class ReviewError(FactoryError):
     """The work can't be copied. Says why."""
 
 

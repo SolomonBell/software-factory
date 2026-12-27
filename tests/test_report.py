@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from software_factory import cli, runlog
+from software_factory import commands, runlog
 from software_factory.cli import main
 from software_factory.dashboard import page
 from software_factory.report import group_by_task, step_times, table, text, working_time
@@ -225,7 +225,7 @@ AGAIN = [
 def report(monkeypatch, capsys, entries, *options, now=NOW):
     """What factory report prints for a log, at a fixed time."""
     monkeypatch.setattr(runlog, "read", lambda _: entries)
-    monkeypatch.setattr(cli, "_now", lambda: now)
+    monkeypatch.setattr(commands, "_now", lambda: now)
     assert main(["report", *options]) == 0
     return capsys.readouterr().out
 

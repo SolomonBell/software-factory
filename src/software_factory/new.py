@@ -7,6 +7,9 @@ from pathlib import Path
 
 from software_factory import init, settings, web
 
+# What this can create, and what to call it.
+KINDS = {"python": "Python project", "web": "web page"}
+
 SETUP = 'pip install -e ".[dev]"'
 TEST = "pytest"
 

@@ -17,12 +17,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from software_factory import git, settings
+from software_factory.errors import FactoryError
 
 FOLDER = "benchmark"
 MINUTES = 20  # For each command, so work that hangs can still be scored.
 
 
-class BenchmarkError(Exception):
+class BenchmarkError(FactoryError):
     """The benchmark can't be used. Says why."""
 
 

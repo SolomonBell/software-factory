@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from software_factory import git, runlog
+from software_factory.errors import FactoryError
 
 BRANCH = "claude/factory-pictures"
 REF = f"refs/heads/{BRANCH}"
@@ -16,12 +17,8 @@ MAX_BYTES = 5_000_000
 TRIES = 5
 
 
-class PictureError(Exception):
+class PictureError(FactoryError):
     """The pictures can't be used. Lists every problem found."""
-
-    def __init__(self, problems: list[str]):
-        self.problems = problems
-        super().__init__("; ".join(problems))
 
 
 def publish(root: Path, repo: str, number: int, files: list[Path]) -> str:
