@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
 
@@ -68,6 +68,17 @@ def test_the_limit_is_lifted_just_before_the_weekly_reset(now, limit):
 def test_the_limit_can_always_or_never_apply():
     assert parse(unlimited_nights=0).task_limit(at("2027-01-10 18:59")) == 2
     assert parse(unlimited_nights=7).task_limit(at("2027-01-10 19:00")) is None
+
+
+def test_a_computer_without_time_zones_is_not_the_settings_mistake(monkeypatch):
+    def nothing(name):
+        raise ZoneInfoNotFoundError(name)
+
+    monkeypatch.setattr(schedule, "ZoneInfo", nothing)
+    monkeypatch.setattr(schedule, "available_timezones", set)
+    with pytest.raises(SettingsError, match="pip install tzdata") as error:
+        parse()
+    assert "must be a name" not in str(error.value)
 
 
 @pytest.mark.parametrize(

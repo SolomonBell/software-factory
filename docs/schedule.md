@@ -51,9 +51,8 @@ terminal where the [virtual environment is active](install.md#1-run-the-command)
 factory schedule
 ```
 
-On Windows, if it says that `timezone` must be a name although yours is right, run
-`pip install tzdata`, because Python has no list of time zones there. This wasn't tried on
-Windows yet.
+On Windows, Python has no list of time zones of its own. If the command says so, run
+`pip install tzdata`, which is free. This wasn't tried on Windows yet.
 
 On the afternoon of Monday 2027-01-04, the example settings give:
 

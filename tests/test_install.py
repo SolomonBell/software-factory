@@ -593,7 +593,7 @@ def test_update_replaces_untouched_files_and_adds_new_ones(repo, capsys, monkeyp
     assert sorted(block(out, "Replaced")) == sorted([BUILDER, REVIEWER, LIST])
     assert block(out, "Added") == [EXTRA]
     assert block(out, "Left as they are") is None
-    assert "commit them and push them to main" in out
+    assert "commit them and get them into main" in out
     assert "What you still have to do" not in out
 
     unchanged = times(repo)
@@ -1483,6 +1483,11 @@ def test_docs_explain_every_step_of_the_list():
     section = text.split("## 2. Finish the setup\n")[1].split("\n## ")[0]
     explained = re.findall(r"^\d\. \*\*", section, re.MULTILINE)
     assert len(explained) == len(re.findall(r"^  \d\. ", install.TO_DO, re.MULTILINE))
+    # In both, a file has to be pushed before main is protected.
+    words = ("FACTORY_TOKEN", "schedule.toml", "ommit", "labels", "pull request")
+    for steps in (section, install.TO_DO):
+        places = [steps.index(word) for word in words]
+        assert places == sorted(places)
 
 
 def test_docs_explain_the_remove():

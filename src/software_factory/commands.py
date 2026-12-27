@@ -95,7 +95,10 @@ def _update(args) -> list[str]:
     blocks = _blocks(groups)
     if done.replaced or done.added:
         blocks.insert(0, f"Updated {args.root}.")
-        end = "Look through the changes, then commit them and push them to main."
+        end = (
+            "Look through the changes, then commit them and get them into main. If you "
+            "protected main,\nthat takes a pull request."
+        )
     else:
         rest = "Apart from the files below, " if done.kept or done.deleted else ""
         text = f"{rest}{args.root} is already up to date, so nothing was changed."
