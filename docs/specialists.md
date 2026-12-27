@@ -4,8 +4,8 @@ The normal builder can build most things. A specialist gives it extra knowledge 
 narrow kind of work: what usually goes wrong there, and how to check it. Each specialist is
 one short file with instructions, and not another program or another Claude model.
 
-They are new. Only one task has been built with one so far, and it isn't known if they make
-the work better.
+They are new, and it isn't known yet if they make the work better. The table says which ones were
+used in a real task.
 
 ## The list
 
@@ -13,26 +13,34 @@ the work better.
 | --- | --- | --- |
 | [Data cleaner](../.claude/specialists/data-cleaner.md) | Repairs missing values, duplicate rows, mixed formats and impossible numbers in a table | Once, for [a table of penguins](../examples/penguins) |
 | [Table model builder](../.claude/specialists/table-model-builder.md) | Trains a model that predicts something from rows and columns, such as a price | Not yet |
-| [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | Not yet |
+| [Security hole fixer](../.claude/specialists/security-hole-fixer.md) | Closes holes that harmful input could use, such as SQL injection | [Once](status.md#13-specialists) |
 | [Phone layout fixer](../.claude/specialists/phone-layout-fixer.md) | Makes a web page fit and work on a small screen | Not yet |
 | [Accessibility fixer](../.claude/specialists/accessibility-fixer.md) | Makes a page usable with a keyboard or a screen reader, and with enough contrast | Not yet |
 | [Chart maker](../.claude/specialists/chart-maker.md) | Draws charts that are honest and easy to read | Not yet |
 | [Test writer](../.claude/specialists/test-writer.md) | Adds tests to code that works but has gaps in its tests | Not yet |
 | [Code simplifier](../.claude/specialists/code-simplifier.md) | Makes working code shorter and clearer without changing what it does | Not yet |
+| [Model checker](../.claude/specialists/model-checker.md) | Finds out if the score of a trained model is real, and where it fails | Not yet |
+| [Bug hunter](../.claude/specialists/bug-hunter.md) | Finds the cause of a mistake that nobody understands yet, and fixes that | Not yet |
+| [Speed fixer](../.claude/specialists/speed-fixer.md) | Makes slow code faster, and proves it with measurements | Not yet |
+| [Package updater](../.claude/specialists/package-updater.md) | Moves a project to newer versions of what it uses, or takes out what it doesn't need | Not yet |
+| [README writer](../.claude/specialists/readme-writer.md) | Writes a first page or guide that a newcomer can follow | Not yet |
+| [Data collector](../.claude/specialists/data-collector.md) | Gets data from a public source, politely and with its license | Not yet |
+| [Feature maker](../.claude/specialists/feature-maker.md) | Makes new columns that help a model, without giving away the answer | Not yet |
+| [Model tuner](../.claude/specialists/model-tuner.md) | Looks for better settings of a model, and tells luck from progress | Not yet |
+| [Page builder](../.claude/specialists/page-builder.md) | Builds a new page with all its states, such as empty, full and broken | Not yet |
+| [Report writer](../.claude/specialists/report-writer.md) | Writes up results so that no sentence says more than the numbers | Not yet |
 
 ## Planned
 
-These 24 come next, in small groups:
+These 14 come next, in small groups:
 
 | Kind of work | Specialists |
 | --- | --- |
-| Data | Data collector, feature maker, SQL writer |
-| Machine learning | Neural network builder, image model builder, text model builder, model tuner, model checker |
-| Security | Login builder, secret keeper, package updater |
-| Apps | Page builder, API builder, database designer, service connector |
-| Better code | Bug hunter, speed fixer |
+| Data | SQL writer |
+| Machine learning | Neural network builder, image model builder, text model builder |
+| Security | Login builder, secret keeper |
+| Apps | API builder, database designer, service connector |
 | Computer science | Algorithm solver, C memory fixer, parallel code builder, network builder, simulation builder |
-| Writing | README writer, report writer |
 
 ## Where they fit in
 
