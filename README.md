@@ -134,7 +134,8 @@ it, and the setup on Windows.
 | [What exists, in detail](docs/status.md) | Every phase, the numbers and what comes next |
 | [How it works](docs/how-it-works.md) | One task from start to finish, and the design |
 | [Decisions and failures](docs/decisions.md) | Why it is built this way, and what failed |
-| [Specialists](docs/specialists.md) | What each one is for, and how to add one |
+| [Specialists](docs/specialists.md) | What each one is for, and how they work |
+| [Change or add a specialist](docs/your-specialists.md) | Give one your own rules or steps, or write a new one |
 | [From an idea to an app](docs/ideas.md) | Having it build an app |
 | [Putting an app online](docs/launch.md) | The launch steps |
 | [Machine learning experiments](docs/experiments.md) | Searching for the best model |

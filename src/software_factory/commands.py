@@ -412,8 +412,13 @@ def run_lessons(args) -> list[str]:
 
 def run_specialists(args) -> list[str]:
     if bool(args.names) != bool(args.reader):
-        return ["a name and --for go together"]
+        return ["a name and --for go together, such as data-cleaner --for builder"]
     found = specialists.for_project(args.root)
+    if not (args.root / settings.FILENAME).exists():
+        message = (
+            f"note: no {settings.FILENAME} in {args.root}, so no project's changes"
+        )
+        print(message, file=sys.stderr)
     if args.names:
         _print_safely(specialists.instructions(found, args.names, args.reader))
     else:
