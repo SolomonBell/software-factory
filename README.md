@@ -50,7 +50,7 @@ and how to check it. The planner picks up to two for a task. The builder follows
 of the page, and the reviewer checks the second. If none fits, the builder works alone.
 
 There are 32, such as a database designer, an accessibility fixer and an algorithm solver. Only a
-few have done a real task so far, one each. For example, the data cleaner cleaned
+few have done a real task so far. For example, the data cleaner cleaned
 [a table of penguins](examples/penguins/README.md), and the security hole fixer made TestIdea run
 only its own files. The others are written and reviewed, but not tried.
 
@@ -76,7 +76,7 @@ hasn't done its real job, or not completely.
 | 10. Checking agents | Suggestions for security, docs, tests and packages | | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it | A license for others |
 | 12. Full-size app | A planner for a whole semester, built in ten steps | | |
-| 13. Specialists | [A few specialists](docs/specialists.md#the-list), with one real task each | The other specialists, and a search for the best machine learning model | Machine learning on a real project |
+| 13. Specialists | [A few specialists](docs/specialists.md#the-list), in real tasks | The other specialists, and a search for the best machine learning model | Machine learning on a real project |
 
 [What exists, in detail](docs/status.md) has the numbers, the evidence for each phase, and what
 comes next.
