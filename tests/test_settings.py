@@ -57,7 +57,8 @@ def test_protected_paths_must_be_a_list_of_paths(value):
         ("commands", "setup", ["npm ci"], "commands.setup must be text"),
         ("commands", "setup", "  ", "commands.setup must be text"),
         ("rules", "style", ["short"], "rules.style must be text"),
-        ("rules", "lessons", "Test it", "rules.lessons must be a list of texts"),
+        # Each letter alone would be a valid lesson.
+        ("rules", "lessons", "Retry", "rules.lessons must be a list of texts"),
     ],
 )
 def test_a_value_of_the_wrong_kind_is_refused(section, name, value, problem):
