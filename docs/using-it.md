@@ -239,7 +239,7 @@ has to try the result.
 
 **What happens when Claude's usage limit is reached?** The run stops where it is. Finished
 steps are already on GitHub. Claude can wake the same run after the limit's reset, which has
-worked once. If that doesn't happen, a later run is meant to continue from there.
+worked twice. If that doesn't happen, a later run is meant to continue from there.
 
 **Can it break a project?** It works on its own branches, and a run is told never to
 merge. That is an instruction and not a lock, and Claude may merge finished work for now.
