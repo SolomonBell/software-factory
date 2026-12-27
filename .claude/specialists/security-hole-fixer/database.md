@@ -12,7 +12,9 @@ use: Input from strangers ends up in a database query.
    list in the code, and refuse everything else.
 5. For a list of values, make one sign for each value, and pass the values as parameters. Decide
    what an empty list means before it reaches the database, because `IN ()` is a mistake in many.
-6. In `LIKE`, `%` and `_` in the input match anything. Escape them if people search for plain text.
+6. In `LIKE`, `%` and `_` in the input match anything. If people search for plain text, put a sign
+   such as `\` before both and before the sign itself, and name it in the query: `LIKE ? ESCAPE
+   '\'`. Some databases find nothing without that. Test with a value that has a `%`.
 7. A library that builds queries is safe only where it is used without its own "raw" or "text"
    functions. Look at those places.
 8. Test with a value that would change the result if it were run, such as `x' OR '1'='1`. Compare

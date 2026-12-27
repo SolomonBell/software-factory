@@ -19,8 +19,9 @@ A web address:
    "Ends with example.com" also fits `badexample.com`.
 2. If any host is allowed, find out its number addresses, and refuse all that aren't public: this
    computer, private networks, link-local ones such as `169.254.169.254`, and the same for IPv6.
-3. Connect to the address that you checked. If the name is looked up a second time, the answer can
-   be another one.
+3. Connect to the address that you checked, because a second lookup of the name can give another
+   one. Keep the original name for the `Host` header and for the check of the certificate, and
+   never turn that check off.
 4. Allow only `http` and `https`. Refuse redirects, or check each new address in the same way.
 5. Limit the time and the size, and don't show the stranger the answer or the error word for word.
 6. Test with `http://127.0.0.1`, `http://[::1]`, `http://2130706433`, and a page of your own test

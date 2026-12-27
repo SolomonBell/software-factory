@@ -24,12 +24,12 @@ use: The task draws or repairs a chart, graph or plot of numbers, in a page, a r
   say what it is.
 - Give the numbers as text or a table as well, for people who can't see the chart.
 - Take the numbers from the data by code. Never type them in.
+- If the honest chart shows nothing, or the opposite of what the task expects, draw it and say so.
 
 Stop and say so, instead of guessing, when:
 
 - the title that the task asks for isn't true for the data
 - it isn't clear what a number counts, or if two sources count the same thing
-- the honest chart shows nothing, or the opposite of what the task expects. Draw it anyway
 
 Say in the report which question the chart answers, how many data points it has and which were left
 out, the three numbers that you compared by hand, and what the chart doesn't show.

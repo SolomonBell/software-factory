@@ -11,8 +11,9 @@ use: Something can't be reached or used without a mouse, or the page has its own
 4. Dialog: use `<dialog>` with `showModal()`. It keeps the keyboard inside and closes with Escape.
    Before Escape throws away typed text, ask or keep it. Afterwards, the focus goes back to the
    button that opened it.
-5. When the element with the focus goes away, such as a deleted row, put the focus on the next row,
-   or on the heading of the list if none is left. Otherwise it falls back to the top of the page.
+5. When the element with the focus goes away, such as a deleted row, put the focus on the next row.
+   If none is left, put it on the heading of the list, which needs `tabindex="-1"` for that.
+   Otherwise the focus falls back to the top of the page.
 6. Own widgets, such as tabs or a menu: follow the pattern with the same name in the ARIA Authoring
    Practices. One Tab stop for the whole widget, and arrow keys inside. If a normal list of buttons
    does it, use that.

@@ -8,9 +8,10 @@ use: The page has a form, or shows messages without loading a new page.
 3. Say what is needed before people type: the format, and which fields must be filled in. Use the
    word "optional" or "required", and not only a star or a color. Hints belong to the field with
    `aria-describedby`.
-4. After a mistake: keep all that was typed, set `aria-invalid="true"` on the field, name the
-   message in `aria-describedby`, and move the focus to the first wrong field. Take both away once
-   it is right.
+4. After a mistake: keep all that was typed, set `aria-invalid="true"` on the field, add the
+   message's id to the hint's, as in `aria-describedby="hint error"`, and move the focus to the
+   first wrong field. Once it is right, take away only `aria-invalid` and the message's id. The
+   hint stays.
 5. The message says what is wrong and how to repair it: "Enter a date such as 2026-03-04", and not
    "Invalid input".
 6. Messages such as "Saved" go into an element with `role="status"` that is on the page from the

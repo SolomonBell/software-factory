@@ -3,17 +3,25 @@ use: The page scrolls sideways, or something is cut off at the right.
 ---
 
 1. Open the page 320 pixels wide and run this in the browser. It lists what sticks out, the
-   outermost first:
+   outermost first. It measures the text too, because a long word doesn't make its element wider:
 
    ```js
    const wide = document.documentElement.clientWidth;
-   [...document.querySelectorAll("*")]
-     .filter((one) => one.getBoundingClientRect().right > wide + 1)
-     .map((one) => [one.tagName, one.className, Math.round(one.getBoundingClientRect().right)]);
+   const right = (one) => {
+     const text = document.createRange();
+     text.selectNodeContents(one);
+     return Math.max(one.getBoundingClientRect().right, text.getBoundingClientRect().right);
+   };
+   [...document.body.querySelectorAll("*")]
+     .filter((one) => right(one) > wide + 1)
+     .map((one) => [one.tagName, one.className, Math.round(right(one))]);
    ```
 
-2. Take the deepest one that sticks out while its parent doesn't. That is mostly the cause. If the
-   parent may scroll by itself, such as a box around a table, it isn't one.
+2. Take the deepest one. That is mostly the cause. If it lies in a box that may scroll by itself,
+   such as one around a table, it isn't. An empty list proves nothing while the page's
+   `scrollWidth` is larger than its `clientWidth`: then look at `::before` and `::after`. For
+   content that a parent cuts off, look for elements whose own `scrollWidth` is larger than their
+   `clientWidth`.
 3. Switch single rules off in the browser until the page fits. Now you know the rule, and don't
    have to guess.
 4. Repair that rule:

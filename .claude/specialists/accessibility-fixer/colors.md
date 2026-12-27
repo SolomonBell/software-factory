@@ -4,7 +4,8 @@ use: The task is about contrast, colors, dark mode or larger text.
 
 1. List every pair of text and background that the page really shows, light and dark, also on
    hover, focus, chosen, visited and disabled. Take the colors from the browser with
-   `getComputedStyle`. A color that lets something shine through, or `opacity`, must first be mixed
+   `getComputedStyle`. Only for visited links, browsers hide the real color from it, so read that
+   in the style sheet. A color that lets something shine through, or `opacity`, must first be mixed
    with what lies behind.
 2. Work out the contrast by code, with the formula of WCAG, and not by eye. Black on white is 21
    and a color on itself is 1. Test your code with these two.
