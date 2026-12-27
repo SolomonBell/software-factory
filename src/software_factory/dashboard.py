@@ -44,8 +44,7 @@ def page(
         # The weeks depend on the time zone, so say which one it is.
         zone = [times] if any(pull.merged_at for pull in pulls or []) else []
         log = [*zone, "<p>The run log is empty.</p>", *section]
-    tries = [_first_tries(first_tries)] if first_tries else []
-    return "\n".join([html.HEAD, *log, _benchmark(scores), *tries, html.FOOT])
+    return "\n".join([html.HEAD, *log, *_factory(scores, first_tries), html.FOOT])
 
 
 def page_of_all(
@@ -71,12 +70,17 @@ def page_of_all(
         found = pulls.get(project.name.lower())
         cards.append(_card(project, entries, timezone, has_pulls=bool(found)))
         parts.append(_part(number, project, entries, timezone, found))
-    overview = ["<h2>Overview</h2>", '<dl class="numbers">', *cards, "</dl>"]
-    tries = [_first_tries(first_tries)] if first_tries else []
-    shared = [_benchmark(scores), *tries]
+    overview = ["<h2>Overview</h2>", html.numbers(cards)]
+    shared = _factory(scores, first_tries)
     return "\n".join(
         [html.HEAD_OF_ALL, _times(timezone), *overview, *parts, *shared, html.FOOT]
     )
+
+
+def _factory(scores: Scores, first_tries: Sequence[Version]) -> list[str]:
+    """The sections about the factory itself, at the end of both pages."""
+    tries = [_first_tries(first_tries)] if first_tries else []
+    return [_benchmark(scores), *tries]
 
 
 def _card(
@@ -134,7 +138,7 @@ def _part(
 
 
 def _times(timezone: tzinfo) -> str:
-    return f'<p class="quiet">Times are in {html.safe(timezone)}.</p>'
+    return html.quiet(f"Times are in {html.safe(timezone)}.")
 
 
 def _work(
@@ -153,7 +157,7 @@ def _work(
     return [
         _numbers(by_task),
         f"<h{level}>Finished tasks per day</h{level}>",
-        '<p class="quiet">A task is finished when it has a pull request.</p>',
+        html.quiet("A task is finished when it has a pull request."),
         _chart(_finished_per_day(by_task, timezone)),
         _step_times(by_task, level),
         _mistakes(by_task, level),
@@ -198,10 +202,6 @@ def _numbers(by_task: dict[int, list[Entry]]) -> str:
     results = _results(by_task)
     average = report.average_minutes(by_task)
     approved, known = _first_reviews(by_task)
-    share, note = html.NONE_YET, ""
-    if known:
-        share = html.percent(approved, known)
-        note = f"{approved} of {known} reviewed tasks"
     parts = [
         html.number("Pull request", results.count("pull-request")),
         html.number("Back to the owner", results.count("needs-owner")),
@@ -210,9 +210,9 @@ def _numbers(by_task: dict[int, list[Entry]]) -> str:
             "Average working time with a pull request",
             html.NONE_YET if average is None else f"{average} min",
         ),
-        html.number("Approved at the first review", share, note),
+        html.share("Approved at the first review", approved, known, "reviewed tasks"),
     ]
-    return "\n".join(['<dl class="numbers">', *parts, "</dl>"])
+    return html.numbers(parts)
 
 
 def _finished_per_day(
@@ -232,7 +232,7 @@ def _chart(finished: Counter[date]) -> str:
     if older:
         tasks = "1 task" if older == 1 else f"{older} tasks"
         note = f"Only the last {MAX_DAYS} days are shown. {tasks} finished earlier."
-        table += f'\n<p class="quiet">{note}</p>'
+        table += f"\n{html.quiet(note)}"
     return table
 
 
@@ -278,7 +278,7 @@ def _step_times(by_task: dict[int, list[Entry]], level: int) -> str:
         for step, amount, share in zip(times, amounts, shares, strict=True)
     ]
     table = html.bar_table(("Step", "Working time", "Share"), rows)
-    return "\n".join([heading, f'<p class="quiet">{note}</p>', table])
+    return "\n".join([heading, html.quiet(note), table])
 
 
 def _mistakes(by_task: dict[int, list[Entry]], level: int) -> str:
@@ -297,23 +297,13 @@ def _mistakes(by_task: dict[int, list[Entry]], level: int) -> str:
         "back, so there may have been more."
     )
     names = ("Kind", "Tasks", "What it means")
-    header = "".join(f'<th scope="col">{name}</th>' for name in names)
     rows = [
         f'<tr><th scope="row">{html.safe(kind)}</th><td>{tasks[kind]}</td>'
         f"<td>{html.safe(lessons.KINDS[kind])}</td></tr>"
         for kind in sorted(tasks, key=lambda kind: (-tasks[kind], kind))
     ]
-    parts = [
-        heading,
-        f'<p class="quiet">{note}</p>',
-        '<table class="mistakes">',
-        f"<thead><tr>{header}</tr></thead>",
-        "<tbody>",
-        *rows,
-        "</tbody>",
-        "</table>",
-    ]
-    return "\n".join(parts)
+    table = html.table(names, rows, "mistakes")
+    return "\n".join([heading, html.quiet(note), table])
 
 
 def _kinds_of_mistakes(entries: list[Entry]) -> set[str]:
@@ -326,8 +316,10 @@ def _pulls(pulls: list[Pull], timezone: tzinfo, level: int = 2) -> str:
     """The section about how many of the factory's pull requests get merged."""
     parts = [
         f"<h{level}>Pull requests</h{level}>",
-        '<p class="quiet">These are the pull requests from claude/factory- branches '
-        "in the list that was given.</p>",
+        html.quiet(
+            "These are the pull requests from claude/factory- branches "
+            "in the list that was given."
+        ),
         _pull_numbers(pulls),
         f"<h{level + 1}>Merged per week</h{level + 1}>",
         _weeks(_merged_per_week(pulls, timezone)),
@@ -340,17 +332,13 @@ def _pull_numbers(pulls: list[Pull]) -> str:
     merged = sum(pull.merged_at is not None for pull in pulls)
     still_open = sum(pull.is_open for pull in pulls)
     finished = len(pulls) - still_open
-    share, note = html.NONE_YET, ""
-    if finished:
-        share = html.percent(merged, finished)
-        note = f"{merged} of {finished} finished pull requests"
     parts = [
         html.number("Merged", merged),
         html.number("Closed without merging", finished - merged),
         html.number("Still open", still_open),
-        html.number("Share merged", share, note),
+        html.share("Share merged", merged, finished, "finished pull requests"),
     ]
-    return "\n".join(['<dl class="numbers">', *parts, "</dl>"])
+    return html.numbers(parts)
 
 
 def _merged_per_week(pulls: list[Pull], timezone: tzinfo) -> Counter[date]:
@@ -366,7 +354,7 @@ def _weeks(merged: Counter[date]) -> str:
     if older:
         were = "1 pull request was" if older == 1 else f"{older} pull requests were"
         note = f"Only the last {MAX_WEEKS} weeks are shown. {were} merged earlier."
-        table += f'\n<p class="quiet">{note}</p>'
+        table += f"\n{html.quiet(note)}"
     return table
 
 
@@ -378,19 +366,26 @@ def _benchmark(scores: Scores) -> str:
             "and no protected file changed. Dates are in UTC."
         )
         rows = [_score(run) for run in reversed(scores.finished)]
-        parts.append(f'<p class="quiet">{note}</p>')
+        parts.append(html.quiet(note))
         parts.append(html.bar_table(("Date", "Tasks solved"), rows))
         if any(run.old_tasks for run in scores.finished):
             note = "Runs with an older list of tasks can't be compared with the others."
-            parts.append(f'<p class="quiet">{note}</p>')
+            parts.append(html.quiet(note))
     elif not scores.unfinished and not scores.unclear:
         parts.append("<p>The benchmark hasn't been run yet.</p>")
+    parts += _left_out(scores)
+    return "\n".join(parts)
+
+
+def _left_out(scores: Scores) -> list[str]:
+    """The notes about runs that the benchmark score leaves out."""
+    parts = []
     if scores.unfinished:
         start, end = "1 run isn't", "It is"
         if scores.unfinished > 1:
             start, end = f"{scores.unfinished} runs aren't", "They are"
         note = f"{start} finished, because some tasks have no result. {end} left out."
-        parts.append(f'<p class="quiet">{note}</p>')
+        parts.append(html.quiet(note))
     if scores.unclear:
         start, end = "1 run", "It is"
         if scores.unclear > 1:
@@ -399,8 +394,8 @@ def _benchmark(scores: Scores) -> str:
             f"{start} may not be finished. This copy of the project lacks the history "
             f"to check it. {end} left out."
         )
-        parts.append(f'<p class="quiet">{note}</p>')
-    return "\n".join(parts)
+        parts.append(html.quiet(note))
+    return parts
 
 
 def _score(run: Run) -> str:
@@ -422,7 +417,7 @@ def _first_tries(versions: Sequence[Version]) -> str:
     names = ("Version", "Last result (UTC)", "Tasks solved")
     parts = [
         "<h2>First tries of the builder</h2>",
-        f'<p class="quiet">{note}</p>',
+        html.quiet(note),
         html.bar_table(names, [_version(version) for version in versions]),
     ]
     return "\n".join(parts)
@@ -452,15 +447,10 @@ def _tasks(
         "Last step",
         "Last activity",
     )
-    header = "".join(f'<th scope="col">{name}</th>' for name in names)
+    rows = [_task(task, by_task[task], timezone) for task in newest_first]
     parts = [
         f'<div class="scroll" tabindex="0" role="region" aria-labelledby="{named_by}">',
-        "<table>",
-        f"<thead><tr>{header}</tr></thead>",
-        "<tbody>",
-        *(_task(task, by_task[task], timezone) for task in newest_first),
-        "</tbody>",
-        "</table>",
+        html.table(names, rows),
         "</div>",
     ]
     return "\n".join(parts)

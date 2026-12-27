@@ -244,17 +244,31 @@ def number(label: str, value: object, note: str = "") -> str:
     return f'<div><dt>{label}</dt><dd class="number">{value}</dd>{below}</div>'
 
 
-def bar_table(names: tuple[str, ...], rows: list[str]) -> str:
+def share(label: str, part: int, whole: int, things: str) -> str:
+    """A box with a percentage, and below it what it is a percentage of."""
+    if not whole:
+        return number(label, NONE_YET)
+    return number(label, percent(part, whole), f"{part} of {whole} {things}")
+
+
+def numbers(boxes: list[str]) -> str:
+    return "\n".join(['<dl class="numbers">', *boxes, "</dl>"])
+
+
+def quiet(text: str) -> str:
+    return f'<p class="quiet">{text}</p>'
+
+
+def table(names: tuple[str, ...], rows: list[str], kind: str = "") -> str:
+    """A table with a header. kind is its class."""
     header = "".join(f'<th scope="col">{name}</th>' for name in names)
-    parts = [
-        '<table class="chart">',
-        f"<thead><tr>{header}</tr></thead>",
-        "<tbody>",
-        *rows,
-        "</tbody>",
-        "</table>",
-    ]
-    return "\n".join(parts)
+    start = f'<table class="{kind}">' if kind else "<table>"
+    head = f"<thead><tr>{header}</tr></thead>"
+    return "\n".join([start, head, "<tbody>", *rows, "</tbody>", "</table>"])
+
+
+def bar_table(names: tuple[str, ...], rows: list[str]) -> str:
+    return table(names, rows, "chart")
 
 
 def bar_row(
