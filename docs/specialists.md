@@ -84,8 +84,9 @@ use: A column holds dates.
 1. The first step
 ```
 
-Five specialists have skills so far: the data cleaner, the security hole fixer, the phone layout
-fixer, the accessibility fixer and the chart maker. The other 27 come next.
+Ten specialists have skills so far: the data cleaner, the security hole fixer, the phone layout
+fixer, the accessibility fixer, the chart maker, the test writer, the code simplifier, the speed
+fixer, the table model builder and the model checker. The other 22 come next.
 
 ## Does a longer page help?
 
