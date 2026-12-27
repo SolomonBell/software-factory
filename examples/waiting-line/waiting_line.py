@@ -184,9 +184,11 @@ def table(
                 *(f"{value:.{digits(value, 3)}f}" for value in most),
             ]
         )
+    # Small numbers have many digits, so the columns grow with the longest cell.
+    width = max(len(cell) for row in rows[1:] for cell in row) + 4
     return [
         f"{'  ' if number else ''}{name}".ljust(26)
-        + "".join(f"{cell:>20}" for cell in cells)
+        + "".join(f"{cell:>{width}}" for cell in cells)
         for number, (name, *cells) in enumerate(zip(*rows, strict=True))
     ]
 

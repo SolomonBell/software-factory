@@ -205,6 +205,17 @@ def test_a_line_that_settles_too_slowly_shows_no_average(capsys):
     assert "A second person saves" in text and "90%" not in text
 
 
+@pytest.mark.parametrize("guests, minutes", [("1000", "0.01"), ("60", "0.02")])
+def test_the_columns_of_a_quiet_cafe_stay_apart(capsys, guests, minutes):
+    # Hardly anybody waits, so the numbers are small and have many digits.
+    text = answer(capsys, "--guests-per-hour", guests, "--minutes-to-serve", minutes)
+    table = text.split("\n\n")[1]
+    rows = [line[26:] for line in table.splitlines()]
+    assert len(rows) == 6
+    for row in rows:
+        assert len(re.split(r" {2,}", row.strip())) == 2, row
+
+
 def test_a_cafe_where_nobody_waits_gets_no_range(capsys):
     text = answer(capsys, "--guests-per-hour", "0.01", "--minutes-to-serve", "0.01")
     assert text.count("nobody waited") == text.count("not comparable") == 2
