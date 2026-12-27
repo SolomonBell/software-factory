@@ -63,7 +63,8 @@ The simulation builder imitated [the waiting line of a cafe](examples/waiting-li
 The neural network builder and the image model builder trained
 [a small network that reads handwritten digits](examples/digit-network/README.md). The network
 builder and the parallel code builder made [a tiny chat](examples/chat/README.md) for several
-windows on one computer. The others are written and reviewed, but not tried.
+windows on one computer. The API builder and the page builder put the small library on
+[a web page](examples/library-page/README.md). The others are written and reviewed, but not tried.
 
 [Specialists](docs/specialists.md) lists all of them, what each one is for, and which ones did a
 real task.

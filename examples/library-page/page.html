@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The small library</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/page.css">
+    <script src="/page.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>The small library</h1>
+      <p class="quiet">All books and loans are made up.</p>
+      <noscript><p>This page needs JavaScript. Please switch it on in your browser.</p></noscript>
+      <div class="columns">
+        <section id="books" aria-labelledby="books-title">
+          <h2 id="books-title">Find a book</h2>
+          <form>
+            <label for="search">Title or author</label>
+            <div class="row">
+              <input id="search" name="search" type="search" maxlength="100" autocomplete="off">
+              <button>Search</button>
+            </div>
+          </form>
+          <p role="status">Loading…</p>
+          <button type="button" class="again" hidden>Try again</button>
+          <ul></ul>
+          <button type="button" class="more" hidden>Show more books</button>
+        </section>
+        <section id="late" aria-labelledby="late-title">
+          <h2 id="late-title">Late books</h2>
+          <form>
+            <label for="day">Late at the end of this day</label>
+            <div class="row">
+              <input id="day" name="day" type="date" required min="2025-01-01" max="2025-06-30" value="2025-06-30" autocomplete="off">
+              <button>Show late books</button>
+            </div>
+          </form>
+          <p role="status">Loading…</p>
+          <button type="button" class="again" hidden>Try again</button>
+          <ul></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
