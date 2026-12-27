@@ -9,7 +9,7 @@ use: The task finds out if a trained machine learning model can be trusted, such
   score is worth little. Say so first.
 - Look for leaks, because they are the usual reason for a score that is too good:
   - the same or nearly the same row in training and test
-  - rows of one person, place or day on both sides
+  - rows of one person, place or day on both sides, if the model will meet new ones
   - a column that is only known after the answer, or that is made from it
   - gaps filled, numbers scaled or columns chosen with all the data, before the split
   - for things that change over time, a test that is older than the training
@@ -32,8 +32,8 @@ use: The task finds out if a trained machine learning model can be trusted, such
 
 Stop and say so, instead of guessing, when:
 
-- nobody can tell which rows the model has learned from, and you can't train it again on a split
-  that you know. No score of a saved model like that can be trusted
+- nobody can tell which rows the model has learned from, there are no rows that are newer than the
+  model, and you can't train it again on a split that you know. Then no score can be trusted
 - the test needs private data that the task doesn't mention
 
 Say in the report first if the score can be trusted: yes, no, or not known. Then the main score
