@@ -103,9 +103,9 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
   because none fits.
 - **Working:** A project's [own changes to them](your-specialists.md). TestIdea has its own rules for
   two specialists. In one of those tasks, the builder and the reviewer were given the rules for the
-  page builder. The reviewer tried most of the checks, but not every one in full. TestIdea also has a
-  skill of its own, and it isn't known if the builder opened it. Since then, both agents have to say
-  what they used.
+  page builder. Of the four checks, the reviewer tried two in full and two
+  only in part. TestIdea also has a skill of its own, and it isn't known if the builder opened it. Since
+  then, both agents have to say what they used.
 - **Built, not tried on a real project:** [Tools that search for the best model](experiments.md). They
   were used twice on real public data, with [handwritten digits](../examples/digits/README.md) and [the
   alcohol of a wine](../examples/wine/README.md), but not on a graphics card.
