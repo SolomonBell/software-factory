@@ -1059,3 +1059,4 @@
 {"at": "2026-12-28T01:11:15.263533+00:00", "run": "20261228-0053-cb3e", "event": "publish", "task": 24, "project": "SolomonBell/testidea"}
 {"at": "2026-12-28T01:11:23.148366+00:00", "run": "20261228-0053-cb3e", "event": "publish", "task": 24, "project": "SolomonBell/testidea"}
 {"at": "2026-12-28T01:11:27.124025+00:00", "run": "20261228-0053-cb3e", "event": "pull-request", "task": 24, "project": "SolomonBell/testidea"}
+{"at": "2026-12-28T01:11:31.353194+00:00", "run": "20261228-0053-cb3e", "event": "build", "task": 25, "project": "SolomonBell/testidea", "model": "opus", "specialists": ["speed-fixer"]}
