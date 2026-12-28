@@ -66,12 +66,12 @@ for the reviewer, so it uses a little more of your Claude plan.
 
 ## With and without a specialist
 
-This is what `factory report` counted on December 28, 2026, for each project by itself:
+This is what `factory report` counted on December 27, 2026, for each project by itself:
 
 | Project | Built | Tasks | Approved at the first review | Usual working time |
 | --- | --- | --- | --- | --- |
 | This repo | with a specialist | 21 | 16 of 21 reviewed | 61 min |
-| This repo | without a specialist | 3 | 1 of 2 reviewed | 28 min |
+| This repo | without a specialist | 3 | 2 of 3 reviewed | 21 min |
 | TestIdea | with a specialist | 6 | 4 of 6 reviewed | 31 min |
 | TestIdea | without a specialist | 2 | 2 of 2 reviewed | 60 min |
 
