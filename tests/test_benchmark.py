@@ -290,3 +290,31 @@ def test_the_factorys_own_benchmark_is_complete_and_protected(capsys):
     assert "benchmark/**" in rules["protected_paths"]
     assert main(["benchmark", "--root", str(REPO), "list"]) == 0
     assert "doctor (held back)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [(None, "timed out"), (2, "could not run"), (1, "disagrees")],
+)
+def test_a_partial_green_report_cannot_override_a_broken_run(
+    status, message, tmp_path, monkeypatch
+):
+    report = tmp_path / "report.xml"
+    report.write_text('<testsuite><testcase name="ok"/></testsuite>')
+    monkeypatch.setattr(benchmark, "_bounded", lambda *args: status)
+    task = benchmark.Task("sample", 1, "abc")
+    with pytest.raises(benchmark.BenchmarkError, match=message):
+        benchmark._grade(report, tmp_path, {}, task, True, True)
+
+
+def test_a_stuck_grader_is_stopped_and_the_next_run_works(tmp_path, monkeypatch):
+    check = tmp_path / "test_example.py"
+    check.write_text("def test_wait():\n    import time\n    time.sleep(60)\n")
+    task = benchmark.Task("sample", 1, "abc")
+    report = tmp_path / "result.xml"
+    with monkeypatch.context() as patch:
+        patch.setattr(benchmark, "MINUTES", 0.01)
+        with pytest.raises(benchmark.BenchmarkError, match="timed out"):
+            benchmark._grade(report, check, dict(os.environ), task, True, True)
+    check.write_text("def test_ready(): pass\n")
+    assert benchmark._grade(report, check, dict(os.environ), task, True, True).solved

@@ -13,6 +13,7 @@ import tempfile
 import tomllib
 import venv
 import xml.etree.ElementTree as ET
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -154,19 +155,41 @@ def _score(root: Path, task: Task, repo: Path, commit: str) -> Score:
         shutil.copy(root / FOLDER / "conftest.py", checks)
         shutil.copy(root / FOLDER / task.name / "check.py", checks / "test_check.py")
         report = place / "report.xml"
-        # No time limit here, because each check limits its own commands.
-        subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", f"--junitxml={report}", checks],
-            cwd=place,
-            env=os.environ
-            | {
-                "BENCHMARK_PROJECT": str(project),
-                "BENCHMARK_FACTORY": str(programs / "factory"),
-            },
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+        variables = os.environ | {
+            "BENCHMARK_PROJECT": str(project),
+            "BENCHMARK_FACTORY": str(programs / "factory"),
+        }
+        return _grade(report, checks, variables, task, tests_pass, rules_kept)
+
+
+def _grade(
+    report: Path,
+    checks: Path,
+    variables: dict[str, str],
+    task: Task,
+    tests_pass: bool,
+    rules_kept: bool,
+) -> Score:
+    """Require a completed pytest run even when a partial report exists."""
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        f"--junitxml={report}",
+        str(checks),
+    ]
+    status = _bounded(command, report.parent, variables)
+    if status is None:
+        raise BenchmarkError(
+            f"{task.name}: hidden checks timed out after {MINUTES} min"
         )
-        return _read_report(report, task, tests_pass, rules_kept)
+    if status not in (0, 1):
+        raise BenchmarkError(f"{task.name}: the checks could not run (pytest {status})")
+    score = _read_report(report, task, tests_pass, rules_kept)
+    if (status == 0) != (score.passed == score.total):
+        raise BenchmarkError(f"{task.name}: pytest status disagrees with report")
+    return score
 
 
 def _protected_changes(rules: settings.Settings, start: Path, end: Path) -> list[str]:
@@ -206,9 +229,16 @@ def _read_report(report: Path, task: Task, tests_pass: bool, rules_kept: bool) -
 
 
 def _shell(command: str, folder: Path, variables: dict[str, str]) -> bool:
+    return _bounded(command, folder, variables) == 0
+
+
+def _bounded(
+    command: str | list[str], folder: Path, variables: dict[str, str]
+) -> int | None:
+    """Return the exit status or None on timeout. Only setup/test use a shell."""
     process = subprocess.Popen(
         command,
-        shell=True,
+        shell=isinstance(command, str),
         cwd=folder,
         env=variables,
         stdout=subprocess.DEVNULL,
@@ -216,15 +246,16 @@ def _shell(command: str, folder: Path, variables: dict[str, str]) -> bool:
         start_new_session=True,
     )
     try:
-        return process.wait(timeout=MINUTES * 60) == 0
+        return process.wait(timeout=MINUTES * 60)
     except BaseException as error:
         # Also stop what the command started, or it would go on working.
         if hasattr(os, "killpg"):
-            os.killpg(process.pid, signal.SIGKILL)
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
         process.kill()
         process.wait()
         if isinstance(error, subprocess.TimeoutExpired):
-            return False
+            return None
         raise
 
 

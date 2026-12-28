@@ -105,3 +105,12 @@ its checks in `benchmark/TASK/check.py`. The planner writes `benchmark/TASK/plan
 from the starting point, without seeing the checks. Keep the tasks in the order in which
 they were first done. The checks may only ask for what the task's "Done means" says. After
 a change to the tasks, old scores can't be compared with new ones, so do it rarely.
+
+### When hidden checks stop unexpectedly
+
+The outer pytest process has its own 20-minute deadline. A timeout, interrupted
+session, missing tests, or disagreement between the exit code and the report
+invalidates the trial. Keep the incident in the experiment notes and investigate
+before retrying the same inputs. A completed run with a failing assertion still
+counts as an unsuccessful solution. Setup and project tests retain their separate
+deadlines. On POSIX the factory stops the process group on timeout.
