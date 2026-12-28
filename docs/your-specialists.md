@@ -6,8 +6,9 @@ don't know your project. This guide shows how to tell them.
 **The easy way:** tell Claude what you want in plain words, such as "in this project, dates are
 always month first, tell the data cleaner", and send it to this guide.
 
-No real project has used this yet. An agent that knew only this guide did it in a made-up shop's project,
-and a builder and a reviewer then followed the owner's rule, skill and check there.
+An agent that knew only this guide did it in a made-up shop's project, and a builder and a reviewer then
+followed the owner's rule, skill and check there. TestIdea, the app that tests the factory, uses it for
+[two specialists](status.md#13-specialists).
 
 ## Which way fits
 
