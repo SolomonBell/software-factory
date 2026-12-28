@@ -164,6 +164,7 @@ def _work(
         *([] if pulls is None else [_pulls(pulls, timezone, level)]),
         f'<h{level} id="{tasks_id}">Tasks</h{level}>',
         _tasks(entries, by_task, timezone, named_by),
+        _timelines(by_task, timezone),
     ]
 
 
@@ -468,3 +469,53 @@ def _task(task: int, entries: list[Entry], timezone: tzinfo) -> str:
     )
     columns = "".join(f"<td>{html.safe(cell)}</td>" for cell in cells)
     return f'<tr><th scope="row">#{html.safe(task)}</th>{columns}</tr>'
+
+
+def _timelines(by_task: dict[int, list[Entry]], timezone: tzinfo) -> str:
+    """Use native disclosure controls and omit free text and raw run names."""
+    parts = [
+        "<details><summary>Explore task histories</summary>",
+        html.quiet(
+            "First-review decisions are inferred from later events. "
+            "Publishing can also mean a comment or label. "
+            "Run numbers below are local to each task."
+        ),
+    ]
+    groups = (
+        (runlog.NEEDS_OWNER, "Needs attention"),
+        (report.UNFINISHED, "In progress"),
+        ("pull-request", "Pull request recorded"),
+    )
+    ordered = sorted(by_task.items(), key=lambda pair: pair[1][-1].at, reverse=True)
+    for status, title in groups:
+        rows = [(k, v) for k, v in ordered if report.result(v) == status]
+        if not rows:
+            continue
+        parts.append(f"<details><summary>{title} ({len(rows)})</summary>")
+        for task, entries in rows:
+            parts.append(_timeline(task, entries, timezone))
+        parts.append("</details>")
+    return "\n".join([*parts, "</details>"])
+
+
+def _timeline(task: int, entries: list[Entry], timezone: tzinfo) -> str:
+    verdict = {True: "likely approved", False: "likely returned", None: "unknown"}
+    first = verdict[approved_at_first_review(entries)]
+    parts = [
+        f"<details><summary>Task #{html.safe(task)} · {len(entries)} events</summary>",
+        f"<p>First review (inferred) · {first}</p>",
+        "<ol>",
+    ]
+    runs = {}
+    allowed = (runlog.START, *runlog.STEPS, runlog.CHANGES, *runlog.RESULTS)
+    for entry in entries:
+        index = runs.setdefault(entry.run, len(runs) + 1)
+        at = entry.at.astimezone(timezone)
+        label = entry.event if entry.event in allowed else "unknown step"
+        if entry.event == runlog.CHANGES and entry.why:
+            label += " · " + ", ".join(sorted(_kinds_of_mistakes([entry])))
+        parts.append(
+            f'<li><time datetime="{at.isoformat()}">{at:%Y-%m-%d %H:%M}</time>'
+            f" · Run {index} · {html.safe(label)}</li>"
+        )
+    return "\n".join([*parts, "</ol></details>"])
