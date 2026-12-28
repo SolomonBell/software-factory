@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import pairwise
+from statistics import median
 
 from software_factory import runlog
 from software_factory.runlog import Entry
@@ -20,13 +21,14 @@ TIMED_STEPS = ("plan", "build", "check", "review")
 # than this can also be a step of another task, or the pause between the restarts of
 # two tasks that were stopped together.
 SHORT_PAUSE = timedelta(minutes=5)
-# With fewer tasks than this, a model's first tries say too little to compare.
+# With fewer tasks than this, a line of a table says too little to compare.
 ENOUGH_TASKS = 10
 MODEL_HEADER = [
     "| First built by | Tasks | Approved at the first review "
     "| A stronger model took over |",
     "| --- | --- | --- | --- |",
 ]
+WITH, WITHOUT = "with a specialist", "without a specialist"
 
 Span = tuple[datetime, datetime]
 
@@ -42,8 +44,20 @@ class _FirstTry:
     unsure: bool  # Or it isn't known if one did, as a later build has no model.
 
 
-def text(entries: list[Entry]) -> str:
-    """The table with totals below it."""
+@dataclass(frozen=True)
+class _FirstBuild:
+    """How one task went, and which specialists its first build had."""
+
+    specialists: tuple[str, ...]
+    approved: bool | None  # None means not reviewed yet.
+    time: timedelta | None  # None means no pull request yet.
+
+
+def text(entries: list[Entry], log: list[Entry] | None = None) -> str:
+    """The table with totals below it.
+
+    log is the whole run log, if entries are only a part of it.
+    """
     by_task = group_by_task(entries)
     if not by_task:
         return table(entries)
@@ -57,6 +71,10 @@ def text(entries: list[Entry]) -> str:
     models = _model_lines(by_task)
     if models:
         totals += ["", *models]
+    since = specialists_since(entries if log is None else log)
+    compared = _specialist_lines(by_task, since)
+    if compared:
+        totals += ["", *compared]
     return "\n".join([table(entries), "", *totals])
 
 
@@ -369,10 +387,7 @@ def _stronger(model: str | None, than: str | None) -> bool:
 
 
 def _model_row(name: str, tries: list[_FirstTry]) -> str:
-    verdicts = [t.approved for t in tries if t.approved is not None]
-    approved = "none reviewed yet"
-    if verdicts:
-        approved = f"{sum(verdicts)} of {len(verdicts)} reviewed"
+    approved = _approved([t.approved for t in tries])
     takeovers = str(sum(t.took_over for t in tries))
     before = sum(t.before_review for t in tries)
     if before:
@@ -381,6 +396,12 @@ def _model_row(name: str, tries: list[_FirstTry]) -> str:
     if unsure:
         takeovers += f", not known for {_tasks(unsure)}"
     return f"| {name} | {len(tries)} | {approved} | {takeovers} |"
+
+
+def _approved(verdicts: list[bool | None]) -> str:
+    """How many of the reviewed tasks were approved. None means not reviewed yet."""
+    known = [verdict for verdict in verdicts if verdict is not None]
+    return f"{sum(known)} of {len(known)} reviewed" if known else "none reviewed yet"
 
 
 def _model_notes(counts: dict[str, int], not_known: int) -> list[str]:
@@ -393,12 +414,7 @@ def _model_notes(counts: dict[str, int], not_known: int) -> list[str]:
             f"{they} not in this table."
         )
     for name, count in counts.items():
-        if count < ENOUGH_TASKS:
-            are = "is" if count == 1 else "are"
-            lines.append(
-                f"{name}: {_tasks(count)} {are} too few to compare. "
-                f"It takes at least {ENOUGH_TASKS}."
-            )
+        lines += _too_few(name, count)
     if counts:
         lines.append(
             "A task counts for the model that built it first, "
@@ -409,6 +425,126 @@ def _model_notes(counts: dict[str, int], not_known: int) -> list[str]:
         "so a higher share doesn't show that it is better."
     )
     return lines
+
+
+def _too_few(name: str, count: int) -> list[str]:
+    """The line that says so if a table's line has too few tasks to compare."""
+    if count >= ENOUGH_TASKS:
+        return []
+    are = "is" if count == 1 else "are"
+    return [
+        f"{name}: {_tasks(count)} {are} too few to compare. "
+        f"It takes at least {ENOUGH_TASKS}."
+    ]
+
+
+def specialists_since(log: list[Entry]) -> datetime | None:
+    """When the log first names a specialist, or None if it never does.
+
+    It has to be the whole log. With only a part of it, such as one project, the same
+    task could count in one report and be left out of another.
+    """
+    return min((entry.at for entry in log if entry.specialists), default=None)
+
+
+def _specialist_lines(
+    by_task: dict[int, list[Entry]], since: datetime | None
+) -> list[str]:
+    """Tasks with and without a specialist, or nothing if none was built with one.
+
+    since is when the log first names a specialist. Whether an older task had one isn't
+    known, so those are only counted.
+    """
+    built, older = [], 0
+    for entries in by_task.values():
+        first = next((entry for entry in entries if entry.event == "build"), None)
+        if first is None or since is None:
+            continue
+        if first.at < since:
+            older += 1
+        else:
+            built.append(_first_build(first, entries))
+    groups = {
+        WITH: [task for task in built if task.specialists],
+        WITHOUT: [task for task in built if not task.specialists],
+    }
+    if not groups[WITH]:
+        return []
+    by_name = defaultdict(list)
+    for task in groups[WITH]:
+        for name in set(task.specialists):
+            by_name[name].append(task)
+    names = sorted(by_name, key=lambda name: (-len(by_name[name]), name))
+    return [
+        "Tasks with and without a specialist:",
+        "",
+        *_built_table("Built", groups),
+        "",
+        *_built_table("Specialist", {name: by_name[name] for name in names}),
+        "",
+        *_specialist_notes(groups, by_name, names, older),
+    ]
+
+
+def _first_build(first: Entry, entries: list[Entry]) -> _FirstBuild:
+    # Imported here, because dashboard imports this module at its top.
+    from software_factory.dashboard import approved_at_first_review
+
+    finished = result(entries) == "pull-request"
+    time = working_time(entries) if finished else None
+    return _FirstBuild(first.specialists, approved_at_first_review(entries), time)
+
+
+def _built_table(first_column: str, groups: dict[str, list[_FirstBuild]]) -> list[str]:
+    """A table with one line for each group of tasks."""
+    lines = [
+        f"| {first_column} | Tasks | Approved at the first review "
+        "| Usual working time |",
+        "| --- | --- | --- | --- |",
+    ]
+    for name, tasks in groups.items():
+        approved = _approved([task.approved for task in tasks])
+        times = [task.time for task in tasks if task.time is not None]
+        usual = f"{minutes(median(times))} min" if times else "none finished yet"
+        lines.append(f"| {name} | {len(tasks)} | {approved} | {usual} |")
+    return lines
+
+
+def _specialist_notes(
+    groups: dict[str, list[_FirstBuild]],
+    by_name: dict[str, list[_FirstBuild]],
+    names: list[str],
+    older: int,
+) -> list[str]:
+    """What to keep in mind when reading the two tables."""
+    lines = []
+    if older:
+        were = "was" if older == 1 else "were"
+        lines.append(
+            f"Left out: {_tasks(older)} that {were} first built before the log had "
+            "an entry for specialists."
+        )
+    for group, tasks in groups.items():
+        lines += _too_few(group, len(tasks))
+    few = [name for name in names if len(by_name[name]) < ENOUGH_TASKS]
+    if few:
+        which = f"Specialists with too few tasks to compare: {', '.join(few)}."
+        if few == names:
+            which = "Each specialist by itself has too few tasks to compare."
+        lines.append(f"{which} It takes at least {ENOUGH_TASKS}.")
+    if any(len(set(task.specialists)) > 1 for task in groups[WITH]):
+        lines.append(
+            "A task with two specialists counts in both of their lines, "
+            "so those can add up to more than the total."
+        )
+    return [
+        *lines,
+        "Usual working time: half of the finished tasks took that long or less.",
+        "The planner picks a specialist for other kinds of tasks than the rest, "
+        "so a difference doesn't show that the specialist caused it.",
+        "In the factory's own projects, many of the first tasks with a specialist "
+        "were made to try one out.",
+    ]
 
 
 def _tasks(count: int) -> str:
@@ -442,7 +578,9 @@ def working_time(entries: list[Entry]) -> timedelta:
     return sum((after.at - e.at for e, after in _worked(entries)), timedelta())
 
 
-def recent_text(entries: list[Entry], days: int, now: datetime) -> str:
+def recent_text(
+    entries: list[Entry], days: int, now: datetime, log: list[Entry] | None = None
+) -> str:
     """Like text, but only for tasks with an entry in the last days."""
     # Dividing works for any number of days; timedelta(days=days) can overflow.
     day = timedelta(days=1)
@@ -451,4 +589,5 @@ def recent_text(entries: list[Entry], days: int, now: datetime) -> str:
         period = "day" if days == 1 else f"{days} days"
         return f"Nothing was worked on in the last {period}."
     # Entries without a task, such as stop, still belong to their run's time.
-    return text([e for e in entries if not e.task or e.task in recent])
+    shown = [e for e in entries if not e.task or e.task in recent]
+    return text(shown, entries if log is None else log)

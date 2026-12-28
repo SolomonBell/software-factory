@@ -450,16 +450,22 @@ def run_unchanged(args) -> list[str]:
 
 def _entries(args) -> list[runlog.Entry]:
     """The run log of the project that was asked for."""
+    return _entries_and_log(args)[0]
+
+
+def _entries_and_log(args) -> tuple[list[runlog.Entry], list[runlog.Entry]]:
+    """The entries of the project that was asked for, and the whole run log."""
     name = projects.log_name(args.root, args.project)
-    return runlog.of(runlog.read(args.root), name)
+    log = runlog.read(args.root)
+    return runlog.of(log, name), log
 
 
 def run_report(args) -> list[str]:
-    entries = _entries(args)
+    entries, log = _entries_and_log(args)
     if args.days:
-        print(report.recent_text(entries, args.days, _now()))
+        print(report.recent_text(entries, args.days, _now(), log))
     else:
-        print(report.text(entries))
+        print(report.text(entries, log))
     return []
 
 

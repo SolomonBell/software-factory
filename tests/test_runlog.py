@@ -256,6 +256,45 @@ def test_a_run_through_two_projects(online, monkeypatch, capsys):
     assert main(["history", "7", str(online)]) == 1
 
 
+def test_a_specialist_in_one_project_dates_the_log_for_all(online, monkeypatch, capsys):
+    listed(online)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
+
+    def build(hours, task, project=None, specialists=()):
+        at = NOW + timedelta(hours=hours)
+        entry = Entry(
+            at, f"r{task}", "build", task, project=project, specialists=specialists
+        )
+        runlog.append(online, lambda _: entry)
+
+    build(-90, 1)  # Older than the first specialist, which the other project used.
+    build(-80, 2, "me/game", ("api-builder",))
+    build(-3, 3)
+    build(-2, 4, specialists=("sql-writer",))
+
+    def rows(*options):
+        assert main(["report", str(online), *options]) == 0
+        out = capsys.readouterr().out
+        lines = out[out.index("Tasks with and without a specialist:") :].splitlines()
+        cells = [line.split(" | ")[:2] for line in lines if line.startswith("| ")]
+        left_out = [line[:16] for line in lines if line.startswith("Left out")]
+        return [cell for cell in cells if cell[1].isdigit()], left_out
+
+    home = [
+        ["| with a specialist", "1"],
+        ["| without a specialist", "1"],
+        ["| sql-writer", "1"],
+    ]
+    assert rows() == rows("--project", "me/factory") == (home, ["Left out: 1 task"])
+    assert rows("--days", "1") == (home, [])
+    game = [
+        ["| with a specialist", "1"],
+        ["| without a specialist", "0"],
+        ["| api-builder", "1"],
+    ]
+    assert rows("--project", "ME/GAME") == (game, [])
+
+
 def test_a_second_task_of_another_project(online, monkeypatch, capsys):
     listed(online)
     text = Path(__file__).parent.parent.joinpath("schedule.toml").read_text()
