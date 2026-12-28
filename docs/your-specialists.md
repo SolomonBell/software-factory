@@ -27,6 +27,9 @@ put them there yourself, or Claude does it when you ask for it, in a pull reques
 The folder `.specialists` begins with a dot, so many file windows hide it. On a Mac, Command, Shift
 and the dot key show it. The files must end with `.md`, and not with `.md.txt`, which some editors make.
 
+If the project is a web page that is online, add the line `.specialists/` to its file `.vercelignore`.
+Otherwise anyone can read your rules there. A page made with `factory new` has that line already.
+
 ## 1. Add a rule or a check
 
 A rule is for the builder, and a check is for the reviewer. Write a check for each rule that matters,

@@ -155,7 +155,7 @@ def test_a_new_web_page_passes(capsys, site, project):
         "the page opens without a login",
         "online and the same as in the project: "
         "index.html, style.css, greet.js, app.js",
-        "asked for 13 files and folders that must stay off the website, and none can "
+        "asked for 14 files and folders that must stay off the website, and none can "
         "be opened",
     ]
 
@@ -295,6 +295,7 @@ def test_files_that_always_stay_off(capsys, site, project, has_ignore, is_repo):
     if not has_ignore:
         (project / ".vercelignore").unlink()
     names = [".claude/agents/a.md", ".github/workflows/factory.yml", "projects.toml"]
+    names += [".specialists/data-cleaner/shop.md"]
     write(project, dict.fromkeys(names, "x"))
     if is_repo:
         for command in (["init", "--quiet"], ["add", "."]):
@@ -402,7 +403,7 @@ def test_nothing_proves_that_a_file_is_hidden(capsys, site, project, status):
     code, lines, found = run(capsys, site.address, project)
     problem = f"the website answered with status {status}"
     assert found == [f"error: README.md {UNCHECKED}: {problem}"]
-    assert lines[-1] == "asked for 13 files and folders that must stay off the website"
+    assert lines[-1] == "asked for 14 files and folders that must stay off the website"
 
 
 @pytest.mark.parametrize(

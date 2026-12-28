@@ -29,6 +29,7 @@ IGNORE = ".vercelignore"
 OWN_FILES = (
     ".git",  # Also of a repo inside the project.
     "/.claude/",
+    "/.specialists/",
     f"/{settings.FILENAME}",
     f"/{schedule.FILENAME}",
     f"/{projects.FILENAME}",
