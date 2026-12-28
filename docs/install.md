@@ -288,7 +288,7 @@ In rare cases:
 
 ## Take it out again
 
-This is tested, but it hasn't been used on a real project yet. Activate the
+This was tried on a copy of a real project, but not yet for good. Activate the
 environment and get your project's newest `main`, as [for an update](#update-the-files).
 Then run:
 
@@ -307,7 +307,7 @@ Left as they are, because you changed them after the factory wrote them:
 - **Files that you changed:** delete them if you don't need them. A `factory.yml`
   that stays still runs on every pull request, so delete it too.
 - **Links, files in a linked folder, and everything that isn't on the list.**
-- **`factory.toml` and `schedule.toml`:** your own settings. You can delete them.
+- **`factory.toml`, `schedule.toml` and `.specialists/`:** your own settings. You can delete them.
 
 The command ends with this list. Do the steps in order.
 

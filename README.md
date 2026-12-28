@@ -70,8 +70,8 @@ flowchart TD
 - **For a whole app,** you write an idea instead of a task. It becomes a plan with steps, and at the end
   a tester uses the app like a visitor would.
 
-The dotted lines are newer. So far, the task named the specialist each time. In a real task, the planner
-hasn't picked one by itself yet.
+The dotted lines are newer. On December 27, 2026, the planner got three tasks that named no specialist. It
+picked fitting ones for two of them, and none for the third, because none fits.
 
 [How it works](docs/how-it-works.md) follows one task through all the parts, and shows where to start
 in the [code](src/software_factory). The program needs only Python and git, and no other packages.
@@ -106,9 +106,9 @@ built, or built and tested but without a real job so far. [What exists, in detai
 | 8. Parallel builders | Up to three at once | |
 | 9. Many projects | Two projects in one run | |
 | 10. Checking agents | Suggestions for security, docs, tests and packages | |
-| 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it, taking it out of a real project, and a license for others |
+| 11. Setup for others | A copy in another repo that built a task by itself, and an update of that copy | Somebody else installing it, taking it out of a real project for good, and a license for others |
 | 12. Full-size app | A planner for a whole semester | |
-| 13. Specialists | [All 32](docs/specialists.md#the-list), each in at least one real task | A real project's own changes to them, a pick that the task didn't name, and machine learning on a real project |
+| 13. Specialists | [All 32](docs/specialists.md#the-list), each in at least one real task, picks by the planner itself, and a project's own rules for them | Machine learning on a real project |
 
 ## What it can't do
 

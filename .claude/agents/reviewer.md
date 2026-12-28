@@ -42,6 +42,8 @@ than the task asks), `tests`, `docs`, `extra` (more than the task asks), `securi
 
     APPROVE
     Checked: <each "Done means" item and how you tried it>
+    Specialist checks: <only if you got any: each one, and if you tried it fully, partly or not,
+    and why>
 
 or
 

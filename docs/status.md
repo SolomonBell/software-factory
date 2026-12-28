@@ -81,8 +81,10 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 - **Working:** The factory is installed in TestIdea's repo. That copy built a task by itself on December
   26, 2026, from the issue to a reviewed pull request. But its agents loaded too late, so general agents
   used their instructions.
-- **Built, not tried:** Nobody but Claude has [installed it](install.md) yet, and it was never taken out
-  of a real project. `factory doctor` hasn't found a real problem in another project yet.
+- **Working:** On December 27, 2026, that copy was updated to the newest version.
+- **Tried on a copy only:** Taking the factory out of TestIdea again. All of the app's tests still passed.
+- **Built, not tried:** Nobody but Claude has [installed it](install.md) yet, and `factory doctor`
+  hasn't found a real problem in another project yet.
 - **Not built:** A license that lets others use it.
 
 ### 12. Full-size app
@@ -94,10 +96,16 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 ### 13. Specialists
 
 - **Working:** All of [the 32 specialists](specialists.md#the-list) did a real task that named them.
-  The list says what each one did. The planner has never picked a specialist for a real task that
-  didn't name it. It did so once in a made-up project.
-- **Built, not tried:** A project's [own changes to them](your-specialists.md) were only tried in
-  a made-up shop's project.
+  The list says what each one did.
+- **Working:** The planner picks by itself. On December 27, 2026, three tasks in TestIdea named no
+  specialist. For a new view with bars, it picked the page builder and the chart maker, and for a page
+  that has to stay quick with 5,000 tasks, the speed fixer. For a file for calendar apps it picked none,
+  because none fits.
+- **Working:** A project's [own changes to them](your-specialists.md). TestIdea has its own rules for
+  two specialists. In one of those tasks, the builder and the reviewer were given the rules for the
+  page builder. The reviewer tried most of the checks, but not every one in full. TestIdea also has a
+  skill of its own, and it isn't known if the builder opened it. Since then, both agents have to say
+  what they used.
 - **Built, not tried on a real project:** [Tools that search for the best model](experiments.md). They
   were used twice on real public data, with [handwritten digits](../examples/digits/README.md) and [the
   alcohol of a wine](../examples/wine/README.md), but not on a graphics card.
@@ -105,7 +113,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ## What comes next
 
-1. In TestIdea: a project's own changes to the specialists, and tasks that name none (phase 13).
+1. A comparison of tasks with and without a specialist, from the run log (phases 6 and 13).
 2. A last look at the code and the guides. Then the owner makes this repo public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test makes sense

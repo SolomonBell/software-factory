@@ -127,8 +127,9 @@ def _take_out(args) -> list[str]:
         ]
     )
     blocks.append(
-        f"{settings.FILENAME} and {schedule.FILENAME} are never deleted, because they "
-        "hold your own settings.\nYou can delete them by hand."
+        f"{settings.FILENAME}, {schedule.FILENAME} and the folder {settings.OWN} are "
+        "never deleted, because they\nhold your own settings. "
+        "You can delete them by hand."
     )
     if done.leftover:
         blocks.append(

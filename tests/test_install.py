@@ -1079,7 +1079,8 @@ def test_remove_never_deletes_the_settings(repo, capsys, content):
     assert remove(repo) == 0
     assert files(repo) == kept | {"README.md": b"hello\n"}
     out = capsys.readouterr().out
-    assert "factory.toml and schedule.toml are never deleted" in out
+    kept_names = "factory.toml, schedule.toml and the folder .specialists"
+    assert f"{kept_names} are never deleted" in out
     assert "You can delete them by hand." in out
     assert "Left as they are" not in out
 

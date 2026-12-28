@@ -9,8 +9,9 @@ They are new. It isn't known yet if they make the work better. Only for one of t
 
 ## The list
 
-By December 27, 2026, all 32 have done a real task that named them. TestIdea is an app that only
-tests the factory. Its repo is private, so there is no link to that work.
+By December 27, 2026, all 32 have done a real task that named them. The page builder, the chart maker and
+the speed fixer were also [picked by the planner](status.md#13-specialists), in tasks that named none.
+TestIdea is an app that only tests the factory. Its repo is private, so there is no link to that work.
 
 | Specialist | What it is for | What it did in a real task |
 | --- | --- | --- |

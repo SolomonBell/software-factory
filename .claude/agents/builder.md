@@ -52,3 +52,4 @@ Finish by replying with this:
     Why: <why it was built this way, and what else you considered>
     Tested: <the command you ran and its last lines>
     New packages: <name and reason, or "none">
+    Specialists: <only if you got any: each skill you opened, and each rule you couldn't follow>
