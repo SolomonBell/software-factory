@@ -185,11 +185,24 @@ def branch_of(pull: dict) -> str | None:
 def check_owner(
     entries: list[Entry], run: str, number: int, project: str | None = None
 ) -> None:
-    """Stop a run that another run has replaced."""
-    starts = [entry for entry in entries if entry.event == runlog.START]
-    replaced = not starts or starts[-1].run != run
-    if replaced or (runlog.key(project), number) not in _started_by(entries, run):
-        raise Stop(f"run {run} is not working on task {number} any more")
+    """Only a live claim in the current run may append task events.
+
+    A new claim can reopen a task. Starting another task in the same run
+    must not revive an earlier claim after a stop or a takeover.
+    """
+    wanted = (runlog.key(project), number)
+    for event in reversed(entries):
+        if event.event == runlog.STOP:
+            break
+        if event.event == runlog.START and event.run != run:
+            break
+        if _task_of(event) != wanted:
+            continue
+        if event.event in runlog.RESULTS:
+            raise Stop(f"run {run} has finished task {number}, so claim it anew")
+        if event.event == runlog.START:
+            return
+    raise Stop(f"run {run} is not working on task {number} any more")
 
 
 def check_rounds(entries: list[Entry], number: int, project: str | None = None) -> None:
