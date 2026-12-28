@@ -105,8 +105,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ## What comes next
 
-1. In TestIdea: a project's own changes to the specialists, tasks that name none, and a real undo
-   (phases 5 and 13).
+1. In TestIdea: a project's own changes to the specialists, and tasks that name none (phase 13).
 2. A last look at the code and the guides. Then the owner makes this repo public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test makes sense
