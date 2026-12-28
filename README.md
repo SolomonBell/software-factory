@@ -28,7 +28,7 @@ code is in a private repo.*
 
 By December 27, 2026, three days after the first line of code:
 
-- **79 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
+- **80 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
   about [one in four](docs/status.md#the-numbers-so-far) back at least once.
 - **One app, built twice:** first small, in 7 steps, and then full-size, in 10 more. Each time, it
   passed [12 hidden tests](docs/status.md#the-two-apps-from-an-idea) that the builder wasn't given.

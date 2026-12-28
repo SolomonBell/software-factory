@@ -123,17 +123,18 @@ once reviews have shown more mistakes to learn from. Phase 11 waits for a licens
 
 ## The numbers so far
 
-For this repo only, on December 27, 2026 at about 2:10 PM Pacific time:
+For this repo only, on December 27, 2026 at about 7:30 PM Pacific time:
 
-- **73 tasks** got a finished pull request, in four days and eleven runs. 72 were merged by
-  then, and one was still open. Three earlier tasks aren't counted, because they are older than the run log.
-- **53 of the 73** were approved at the first review. The reviewer sent the others back at least once.
-- **36 minutes** is the average working time for a task. The quickest took 3 minutes and the longest
+- **77 tasks** got a finished pull request, in four days and thirteen runs. All of them
+  are merged. Three earlier tasks aren't counted, because they are older than the run log.
+- **57 of the 77** were approved at the first review. The reviewer sent the others back at least once.
+- **35 minutes** is the average working time for a task. The quickest took 3 minutes and the longest
   183. Half took 21 minutes or less.
-- **Two** came back to the owner: [one](https://github.com/SolomonBell/software-factory/issues/12) after
-  a third review without approval, and
+- **Three** came back to the owner: [one](https://github.com/SolomonBell/software-factory/issues/12) after
+  a third review without approval,
   [one](https://github.com/SolomonBell/software-factory/issues/218) with questions about where to get its
-  data. The first was finished after one more round. The second was finished later that day, with other data.
+  data, and [one](https://github.com/SolomonBell/software-factory/issues/225) because it couldn't reach a
+  website that it needed. All three were finished after an answer.
 
 `factory report` and `factory dashboard` count this from the run log, and [the report's
 rules](how-it-works.md#how-the-report-counts-time-and-first-tries) say how. The merged pull requests
@@ -145,7 +146,7 @@ So these numbers say little about vague or big tasks.
 This is the top of the page that `factory dashboard` makes. Its "Back to the owner" counts only the
 tasks that still wait there:
 
-<img src="images/dashboard.png" width="640" alt="The dashboard page on December 27, 2026: 73 tasks with a pull request, 0 back to the owner, 1 unfinished, 36 minutes on average, 73 percent approved at the first review, finished tasks per day and time per step">
+<img src="images/dashboard.png" width="640" alt="The dashboard page on December 27, 2026: 77 tasks with a pull request, 0 back to the owner, 0 unfinished, 35 minutes on average, 74 percent approved at the first review, finished tasks per day and time per step">
 
 ## The two apps from an idea
 
