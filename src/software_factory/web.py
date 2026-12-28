@@ -289,6 +289,7 @@ node_modules/
 VERCELIGNORE = """\
 .claude/
 .github/
+.specialists/
 README.md
 factory.toml
 tests/

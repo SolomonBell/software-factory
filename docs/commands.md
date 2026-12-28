@@ -425,7 +425,7 @@ If all is well, it prints lines like these:
 ```text
 the page opens without a login
 online and the same as in the project: index.html, style.css, greet.js, app.js
-asked for 13 files and folders that must stay off the website, and none can be opened
+asked for 14 files and folders that must stay off the website, and none can be opened
 ```
 
 It gives an error if the page asks for a login, a file differs or is missing, or a private file
