@@ -137,7 +137,8 @@ factory report    # what the factory built, from its log on GitHub
 pytest            # over 3,000 tests, about 4 minutes
 ```
 
-`factory report` prints a table with one line for each task. `pytest` ends with a line that says `passed`.
+`factory report` prints a table with one line for each task, and compares tasks with and without a
+specialist. `pytest` ends with a line that says `passed`.
 
 ## Guides
 

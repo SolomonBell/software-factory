@@ -44,7 +44,7 @@ suggests taking it out.
 [installed](#working-on-the-factory-itself). [Commands](commands.md) explains them:
 
 ```sh
-factory report                      # task results and times, and each model's first tries
+factory report                      # task results and times, and comparisons of models and specialists
 factory dashboard --out page.html   # a web page with time per step, mistakes and benchmark scores
 factory dashboard --projects --out all.html   # every project on one page
 factory history 12                  # every step of one task

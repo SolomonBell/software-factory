@@ -6,7 +6,14 @@ import pytest
 from software_factory import commands, runlog
 from software_factory.cli import main
 from software_factory.dashboard import page
-from software_factory.report import group_by_task, step_times, table, text, working_time
+from software_factory.report import (
+    group_by_task,
+    recent_text,
+    step_times,
+    table,
+    text,
+    working_time,
+)
 from software_factory.runlog import Entry
 
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
@@ -854,3 +861,221 @@ def test_days_compares_only_recent_tasks(monkeypatch, capsys):
     unsaved = tries(2, "build", *APPROVED)
     out = report(monkeypatch, capsys, old + unsaved, "--days", "7")
     assert "First tries" not in out
+
+
+def built(task, specialists, *after, begin=0, took=None):
+    """A task whose first build has these specialists, as a text with spaces.
+
+    after is what follows the build, a minute apart. took is the working time, if the
+    task ends with a pull request.
+    """
+    entries = log(*enumerate(("build", *after), begin), task=task, run=f"r{task}")
+    entries[0] = replace(entries[0], specialists=tuple(specialists.split()))
+    if took is not None:
+        entries += log((begin + took, "pull-request"), task=task, run=f"r{task}")
+    return entries
+
+
+def good(task, specialists, took, begin=0):
+    """A finished task that was approved at the first review."""
+    return built(task, specialists, "review", "publish", begin=begin, took=took)
+
+
+def several(specialists, count, first):
+    """Finished tasks with the same specialists."""
+    return [e for n in range(count) for e in good(first + n, specialists, 10)]
+
+
+BUILT_HEADING = "Tasks with and without a specialist:"
+BUILT_COLUMNS = "Tasks | Approved at the first review | Usual working time |"
+BOTH_LINES = (
+    "A task with two specialists counts in both of their lines, "
+    "so those can add up to more than the total."
+)
+EACH_TOO_FEW = (
+    "Each specialist by itself has too few tasks to compare. It takes at least 10."
+)
+LIMITS = [
+    "Usual working time: half of the finished tasks took that long or less.",
+    "The planner picks a specialist for other kinds of tasks than the rest, "
+    "so a difference doesn't show that the specialist caused it.",
+    "In the factory's own projects, many of the first tasks with a specialist "
+    "were made to try one out.",
+]
+
+
+def built_section(printed):
+    """The lines about specialists of a printed report, from the heading on."""
+    lines = printed.splitlines()
+    return lines[lines.index(BUILT_HEADING) :]
+
+
+def built_rows(printed):
+    """The rows of both tables about specialists, without their header lines."""
+    return [
+        line
+        for line in built_section(printed)
+        if line.startswith("| ") and not line.endswith((BUILT_COLUMNS, "| --- |"))
+    ]
+
+
+def test_tasks_with_and_without_a_specialist_are_compared():
+    entries = [
+        *good(1, "data-cleaner", 10),
+        *built(2, "data-cleaner", *SENT_BACK, took=20),
+        # Its hour must not count, as it isn't finished.
+        *built(3, "chart-maker", *["check"] * 60),
+        *good(4, "", 30),
+        *good(5, "", 40),
+        *built(6, "", *SENT_BACK, took=90),
+    ]
+    assert built_section(text(entries)) == [
+        BUILT_HEADING,
+        "",
+        f"| Built | {BUILT_COLUMNS}",
+        "| --- | --- | --- | --- |",
+        "| with a specialist | 3 | 1 of 2 reviewed | 15 min |",
+        "| without a specialist | 3 | 2 of 3 reviewed | 40 min |",
+        "",
+        f"| Specialist | {BUILT_COLUMNS}",
+        "| --- | --- | --- | --- |",
+        "| data-cleaner | 2 | 1 of 2 reviewed | 15 min |",
+        "| chart-maker | 1 | none reviewed yet | none finished yet |",
+        "",
+        "with a specialist: 3 tasks are too few to compare. It takes at least 10.",
+        "without a specialist: 3 tasks are too few to compare. It takes at least 10.",
+        EACH_TOO_FEW,
+        *LIMITS,
+    ]
+
+
+def test_without_any_task_that_had_none_that_line_shows_zero():
+    printed = text(good(1, "data-cleaner", 10))
+    row = "| without a specialist | 0 | none reviewed yet | none finished yet |"
+    assert built_rows(printed)[1] == row
+    line = "without a specialist: 0 tasks are too few to compare. It takes at least 10."
+    assert line in built_section(printed)
+
+
+def test_a_task_with_two_specialists_counts_in_both_lines():
+    # home-made is no specialist of the factory, but a project can have its own.
+    entries = [
+        *good(1, "sql-writer home-made", 10),
+        *good(2, "sql-writer", 20),
+        *good(3, "api-builder", 30),
+    ]
+    assert built_rows(text(entries)) == [
+        "| with a specialist | 3 | 3 of 3 reviewed | 20 min |",
+        "| without a specialist | 0 | none reviewed yet | none finished yet |",
+        "| sql-writer | 2 | 2 of 2 reviewed | 15 min |",
+        "| api-builder | 1 | 1 of 1 reviewed | 30 min |",
+        "| home-made | 1 | 1 of 1 reviewed | 10 min |",
+    ]
+    assert BOTH_LINES in built_section(text(entries))
+    assert BOTH_LINES not in built_section(text(entries[4:]))
+
+
+def test_later_builds_do_not_change_where_a_task_counts():
+    def again(task, first, later):
+        entries = built(task, first, *SENT_BACK)
+        return entries + built(task, later, "review", "publish", begin=5, took=8)
+
+    entries = again(1, "sql-writer", "api-builder") + again(2, "", "api-builder")
+    assert [row.split(" | ")[:2] for row in built_rows(text(entries))] == [
+        ["| with a specialist", "1"],
+        ["| without a specialist", "1"],
+        ["| sql-writer", "1"],
+    ]
+
+
+@pytest.mark.parametrize(
+    "count, line",
+    [
+        (1, "Left out: 1 task that was first built"),
+        (2, "Left out: 2 tasks that were first built"),
+    ],
+)
+def test_older_tasks_are_left_out_and_counted(count, line):
+    # The second build of an older task is late enough, but the first one counts.
+    older = [
+        entry
+        for n in range(count)
+        for entry in built(n + 1, "", *SENT_BACK, begin=-9) + built(n + 1, "", begin=5)
+    ]
+    entries = [
+        *older,
+        *good(5, "sql-writer", 10),
+        *good(6, "", 20, begin=1),
+        *log((2, "plan"), (3, "needs-owner"), task=7),
+    ]
+    printed = text(entries)
+    assert built_rows(printed)[:2] == [
+        "| with a specialist | 1 | 1 of 1 reviewed | 10 min |",
+        "| without a specialist | 1 | 1 of 1 reviewed | 20 min |",
+    ]
+    line += " before the log had an entry for specialists."
+    assert line in built_section(printed)
+    assert "Left out" not in text(entries[len(older) :])
+
+
+@pytest.mark.parametrize(
+    "with_one, without, expected",
+    [
+        (9, 10, ["with a specialist: 9 tasks are", EACH_TOO_FEW]),
+        (10, 9, ["without a specialist: 9 tasks are"]),
+        (10, 10, []),
+    ],
+)
+def test_fewer_than_ten_tasks_in_a_line_are_too_few(with_one, without, expected):
+    entries = several("sql-writer", with_one, 1) + several("", without, 50)
+    lines = built_section(text(entries))
+    few = [line for line in lines if "too few" in line]
+    ending = " too few to compare. It takes at least 10."
+    assert few == [e if e == EACH_TOO_FEW else e + ending for e in expected]
+    # What the numbers can't show is said however many tasks there are.
+    assert lines[-3:] == LIMITS
+
+
+def test_only_specialists_with_too_few_tasks_are_named():
+    entries = [
+        *several("sql-writer", 10, 1),
+        *several("chart-maker", 9, 20),
+        *several("api-builder", 1, 40),
+        *several("", 10, 50),
+    ]
+    assert [line for line in built_section(text(entries)) if "too few" in line] == [
+        "Specialists with too few tasks to compare: chart-maker, api-builder. "
+        "It takes at least 10."
+    ]
+
+
+def test_without_any_specialist_the_report_stays_as_it_was():
+    entries = good(1, "sql-writer", 10) + good(2, "", 20)
+    before = text([replace(entry, specialists=()) for entry in entries])
+    assert "specialist" not in before
+    assert text(entries).startswith(f"{before}\n\n{BUILT_HEADING}\n")
+
+
+def test_days_uses_the_first_specialist_of_the_whole_log(monkeypatch, capsys):
+    day = 24 * 60
+    entries = [
+        *good(1, "sql-writer", 10, begin=-30 * day),
+        # First built after that, and before the first specialist within the days.
+        *good(2, "", 20, begin=-day),
+        *good(3, "api-builder", 30),
+    ]
+    out = report(monkeypatch, capsys, entries, "--days", "7", now=NOW + DAY)
+    assert built_rows(out) == [
+        "| with a specialist | 1 | 1 of 1 reviewed | 30 min |",
+        "| without a specialist | 1 | 1 of 1 reviewed | 20 min |",
+        "| api-builder | 1 | 1 of 1 reviewed | 30 min |",
+    ]
+    assert "Left out" not in out
+    assert recent_text(entries, 7, NOW + DAY) + "\n" == out
+
+
+def test_without_a_shown_task_that_had_one_there_is_no_comparison(monkeypatch, capsys):
+    old = good(1, "sql-writer", 10, begin=-30 * 24 * 60)
+    out = report(monkeypatch, capsys, old + good(2, "", 20), "--days", "7")
+    assert "| #2 |" in out
+    assert "specialist" not in out
