@@ -305,8 +305,9 @@ def test_an_answer_that_drips(newer, registry, monkeypatch, capsys):
     def drip(handler):
         handler.give(200, {}, "", length=100_000)
         try:
-            while not handler.server.over.wait(0.01):
+            for _ in range(200):  # Two seconds, if the program doesn't hang up.
                 handler.wfile.write(b" ")
+                time.sleep(0.01)
         except OSError:
             pass  # The program hung up.
 
