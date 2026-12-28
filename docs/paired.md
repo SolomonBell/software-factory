@@ -1,0 +1,57 @@
+# Compare one agent with the factory
+
+Use this offline tool to plan an experiment and summarize independently graded
+outcomes. It runs no agents and makes no network requests. Keep the six existing
+historical tasks for regression. Use fresh, human-verified tasks for comparisons.
+
+## Try a simulated study
+
+From an installed checkout, save the following as a temporary study.json.
+The names and commits here are placeholders.
+
+```json
+{"study":"simulated","seed":17,"repeats":1,"model":"fixture","seconds_limit":900,
+ "tasks":{"calendar-boundary":"snapshot-A","export-order":"snapshot-B"}}
+```
+
+```sh
+python -m software_factory.paired study.json > plan.jsonl
+python - <<'PY' > observed.jsonl
+import json
+for line in open("plan.jsonl"):
+    row = json.loads(line)
+    missed = row["arm"] == "baseline" and row["task"] == "export-order"
+    row.update(outcome="fail" if missed else "pass", elapsed_ms=1200, tokens=450)
+    print(json.dumps(row))
+PY
+python -m software_factory.paired study.json observed.jsonl
+```
+
+The fixture produces one factory win and one tie, a gain of 0.5 and a two-sided
+sign-test p-value of 1. These artificial results say nothing about agent quality.
+
+## Run a fair trial
+
+1. Freeze the study ID, model version, task IDs, input revisions, independent tests,
+   allowed tools, wall-clock and total token limits, repeats and decision rule.
+   Use unique IDs across projects. A useful pilot has 12 tasks in two repositories,
+   evenly split across fixes, features and refactors. Preserve the generated plan.
+2. Run each line in order on a clean copy. The baseline gets one model session.
+   The factory gets the same model and total budget across all agents. Alternate
+   the starting arm. Reset files and conversation state between attempts. Keep
+   grader files and earlier solutions outside the workspace.
+3. Have an independent grader record pass only when the hidden behavior, existing
+   tests and scope checks all pass. Append outcome (pass, fail, timeout or error),
+   elapsed_ms and optional tokens to each original row. Capture failures too.
+   Use null for unobserved usage. Do not include private prompts in the data.
+4. Compare only complete studies. The tool validates row identity and budgets
+   recorded in the plan. The operator enforces resource limits and verifies the
+   supplied observations. Missing pairs and duplicate rows stop the analysis.
+
+The gain is the mean across tasks of factory minus baseline pass fractions.
+A sign test uses one direction per distinct task and drops ties. With no
+discordant tasks its value is null. Related tasks may violate independence.
+Report the task mix, repeats and raw counts. Token cost per pass includes failed
+attempts and stays null for incomplete usage or zero passes. The p95 is the
+nearest-rank observation. Keep aggregate held-back results in the original
+benchmark system and do not expose individual held-back answers here.
