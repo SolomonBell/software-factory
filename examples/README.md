@@ -18,6 +18,7 @@ with the results, how sure they are, and what nobody tried.
 | [Commands](command-systems/README.md) | 4,000 sentences about terminal commands, and a small model that guesses which system each one is for. It is right for about 64 of 100 | Data collector, text model builder | Python 3.11, packages |
 | [Digit network](digit-network/README.md) | A small neural network, which wasn't better than a simple model | Neural network builder, image model builder | Python 3.11, packages |
 | [Wine columns](wine-columns/README.md) | Four versions of a small model, and an honest answer: nothing helped more than luck | Feature maker, model tuner | Python 3.11, packages |
+| [Newer versions](newer-versions/README.md) | A question to a real online service: which packages in a list have a newer version? | Service connector | Python 3.11, the internet |
 
 "Built with" names the [specialists](../docs/specialists.md) that helped. A newer Python works too.
 
