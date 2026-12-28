@@ -130,6 +130,11 @@ which each step began.
 - **First tries:** the log doesn't store an approval. If publishing comes after the first finished
   review, it approved the work, unless the task went back to the owner. A task counts for the model of
   its first build, also if a stronger one took over.
+- **With and without a specialist:** a task counts by its first build, whatever later builds had. A task
+  without a build isn't counted. The log doesn't say when it began to keep the names of specialists. So
+  tasks first built before the first build with a specialist, in any project and at any time, are left
+  out, also with `--project` or `--days`. The usual working time is the middle one (the median) of the
+  tasks with a pull request, because a few very long tasks would pull an average up.
 
 ## Finding your way in the code
 

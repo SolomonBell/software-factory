@@ -77,6 +77,16 @@ The lines below the table say:
   [`tasks_per_night`](schedule.md). Tasks differ in size, and the usage limit can end a run early.
 - **First tries of each model:** how often the first review approved each Claude model's work.
   A higher share doesn't show that a lighter model is better, because it gets the easier tasks.
+- **Tasks with and without a specialist:** how many tasks had a [specialist](specialists.md), how many
+  of the reviewed ones were approved at the first review, and the usual working time. Half of the
+  finished tasks took that long or less. A second table says the same for each specialist, also your
+  own. It appears once a task was built with one.
+  - A task counts by its first build. Tasks from before the log had an entry for specialists are left
+    out, and the report says how many.
+  - With fewer than ten tasks in a line, the report says that they are too few to compare.
+  - A difference doesn't show that the specialist caused it. The planner picks one for other kinds of
+    tasks than the rest, and in the factory's own projects, many of the first ones were made to try one
+    out. A specialist also gives the reviewer extra checks, so its reviews can be stricter.
 
 [How the report counts](how-it-works.md#how-the-report-counts-time-and-first-tries) says more.
 

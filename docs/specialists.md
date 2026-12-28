@@ -54,8 +54,8 @@ TestIdea is an app that only tests the factory. Its repo is private, so there is
    plan. For most tasks, none is right. For an [idea](ideas.md), the run picks for each step.
 2. **The builder follows the first part** of the file, next to the task and the plan.
 3. **The reviewer uses the second part** as extra checks, next to everything that it always tries.
-4. **The run log keeps the names,** so that tasks with and without a specialist can be compared later.
-   No command does that yet.
+4. **The run log keeps the names,** and [`factory report`](commands.md#factory-report) compares tasks with
+   and without a specialist. [The numbers so far](#with-and-without-a-specialist) are too few to say much.
 
 The builder and the reviewer also get a few [shared
 rules](../.claude/specialists/shared/rules.md) that hold for every specialist.
@@ -63,6 +63,22 @@ rules](../.claude/specialists/shared/rules.md) that hold for every specialist.
 You can see the choice in the plan, which is a comment on the task's issue. To choose yourself, say so in
 the task, such as "Use the data cleaner". A specialist adds about one page to read for the builder and
 for the reviewer, so it uses a little more of your Claude plan.
+
+## With and without a specialist
+
+This is what `factory report` counted on December 28, 2026, for each project by itself:
+
+| Project | Built | Tasks | Approved at the first review | Usual working time |
+| --- | --- | --- | --- | --- |
+| This repo | with a specialist | 21 | 16 of 21 reviewed | 61 min |
+| This repo | without a specialist | 3 | 1 of 2 reviewed | 28 min |
+| TestIdea | with a specialist | 6 | 4 of 6 reviewed | 31 min |
+| TestIdea | without a specialist | 2 | 2 of 2 reviewed | 60 min |
+
+**This doesn't show if specialists help.** Three tasks and two tasks without one are far too few to
+compare. No single specialist has more than two tasks in one project. The planner also picks a specialist
+for other kinds of tasks than the rest, and many of these tasks were made to try one out. Older tasks, 53 in
+this repo and 3 in TestIdea, are left out, because the log had no entry for specialists yet.
 
 ## Skills
 
