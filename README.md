@@ -28,11 +28,11 @@ code is in a private repo.*
 
 By December 27, 2026, three days after the first line of code:
 
-- **78 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
+- **79 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
   about [one in four](docs/status.md#the-numbers-so-far) back at least once.
 - **One app, built twice:** first small, in 7 steps, and then full-size, in 10 more. Each time, it
   passed [12 hidden tests](docs/status.md#the-two-apps-from-an-idea) that the builder wasn't given.
-- **At least one task for 31 of its 32 specialists,** many of them practice. [Fourteen
+- **At least one task for each of its 32 specialists,** many of them practice. [Fourteen
   examples](examples/README.md) show most of it, from a small database to a known memory mistake in an
   old C library.
 - **It also failed.** It wrote itself a new rule, tested it, and threw it away because it didn't help.
@@ -108,7 +108,7 @@ built, or built and tested but without a real job so far. [What exists, in detai
 | 10. Checking agents | Suggestions for security, docs, tests and packages | |
 | 11. Setup for others | A copy in another repo that built a task by itself | Somebody else installing it, taking it out of a real project, and a license for others |
 | 12. Full-size app | A planner for a whole semester | |
-| 13. Specialists | [31 of 32](docs/specialists.md#the-list) in real tasks | The last one, a real project's own changes to them, and machine learning on a real project |
+| 13. Specialists | [All 32](docs/specialists.md#the-list), each in at least one real task | A real project's own changes to them, a pick that the task didn't name, and machine learning on a real project |
 
 ## What it can't do
 

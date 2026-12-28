@@ -9,7 +9,7 @@ They are new. It isn't known yet if they make the work better. Only for one of t
 
 ## The list
 
-By December 27, 2026, 31 of the 32 have done a real task that named them. TestIdea is an app that only
+By December 27, 2026, all 32 have done a real task that named them. TestIdea is an app that only
 tests the factory. Its repo is private, so there is no link to that work.
 
 | Specialist | What it is for | What it did in a real task |
@@ -35,7 +35,7 @@ tests the factory. Its repo is private, so there is no link to that work.
 | [SQL writer](../.claude/specialists/sql-writer.md) | Answers a question with a database query that counts nothing twice | Answered three questions about [a small library](../examples/library/README.md) ([#205](https://github.com/SolomonBell/software-factory/pull/205)) |
 | [Database designer](../.claude/specialists/database-designer.md) | Plans tables, and changes them without losing old data | Moved the database of [a small library](../examples/library/README.md) to a better structure without losing anything ([#205](https://github.com/SolomonBell/software-factory/pull/205)) |
 | [API builder](../.claude/specialists/api-builder.md) | Builds the addresses of a server that a page or another program calls | Built the server behind [the library page](../examples/library-page/README.md) ([#220](https://github.com/SolomonBell/software-factory/pull/220)) |
-| [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Not yet |
+| [Service connector](../.claude/specialists/service-connector.md) | Connects a project to an online service, such as one that sends email | Asked npm's public list [which packages have a newer version](../examples/newer-versions/README.md) ([#238](https://github.com/SolomonBell/software-factory/pull/238)) |
 | [Login builder](../.claude/specialists/login-builder.md) | Builds how people sign up and sign in, and what each one may see | Built [the sign-in for the staff of a small library](../examples/library-login/README.md) ([#235](https://github.com/SolomonBell/software-factory/pull/235)) |
 | [Secret keeper](../.claude/specialists/secret-keeper.md) | Gets a program's own passwords and keys out of the code, also after a leak | Kept the key and the accounts of [that sign-in](../examples/library-login/README.md) out of the code and of git ([#235](https://github.com/SolomonBell/software-factory/pull/235)) |
 | [Algorithm solver](../.claude/specialists/algorithm-solver.md) | Solves puzzles such as a shortest path or a schedule, and proves the answer on small cases | Planned [a conference](../examples/timetable/README.md) in 6 time slots, and proved that 5 aren't enough ([#210](https://github.com/SolomonBell/software-factory/pull/210)) |

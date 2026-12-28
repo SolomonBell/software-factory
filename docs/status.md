@@ -93,11 +93,11 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ### 13. Specialists
 
-- **Working:** 31 of [the 32 specialists](specialists.md#the-list) did a real task that named them.
+- **Working:** All of [the 32 specialists](specialists.md#the-list) did a real task that named them.
   The list says what each one did. The planner has never picked a specialist for a real task that
   didn't name it. It did so once in a made-up project.
-- **Built, not tried:** The last specialist, the service connector. A project's [own changes to
-  them](your-specialists.md) were only tried in a made-up shop's project.
+- **Built, not tried:** A project's [own changes to them](your-specialists.md) were only tried in
+  a made-up shop's project.
 - **Built, not tried on a real project:** [Tools that search for the best model](experiments.md). They
   were used twice on real public data, with [handwritten digits](../examples/digits/README.md) and [the
   alcohol of a wine](../examples/wine/README.md), but not on a graphics card.
@@ -105,7 +105,7 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ## What comes next
 
-1. A real task for the last specialist (phase 13).
+1. In TestIdea: a project's own changes to the specialists, and tasks that name none (phase 13).
 2. A last look at the code and the guides. Then the owner makes this repo public.
 
 Phase 7 is done when a change that the factory suggested raises its score. Another test makes sense
