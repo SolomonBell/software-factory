@@ -285,3 +285,17 @@ def test_the_branch_must_be_checked_out_without_open_changes(factory, capsys):
     git(factory, "checkout", "--quiet", "--force", "old")
     assert compare(factory, "--rules") == 1
     assert "check out the branch" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"task": "easy", "solved": 2},
+        {"task": "easy", "solved": "1"},
+        {"task": "held back", "solved": 3, "total": 2},
+        {"task": "held back", "solved": True, "total": 1},
+    ],
+)
+def test_invalid_counts_cannot_influence_a_comparison(row):
+    with pytest.raises(ValueError):
+        improve._count([row])

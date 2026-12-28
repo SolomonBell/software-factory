@@ -211,13 +211,26 @@ def _is_for(result: dict, commit: str) -> bool:
     return len(result["factory"]) >= 7 and commit.startswith(result["factory"])
 
 
+def result_counts(found: dict) -> tuple[int, int]:
+    """Validate a single trial before either report uses it."""
+    task = found["task"]
+    if task == HELD_BACK:
+        solved, total = found.get("solved"), found.get("total")
+        # Not isinstance, because true and false would count as numbers.
+        if type(solved) is not int or type(total) is not int:
+            raise ValueError('"solved" and "total" must be whole numbers')
+        if not (0 <= solved <= total and total >= 1):
+            raise ValueError('"solved" must be from 0 to "total", which is at least 1')
+    else:
+        solved, total = found.get("solved"), 1
+        if not isinstance(solved, bool):
+            raise ValueError('"solved" must be true or false')
+    return int(solved), total
+
+
 def _count(results: list[dict]) -> Count:
-    """Held-back results are for several tasks at once. Others are for one."""
-    solved = sum(int(result["solved"]) for result in results)
-    total = sum(
-        int(result["total"]) if result["task"] == HELD_BACK else 1 for result in results
-    )
-    return Count(solved, total)
+    counts = [result_counts(result) for result in results]
+    return Count(sum(n for n, _ in counts), sum(m for _, m in counts))
 
 
 def _show(root: Path, commit: str, name: str) -> str:

@@ -233,3 +233,13 @@ def test_each_model_has_its_own_sum(tmp_path):
 def test_a_first_try_needs_a_commit(tmp_path, factory):
     with pytest.raises(BenchmarkError, match='line 1: "factory" must be a commit'):
         first_tries(tmp_path, a_try("alpha", True, factory=factory))
+
+
+def test_unknown_old_suite_cannot_supply_the_next_hidden_score(load):
+    result = load(
+        line("retired", True, factory="1111111"),
+        line("held back", 3, total=3, factory="1111111"),
+        line("alpha", True, factory="2222222"),
+        line("held back", 0, total=1, factory="2222222"),
+    )
+    assert result == Scores((Run(date(2027, 1, 5), 1, 2),), unclear=1)

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from software_factory import git
 from software_factory.benchmark import FOLDER, BenchmarkError, Task, tasks
-from software_factory.improve import HELD_BACK, MODELS
+from software_factory.improve import HELD_BACK, MODELS, result_counts
 from software_factory.improve import RESULTS as FIRST_TRIES
 
 RESULTS = f"{FOLDER}/results.jsonl"
@@ -134,17 +134,10 @@ def _result(line: bytes, is_first_try: bool) -> dict:
     task = found.get("task")
     if not isinstance(task, str):
         raise _Invalid('"task" must be text')
-    if task == HELD_BACK:
-        solved, total = found.get("solved"), found.get("total")
-        # Not isinstance, because true and false would count as numbers.
-        if type(solved) is not int or type(total) is not int:
-            raise _Invalid('"solved" and "total" must be whole numbers')
-        if not (0 <= solved <= total and total >= 1):
-            raise _Invalid('"solved" must be from 0 to "total", which is at least 1')
-    else:
-        solved, total = found.get("solved"), 1
-        if not isinstance(solved, bool):
-            raise _Invalid('"solved" must be true or false')
+    try:
+        solved, total = result_counts(found)
+    except ValueError as error:
+        raise _Invalid(str(error)) from None
     date = _date(found.get("date"))
     if is_first_try and not _is_commit(found.get("factory")):
         raise _Invalid('"factory" must be a commit')
@@ -189,6 +182,14 @@ def _runs(root: Path, results: list[dict], today: set[str]) -> list[_Group]:
             not runs
             or runs[-1].is_finished(today)
             or result["task"] in runs[-1].results
+            # With no manifest, a completed held-back batch from a
+            # different suite must not supply today's hidden score.
+            or (
+                expected is None
+                and HELD_BACK in runs[-1].results
+                and not runs[-1].results.keys() <= today
+                and result["task"] in today
+            )
             or runs[-1].expected != expected
         ):
             runs.append(_Group(expected))
