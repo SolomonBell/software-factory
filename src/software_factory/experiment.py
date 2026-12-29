@@ -241,9 +241,14 @@ def load_results(folder: Path) -> list[Result]:
 
 
 def save(folder: Path, result: Result) -> None:
-    line = json.dumps(asdict(result), allow_nan=False)
-    with (folder / RESULTS).open("a", encoding="utf-8") as file:
-        file.write(line + "\n")
+    line = json.dumps(asdict(result), allow_nan=False).encode("utf-8") + b"\n"
+    with (folder / RESULTS).open("a+b") as file:
+        # A complete JSON object at EOF is readable even without its newline.
+        if file.seek(0, 2):
+            file.seek(-1, 2)
+            if file.read(1) != b"\n":
+                line = b"\n" + line
+        file.write(line)
 
 
 def _result(found: object) -> Result:

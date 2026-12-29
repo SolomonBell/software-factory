@@ -1720,3 +1720,32 @@ def test_a_simple_guess_in_first_place_is_compared_with_the_others(project, caps
         "- `0` was better than `1` in 1 of 2 repeats"
     ]
     assert "**No other choice did better in training than the simple guess**" in page
+
+
+@pytest.mark.parametrize("ending", [b"", b"\n", b"\r\n"])
+def test_resume_final_after_last_training_with_or_without_newline(
+    project, trained, ending
+):
+    folder = project / "height"
+    path = folder / experiment.RESULTS
+    original = path.read_bytes().rstrip() + ending
+    path.write_bytes(original)
+    assert factory(project, "final") == 0
+    assert path.read_bytes().startswith(original)
+    history = experiment.load_results(folder)
+    assert [r.status for r in history if r.kind == "test"] == ["started"] * 3 + [
+        "done"
+    ] * 3
+    assert factory(project, "run") == 1
+
+
+@pytest.mark.parametrize("step", ["run", "final"])
+def test_damaged_last_record_blocks_resume(project, trained, step, monkeypatch, capsys):
+    path = project / "height" / experiment.RESULTS
+    damaged = path.read_bytes() + b'{"private-marker":'
+    path.write_bytes(damaged)
+    monkeypatch.setattr(training, "_shell", lambda *a: pytest.fail("ran a command"))
+    assert factory(project, step) == 1
+    error = capsys.readouterr().err
+    assert "line 6" in error and "private-marker" not in error
+    assert path.read_bytes() == damaged
