@@ -150,7 +150,12 @@ def _sign(wins, losses):
     n = wins + losses
     if not n:
         return None
-    tail = sum(math.comb(n, i) for i in range(min(wins, losses) + 1))
+    # Reuse adjacent exact binomial coefficients. Computing each combination
+    # from scratch dominates runtime near the 10,000-task study limit.
+    term = tail = 1
+    for i in range(1, min(wins, losses) + 1):
+        term = term * (n - i + 1) // i
+        tail += term
     return min(1.0, 2 * tail / (2**n))
 
 

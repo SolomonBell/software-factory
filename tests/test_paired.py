@@ -255,3 +255,25 @@ def test_legacy_cli_does_not_resume(tmp_path, capsys):
     with pytest.raises(SystemExit):
         paired.main(args + ["--remaining"])
     assert not capsys.readouterr().out
+
+
+def test_sign_test_agrees_with_direct_binomial_tail():
+    from math import comb
+
+    assert paired._sign(0, 0) is None
+    for n in range(1, 51):
+        for wins in range(n + 1):
+            losses = n - wins
+            tail = sum(comb(n, k) for k in range(min(wins, losses) + 1))
+            expected = min(1, 2 * tail / 2**n)
+            assert paired._sign(wins, losses) == expected
+            assert paired._sign(losses, wins) == expected
+
+
+def test_sign_test_at_study_limit():
+    from math import comb
+
+    assert paired._sign(5000, 5000) == 1
+    assert paired._sign(4999, 5001) == (2**10000 - comb(10000, 5000)) / 2**10000
+    assert paired._sign(9999, 1) == paired._sign(1, 9999)
+    assert paired._sign(99, 1) == 202 / 2**100
