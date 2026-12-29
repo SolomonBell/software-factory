@@ -44,7 +44,8 @@ paths and secret checks before creating any pull request.
 
 Use --timeout in seconds to lower the 55-minute limit. An interrupted worker
 can leave local changes. Inspect them before retrying. The adapter checks
-branch, HEAD and visible paths after a completed turn. It cannot roll back
+branch, HEAD, staged files, working tree edits and visible untracked files after a
+completed turn. It leaves the index intact for inspection. It cannot roll back
 side effects or detect all ignored files. Use only trusted projects.
 
 The result includes the final message and combined input and output token counts

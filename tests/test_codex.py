@@ -142,3 +142,40 @@ def test_partial_or_invalid_usage_is_unknown(count):
         "usage": {"input_tokens": count, "output_tokens": 2},
     }
     assert codex.summary(OK + json.dumps(end).encode())["tokens"] is None
+
+
+@pytest.mark.parametrize("role", ["planner", "reviewer", "builder"])
+def test_staged_edit_is_visible_after_restoring_worktree(project, monkeypatch, role):
+    name = "locked.txt" if role == "builder" else "note.txt"
+    commit(project, name, "original")
+    git(project, "checkout", "-b", "codex/index")
+
+    def fake(root, *args):
+        (root / name).write_text("staged")
+        git(root, "add", name)
+        (root / name).write_text("original")
+        return OK + END
+
+    monkeypatch.setattr(codex, "_launch", fake)
+    expected = "protected" if role == "builder" else "read-only"
+    with pytest.raises(FactoryError, match=expected):
+        codex.run(project, role, "task", [], True)
+    assert codex.git.run(project, "show", ":" + name) == "staged"
+    assert (project / name).read_text() == "original"
+
+
+def test_builder_unions_index_worktree_and_new_paths(project, monkeypatch):
+    for name in ("one.txt", "two.txt", "three.txt"):
+        commit(project, name, "original")
+    git(project, "checkout", "-b", "codex/index")
+
+    def fake(root, *args):
+        for name in ("one.txt", "two.txt", "three.txt", "four.txt"):
+            (root / name).write_text("changed")
+        git(root, "add", "one.txt", "two.txt")
+        (root / "one.txt").write_text("original")
+        return OK + END
+
+    monkeypatch.setattr(codex, "_launch", fake)
+    answer = codex.run(project, "builder", "task", [], True)
+    assert answer["files"] == ["four.txt", "one.txt", "three.txt", "two.txt"]
