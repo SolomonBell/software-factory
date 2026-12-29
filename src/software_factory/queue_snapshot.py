@@ -72,9 +72,20 @@ def _validate(items, project):
     if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
         raise SettingsError("expected a list of GitHub items")
     issues = {}
+    pulls = {}
     for item in items:
         if "head" in item or "base" in item:
             _pull(item, project)
+            if "number" in item:
+                number = item["number"]
+                if type(number) is not int or number <= 0:
+                    raise SettingsError(
+                        "invalid pull request number; refresh GitHub lists"
+                    )
+                if pulls.setdefault(number, item) != item:
+                    raise SettingsError(
+                        "conflicting pull requests; refresh GitHub lists"
+                    )
         elif "labels" not in item:
             raise SettingsError(
                 "expected a GitHub issue or pull request; refresh GitHub lists"
@@ -83,6 +94,14 @@ def _validate(items, project):
             _issue(item)
             if issues.setdefault(item["number"], item) != item:
                 raise SettingsError("conflicting issue records; refresh GitHub lists")
+
+    # GitHub lists PRs in both endpoints. Only compare fields shared by the stub.
+    for number in pulls.keys() & issues.keys():
+        stub = issues[number]
+        if "pull_request" not in stub or (
+            "draft" in stub and stub["draft"] is not pulls[number]["draft"]
+        ):
+            raise SettingsError("conflicting pull request data; refresh GitHub lists")
 
 
 def prepare(root, items, now, fresh):

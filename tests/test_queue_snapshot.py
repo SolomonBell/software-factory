@@ -37,6 +37,8 @@ def test_other_repos_pull_cannot_close_home_task(online, monkeypatch):
         {"head": {}},
         {"head": {"ref": "claude/factory-7", "repo": {"id": True}}},
         {"draft": None},
+        {"number": True},
+        {"number": 0},
         {"state": "closed"},
         {"base": {"ref": "main", "repo": {"id": 1}}},
     ],
@@ -173,4 +175,48 @@ def test_issue_numbers_are_local_to_each_list(tmp_path):
             opened() | {"number": 8},
         ],
     }
+    assert queue_snapshot.prepare(tmp_path, items, None, fresh=False) == items
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("source", ["pull", "stub"])
+def test_ambiguous_draft_status_cannot_repair_receipt(
+    online, monkeypatch, capsys, reverse, source
+):
+    interrupted(online, "me/game")
+    before = runlog.read(online)
+    ready = opened() | {"number": 12}
+    draft = ready if source == "pull" else issue(number=12, pull_request={})
+    game = [ready, draft | {"draft": True, "title": "private-marker"}]
+    if reverse:
+        game.reverse()
+    assert start(online, monkeypatch, [], game) == 1
+    error = capsys.readouterr().err
+    assert "refresh GitHub lists" in error and "private-marker" not in error
+    assert runlog.read(online) == before
+
+
+def test_repeated_pr_and_matching_stub_repair_only_once(online, monkeypatch):
+    interrupted(online, "me/game")
+    pull = opened() | {"number": 12}
+    stub = issue(number=12, pull_request={}, draft=False, labels=[])
+    assert start(online, monkeypatch, [], [pull, stub, pull]) == 0
+    assert [e.event for e in runlog.read(online)].count("pull-request") == 1
+
+
+def test_conflicting_pull_targets_require_refresh(tmp_path):
+    listed(tmp_path)
+    pull = opened() | {"number": 12}
+    other = pull | {"base": pull["base"] | {"ref": "other"}}
+    with pytest.raises(queue_snapshot.SettingsError, match="refresh GitHub lists"):
+        queue_snapshot.prepare(tmp_path, {"me/game": [pull, other]}, None, fresh=False)
+
+
+def test_pull_numbers_are_local_to_a_project(tmp_path):
+    listed(tmp_path)
+    game = opened() | {"number": 12}
+    home = game | {
+        "base": {"ref": "main", "repo": {"id": 2, "full_name": "me/factory"}}
+    }
+    items = {"me/game": [game], "me/factory": [home]}
     assert queue_snapshot.prepare(tmp_path, items, None, fresh=False) == items
