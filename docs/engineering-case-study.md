@@ -68,3 +68,21 @@ Check the issue for a linked PR, its latest commit, CI and any active worker bef
 starting. Resume the existing branch when appropriate. Keep the `ready` label off
 while a separate worker owns the issue. Only the owner enables hosted processing.
 Follow the [recovery guide](recovery.md) when a claim or remote effect is unclear.
+
+## Verify the demo before a walkthrough
+
+From a trusted checkout with Git and the factory installed in an active virtual
+environment, run this command from the repository root.
+
+```sh
+python -I tools/check_demo.py
+```
+
+Expect exit code zero and one line beginning with **Passed offline**. The check
+creates a temporary Git repository with no remote. It verifies three synthetic
+task histories, previews the Codex planner without executing a model and checks
+a simulated two-task comparison with one win and one tie. It removes the
+temporary files and keeps the prompt and raw subprocess output private.
+A failed check returns a nonzero exit code and names the stage. Verify the
+installation and Git availability before repeating it. This demonstration
+checks the workflow only. It measures no live model performance.
