@@ -15,6 +15,9 @@ GitHub? [These words](docs/using-it.md#words-to-know) help.
 online, but only to test the factory, so nobody should rely on it. Claude made up the idea too, and the
 code is in a private repo.*
 
+[Private release checklist and project evidence](docs/release-review.md) explains how
+to check a local build and reconcile the recorded task counts.
+
 ## Who did what
 
 - **Solomon Bell** had the idea, set the goal and decides what the factory may do. That includes the
