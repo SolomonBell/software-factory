@@ -72,7 +72,7 @@ def _key(row):
     return _text(row, "task"), _number(row, "trial", 1), _text(row, "arm")
 
 
-def _collect(spec, rows):
+def _collect(spec, rows, *, partial=False):
     expected = {_key(row): row for row in plan(spec)}
     results = {}
     for row in rows:
@@ -99,9 +99,15 @@ def _collect(spec, rows):
             if row.get("tokens") is None or row["tokens"] > spec["tokens_limit"]:
                 raise ValueError(f"cannot verify pass within token budget {key}")
         results[key] = row
-    if missing := expected.keys() - results.keys():
+    if not partial and (missing := expected.keys() - results.keys()):
         raise ValueError(f"{len(missing)} missing trials, including {min(missing)}")
     return results
+
+
+def remaining(spec, rows):
+    """Validate the entire checkpoint before returning any unobserved attempts."""
+    results = _collect(spec, rows, partial=True)
+    return [trial for trial in plan(spec) if _key(trial) not in results]
 
 
 def _stats(rows):
@@ -167,7 +173,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path)
     parser.add_argument("results", nargs="?", type=Path)
+    parser.add_argument(
+        "--remaining",
+        action="store_true",
+        help="print unobserved trials from a partial results file",
+    )
     args = parser.parse_args(argv)
+    if args.remaining and args.results is None:
+        parser.error("--remaining needs a results file")
     try:
         spec = json.loads(
             args.spec.read_text(encoding="utf-8"), object_pairs_hook=_unique
@@ -182,7 +195,11 @@ def main(argv=None):
                 for line in stream
                 if line.strip()
             ]
-        print(json.dumps(compare(spec, rows), indent=2))
+        if args.remaining:
+            for trial in remaining(spec, rows):
+                print(json.dumps(trial))
+        else:
+            print(json.dumps(compare(spec, rows), indent=2))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

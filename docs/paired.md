@@ -64,3 +64,20 @@ limit is valid. A pass above it or without measured usage stops the comparison.
 Keep failures even when usage was missing or over budget. The tool checks saved
 observations offline. It cannot stop a provider call or enforce billing settings.
 Omit the field in both the study and rows to reproduce older uncapped studies.
+
+## Continue from partial observations
+
+Keep the original study file unchanged. If collection stops, run
+
+```sh
+python -m software_factory.paired study.json observed.jsonl --remaining > remaining.jsonl
+```
+
+Use a separate output path. Shell redirection truncates its target before the
+command starts. Check the exit status before using the output. The tool validates
+all saved rows first, then prints only missing attempts in the original order.
+Recorded failures, timeouts and errors count as completed attempts. An empty
+observation file returns the whole plan. A complete file produces no rows.
+Reconcile any interrupted work that may have finished without a saved record
+before starting a replacement. Append verified observations to the original
+results file. Omit `--remaining` for scoring, which still requires all rows.

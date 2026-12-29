@@ -144,3 +144,53 @@ def test_token_limit_round_trip(tmp_path, capsys):
         rows[0]["tokens_limit"] = cap
         with pytest.raises(ValueError, match="differs"):
             paired.compare(SPEC | dict(tokens_limit=20), rows)
+
+
+def test_resume_preserves_order_and_skips_observed_failures():
+    spec = SPEC | dict(repeats=3, tokens_limit=20)
+    rows = trials(spec)
+    plan = paired.plan(spec)
+    rows[0].update(outcome="error", tokens=None)
+    rows[2].update(outcome="timeout", tokens=25)
+    assert paired.remaining(spec, []) == plan
+    assert paired.remaining(spec, rows) == []
+    assert paired.remaining(spec, reversed(rows[::2])) == plan[1::2]
+    with pytest.raises(ValueError, match="missing"):
+        paired.compare(spec, rows[::2])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(revision="other"),
+        dict(tokens=21),
+        dict(elapsed_ms=6000),
+        dict(tokens_limit=40),
+    ],
+)
+def test_resume_reuses_validation(change):
+    spec = SPEC | dict(tokens_limit=20)
+    rows = trials(spec)
+    rows[1].update(change)
+    with pytest.raises(ValueError):
+        paired.remaining(spec, rows[:2])
+
+
+def test_remaining_cli_validates_before_output(tmp_path, capsys):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC))
+    file = tmp_path / "saved.jsonl"
+    args = [str(spec), str(file), "--remaining"]
+    row = json.dumps(trials()[0]) + "\n"
+    file.write_text(row)
+    paired.main(args)
+    assert (
+        list(map(json.loads, capsys.readouterr().out.splitlines()))
+        == paired.plan(SPEC)[1:]
+    )
+    file.write_text(row * 2)
+    with pytest.raises(SystemExit):
+        paired.main(args)
+    captured = capsys.readouterr()
+    assert captured.out == "" and "duplicate" in captured.err
+    assert file.read_text() == row * 2
