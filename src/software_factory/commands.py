@@ -10,6 +10,7 @@ import tomllib
 from collections.abc import Iterator
 from datetime import UTC, datetime, tzinfo
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from software_factory import (
     benchmark,
@@ -471,16 +472,64 @@ def run_report(args) -> list[str]:
     return []
 
 
+def _dashboard_output_problem(args) -> str | None:
+    out = args.out
+    if out.is_symlink() or (out.exists() and not out.is_file() and not out.is_dir()):
+        return "choose a regular file for dashboard output"
+    inputs = [
+        args.root / name
+        for name in (
+            settings.FILENAME,
+            projects.FILENAME,
+            schedule.FILENAME,
+            scores.RESULTS,
+            scores.FIRST_TRIES,
+            f"{benchmark.FOLDER}/tasks.toml",
+        )
+    ]
+    if args.pulls is not None:
+        inputs.append(args.pulls)
+    destination = out.resolve()
+    for source in inputs:
+        if destination == source.resolve() or (
+            out.exists() and source.exists() and out.samefile(source)
+        ):
+            return "dashboard output must be separate from project inputs"
+    return None
+
+
+def _write_dashboard(out: Path, page: str) -> None:
+    # Finish writing beside the destination before replacing a previous page.
+    stream = NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        errors="backslashreplace",
+        dir=out.parent,
+        delete=False,
+    )
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(page)
+        temporary.replace(out)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def run_dashboard(args) -> list[str]:
     if args.projects and args.project is not None:
         return ["--projects shows every project, so it can't be used with --project"]
     listed = projects.load(args.root) if args.projects else None
     if args.projects and listed is None:
         return [f"no {projects.FILENAME} in {args.root}"]
-    # Make the whole page first, so an error leaves an old one alone.
+    try:
+        if problem := _dashboard_output_problem(args):
+            return [problem]
+    except (OSError, RuntimeError):
+        return ["cannot verify dashboard output path"]
     page = _page(args) if listed is None else _page_of_all(args, listed)
     try:
-        args.out.write_text(page, encoding="utf-8", errors="backslashreplace")
+        _write_dashboard(args.out, page)
     except OSError as error:
         return [f"can't write {args.out}: {error.strerror}"]
     _print_safely(f"wrote {args.out}")

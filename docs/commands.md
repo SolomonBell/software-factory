@@ -92,8 +92,10 @@ The lines below the table say:
 
 ### `factory dashboard`
 
-Make a web page about the factory's work. It works without internet, and replaces an older file
-with that name.
+Make an offline web page about the factory's work. Choose a regular file
+separate from the pull export, benchmark files and project settings. The command
+writes a private temporary page in the same directory and replaces the named
+page only after writing succeeds. It refuses symbolic links as destinations.
 
 ```sh
 factory dashboard --out page.html
