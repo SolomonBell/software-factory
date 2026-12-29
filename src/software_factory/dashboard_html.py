@@ -157,6 +157,28 @@ td {
   background: var(--accent);
 }
 
+details {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.375rem;
+}
+
+details details {
+  margin-left: 0.75rem;
+}
+
+details ol {
+  padding-left: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
