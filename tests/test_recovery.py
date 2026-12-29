@@ -98,43 +98,83 @@ def test_schedule_cannot_be_bypassed(scheduled, monkeypatch):
     assert not runlog.read(scheduled)
 
 
+@pytest.mark.parametrize("lose_branch", [False, True], ids=["recover", "missing"])
 def test_foreground_command_crashes_then_resumes_from_pushed_state(
-    scheduled, monkeypatch
+    scheduled, monkeypatch, lose_branch
 ):
+    from tempfile import TemporaryDirectory
+
+    from software_factory import git
+
+    branch = "refs/heads/claude/factory-7"
     delays = []
-    monkeypatch.setattr(recovery, "_delay", delays.append)
-    # This command has no model or network. Its origin is the fixture's bare repo.
+    pushed = []
+
+    def before_restart(delay):
+        # This hook replaces the wait after the first process has died.
+        delays.append(delay)
+        tip = git.run(scheduled, "ls-remote", "origin", branch).split()[0]
+        assert tip != git.run(scheduled, "rev-parse", "HEAD").strip()
+        pushed.append(tip)
+        if lose_branch:
+            git.run(scheduled, "push", "origin", ":" + branch)
+
+    monkeypatch.setattr(recovery, "_delay", before_restart)
     script = """
-import json, os
+import json, os, signal, sys
 from pathlib import Path
 from software_factory import runs, git
+
 root = Path.cwd()
 items = json.loads((root / "input.json").read_text())
 name, pick = runs.claim(root, items, None, False)
-branch = "refs/heads/claude/factory-7"
+branch, destination = sys.argv[1:]
 if pick.last_step is None:
     runs.record(root, name, 7, "build")
+    (root / "answer.txt").write_text("hello Ada")
+    git.run(root, "add", "answer.txt")
+    git.run(root, "commit", "-m", "checkpoint")
     git.run(root, "push", "origin", "HEAD:" + branch)
-    os._exit(19)
-assert pick.last_step == "build"
-assert git.run(root, "ls-remote", "origin", branch).strip()
+    git.run(root, "switch", "main")
+    os.kill(os.getpid(), signal.SIGKILL)
+
+if pick.last_step != "build":
+    raise RuntimeError("lost build checkpoint")
+if not git.run(root, "ls-remote", "origin", branch).strip():
+    runs.record(root, name, 7, "needs-owner")
+    sys.exit(0)
+
+# Rebuild in a clean clone. A local object left by worker one cannot pass.
+copy = Path(destination)
+origin = git.run(root, "remote", "get-url", "origin").strip()
+git.run(root, "clone", "--no-local", "--single-branch", "--branch",
+        branch.removeprefix("refs/heads/"), origin, destination)
+if (copy / "answer.txt").read_text() != "hello Ada":
+    raise RuntimeError("wrong checkpoint content")
 runs.record(root, name, 7, "check")
 runs.record(root, name, 7, "pull-request")
 """
     (scheduled / "input.json").write_text(json.dumps([issue()]))
-    assert recovery.supervise(scheduled, [sys.executable, "-c", script]) == 0
-    events = runlog.read(scheduled)
-    assert [e.event for e in events] == [
-        "start",
-        "build",
-        "stop",
-        "start",
-        "check",
-        "pull-request",
-        "stop",
-    ]
-    assert events[0].run != events[3].run
-    assert delays == [30]
+    with TemporaryDirectory() as folder:
+        copy = Path(folder) / "replacement"
+        command = [sys.executable, "-c", script, branch, str(copy)]
+        assert recovery.supervise(scheduled, command, seconds=60) == 0
+        assert delays == [30]
+        events = runlog.read(scheduled)
+        assert events[0].run != events[3].run
+        assert not (scheduled / "answer.txt").exists()
+        steps = [e.event for e in events]
+        assert steps[:4] == ["start", "build", "stop", "start"]
+        if lose_branch:
+            assert not copy.exists()
+            assert steps[4:] == ["needs-owner", "stop"]
+            print("Missing branch · owner needed · zero simulated PRs")
+        else:
+            recovered = git.run(copy, "rev-parse", "HEAD").strip()
+            assert pushed == [recovered]
+            assert steps[4:] == ["check", "pull-request", "stop"]
+            print(f"Recovered {recovered} in a fresh clone · one simulated PR")
+    assert not copy.exists()
 
 
 @pytest.mark.parametrize("status", [0, 1, 75])
