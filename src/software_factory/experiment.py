@@ -9,9 +9,12 @@ import hashlib
 import itertools
 import json
 import math
+import os
+import shutil
 import tomllib
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from software_factory.errors import FactoryError
 
@@ -252,15 +255,42 @@ def load_results(folder: Path) -> list[Result]:
     return results
 
 
-def save(folder: Path, result: Result) -> None:
+def _append(file, result: Result) -> None:
     line = json.dumps(asdict(result), allow_nan=False).encode("utf-8") + b"\n"
+    # A complete JSON object at EOF is readable even without its newline.
+    if file.seek(0, 2):
+        file.seek(-1, 2)
+        if file.read(1) != b"\n":
+            line = b"\n" + line
+    file.write(line)
+
+
+def save(folder: Path, result: Result) -> None:
     with (folder / RESULTS).open("a+b") as file:
-        # A complete JSON object at EOF is readable even without its newline.
-        if file.seek(0, 2):
-            file.seek(-1, 2)
-            if file.read(1) != b"\n":
-                line = b"\n" + line
-        file.write(line)
+        _append(file, result)
+
+
+def save_finalists(folder: Path, started: list[Result]) -> None:
+    """Freeze every selection together under the experiment's writer lock."""
+    history = folder / RESULTS
+    if history.is_symlink() or history.stat().st_nlink != 1:
+        raise ExperimentError(
+            "final selection requires results.jsonl without symbolic or hard links"
+        )
+    # Keep unfinished copies out of the worktree checks on a later restart.
+    stream = NamedTemporaryFile(dir=folder / MODELS, delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            with history.open("rb") as previous:
+                shutil.copyfileobj(previous, stream)
+            for result in started:
+                _append(stream, result)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(history)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _result(found: object) -> Result:

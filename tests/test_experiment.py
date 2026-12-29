@@ -1806,3 +1806,74 @@ def test_repeated_command_result_fields_count_as_failed(project, payload):
     for row in results(project):
         assert row["status"] == "failed"
         assert row["score"] is None and "private-marker" not in row["why"]
+
+
+def test_interrupt_preparing_second_finalist_keeps_training_history(
+    project, trained, monkeypatch
+):
+    path = project / "height" / experiment.RESULTS
+    original = path.read_bytes()
+    record = training._record
+    calls = 0
+
+    def interrupt(*args):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise KeyboardInterrupt
+        return record(*args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "_record", interrupt)
+        patch.setattr(training, "_shell", lambda *a: pytest.fail("test started"))
+        assert factory(project, "final") == 1
+    assert path.read_bytes() == original
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [3, 2, 1]
+
+
+def test_failed_finalist_checkpoint_does_not_start_a_test(
+    project, trained, monkeypatch
+):
+    folder = project / "height"
+    path = folder / experiment.RESULTS
+    before = path.read_bytes()
+    files = set(folder.rglob("*"))
+
+    def fail(source, target):
+        assert target == path
+        assert source.read_bytes().startswith(before)
+        raise OSError(28, "simulated disk full")
+
+    monkeypatch.setattr(Path, "replace", fail)
+    monkeypatch.setattr(training, "_shell", lambda *a: pytest.fail("test started"))
+    assert factory(project, "final") == 1
+    assert path.read_bytes() == before
+    assert set(folder.rglob("*")) == files
+
+
+def test_interruption_after_checkpoint_freezes_every_finalist(
+    project, trained, monkeypatch
+):
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "_shell", interrupt)
+        assert factory(project, "final") == 1
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+    assert not depths_in_the_final_test(project)
+    assert factory(project, "run") == 1
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1]")
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [3, 2, 1]
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+
+
+def test_final_refuses_to_split_linked_histories(project, trained, tmp_path_factory):
+    path = project / "height" / experiment.RESULTS
+    alias = tmp_path_factory.mktemp("history") / "alias"
+    alias.hardlink_to(path)
+    original = path.read_bytes()
+    assert factory(project, "final") == 1
+    assert path.samefile(alias) and path.read_bytes() == original

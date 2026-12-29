@@ -114,6 +114,15 @@ factory experiment final experiments/height     # test the best ones on the kept
 - **A Mac must stay awake.** `caffeinate -i factory experiment run experiments/height` should do
   that while the lid is open. Nobody has tried it yet.
 
+Before the first final test, the factory saves the entire selection in one
+replacement of `results.jsonl`. Keep that file free of symbolic and hard links
+and on the same filesystem as `models/`. If preparation fails, no test starts.
+Once saved, the selection stays fixed. Run `final` again to finish pending tests.
+Do not remove start records or reopen training after a test may have begun.
+An older interrupted run may have recorded only part of its selection. Check
+that history against the original plan before relying on the comparison.
+The factory cannot infer missing finalists from those records.
+
 ## How long will it take?
 
 Once some trainings are done, `plan` ends with a rough guess. After 25 of the 115 trainings of the digits
