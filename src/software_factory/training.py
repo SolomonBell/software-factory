@@ -158,12 +158,12 @@ def final(folder: Path) -> Iterator[str]:
         _refuse_missing(folder, waiting, experiment.trained(results, data), bool(tests))
         source = _source(root, folder, plan, data, kept)
         if not tests:
-            # Saved first. If the work is cut off, the data still counts as used.
-            for one in waiting:
-                started = _record(
-                    TEST, folder, one, one.seed, source, _Outcome(STARTED)
-                )
-                experiment.save(folder, started)
+            # On retry any test record fixes the entire selection.
+            started = [
+                _record(TEST, folder, one, one.seed, source, _Outcome(STARTED))
+                for one in waiting
+            ]
+            experiment.save_finalists(folder, started)
         limit = (plan.minutes or plan.hours * 60) * 60
         failed = 0
         for one in waiting:
