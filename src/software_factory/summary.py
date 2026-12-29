@@ -168,7 +168,8 @@ def _find(
         if issue and _needs_owner(issue):
             groups[WAITING].append(_line(number, issue))
         elif pull:
-            groups[READY].append(_line(number, issue or pull, pull))
+            group = READY if _for_review(pull) else UNFINISHED
+            groups[group].append(_line(number, issue or pull, pull))
             del pulls[number]  # So it isn't listed again as an old one.
         elif issue:
             groups[UNFINISHED].append(_line(number, issue))
@@ -191,13 +192,24 @@ def _issues(items: list[dict]) -> dict[int, dict]:
     }
 
 
+def _for_review(pull: dict) -> bool:
+    """Older open-list snapshots omitted draft and base branch metadata."""
+    return (
+        pull.get("draft", False) is False and pull["base"].get("ref", "main") == "main"
+    )
+
+
 def _factory_pulls(items: list[dict]) -> dict[int, dict]:
     """The factory's own pull requests, by the number of their task."""
     pulls = {}
     for item in items:
-        branch = queue.branch_of(item) if "head" in item else None
+        if "head" not in item or item.get("state", "open") != "open":
+            continue
+        branch = queue.branch_of(item)
         if found := re.fullmatch(r"claude/factory-(\d+)", branch or ""):
-            pulls[int(found[1])] = item
+            number = int(found[1])
+            if number not in pulls or _for_review(item):
+                pulls[number] = item
     return pulls
 
 
