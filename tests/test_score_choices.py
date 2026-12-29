@@ -54,3 +54,23 @@ def test_missing_empty_and_extra_roles_are_distinct():
 def test_invalid_rows(rows):
     with pytest.raises((ValueError, SpecialistError)):
         score(rows)
+
+
+def test_extended_catalog_is_covered_without_exposing_keys():
+    cases = tool["EXTENDED"]
+    prompts = tool["prompts"]("v2")
+    assert len(prompts) == len(cases) == 42
+    assert prompts[:11] == tool["prompts"]()
+    assert all(row.keys() == {"id", "task"} for row in prompts)
+    rows = [{"id": k, "roles": v[1].split()[::-1]} for k, v in cases.items()]
+    assert {name for row in rows for name in row["roles"]} == set(tool["load"]())
+    assert score(rows[::-1], "v2")["exact"] == 42
+    assert score([], "v2")["exact"] == 0
+
+
+def test_cli_rejects_duplicate_fields(tmp_path, capsys):
+    path = tmp_path / "choices.json"
+    path.write_text('[{"id":"typo","roles":[],"roles":["test-writer"]}]')
+    with pytest.raises(SystemExit):
+        tool["main"](["--version", "v2", str(path)])
+    assert "duplicate JSON field" in capsys.readouterr().err
