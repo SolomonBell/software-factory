@@ -187,3 +187,37 @@ def test_lists_that_dont_fit_are_an_error(tmp_path, lists, reason):
     with pytest.raises(PullsError) as caught:
         read_all(tmp_path, lists)
     assert str(caught.value) == f"{tmp_path / 'pulls.json'}{reason}"
+
+
+def test_repeated_project_key_cannot_erase_pulls(tmp_path):
+    path = tmp_path / "pulls.json"
+    encoded = json.dumps({"owner/factory": [pull()]})
+    path.write_text(encoded[:-1] + ', "owner/factory": []}')
+    with pytest.raises(PullsError, match="duplicate"):
+        load_all(path, LISTED)
+
+
+def test_ambiguous_pull_keeps_previous_dashboard(tmp_path, capsys):
+    path = tmp_path / "pulls.json"
+    data = json.dumps([pull()]).replace('"id": 1', '"id": "private-marker", "id": 1')
+    path.write_text(data)
+    page = tmp_path / "page.html"
+    page.write_text("previous")
+    assert (
+        main(["dashboard", "--pulls", str(path), "--out", str(page), str(tmp_path)])
+        == 1
+    )
+    error = capsys.readouterr().err
+    assert "duplicate" in error and "private-marker" not in error
+    assert page.read_text() == "previous"
+
+
+@pytest.mark.parametrize("later", [pull(repo=None), pull(repo=2), pull(branch="fix")])
+def test_latest_page_can_remove_a_previously_counted_pull(tmp_path, later):
+    items = [pull(state="open"), later]
+    assert read(tmp_path, items) == []
+    lists = {"owner/factory": items, "owner/website": items[::-1]}
+    assert read_all(tmp_path, lists) == {
+        "owner/factory": [],
+        "owner/website": [Pull(True, None)],
+    }
