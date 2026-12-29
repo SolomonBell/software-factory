@@ -1135,3 +1135,18 @@ def test_dashboard_refuses_a_pipe(command, tmp_path):
         assert out.is_fifo()
     finally:
         os.close(reader)
+
+
+@pytest.mark.parametrize("filename", ["results.jsonl", "first-builds.jsonl"])
+def test_duplicate_score_fields_keep_old_page_private(command, tmp_path, filename):
+    folder = tmp_path / "project" / "benchmark"
+    folder.mkdir()
+    record = a_try("private-marker", True, "abc1234")
+    ambiguous = '{"solved": false, ' + record[1:]
+    (folder / filename).write_text(record + "\n" + ambiguous)
+    out = tmp_path / "page.html"
+    out.write_text("previous")
+    code, printed, error = command(MIXED, out)
+    assert code == 1 and not printed
+    assert "line 2" in error and "duplicate" in error and "private-marker" not in error
+    assert out.read_text() == "previous"
