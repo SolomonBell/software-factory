@@ -48,6 +48,11 @@ copy under the original wheel filename. A later build at the original path is
 not covered by this result. The check fails if the staged copy changes during
 verification or the lifecycle. A fresh build can have a different digest.
 
+The existing GitHub Actions tests also build a fresh wheel and run this check.
+The build uses standard CI packaging dependencies; the disposable installation
+and lifecycle do not fetch dependencies or invoke a provider. A passing run
+is Linux evidence for that tested Python version, not a published release.
+
 5. Repeat on supported Python versions and an owner's target OS before claiming
    compatibility there. Record any skipped tests and the tools they require.
 6. Check the existing proprietary license, third-party notices and examples

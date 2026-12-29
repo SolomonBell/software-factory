@@ -41,6 +41,12 @@ jobs:
       - run: ruff check .
       - run: pytest
       - run: factory check
+      - name: Verify the built wheel and offline lifecycle
+        run: |
+          out=$(mktemp -d)
+          trap 'rm -rf "$out"' EXIT
+          python -m pip wheel --no-deps . -w "$out"
+          python tools/check_release.py "$out"/*.whl
       # Without the merge rules (docs/merge-rules.md), GitHub can't refuse a push to main. This
       # tells the owner afterwards: the commit gets a red mark, and GitHub sends an email.
       - name: Every change to main came from a pull request that passed the tests
