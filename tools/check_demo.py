@@ -94,7 +94,17 @@ def comparison(root):
     rows = [json.loads(line) for line in plan.splitlines()]
     if len(rows) != 4 or any(not isinstance(row, dict) for row in rows):
         return False
+    plan_id = rows[0].get("plan_id")
+    if not isinstance(plan_id, str) or not plan_id.strip():
+        return False
+    expected = [
+        (task, arm) for task in study["tasks"] for arm in ("baseline", "factory")
+    ]
     for row in rows:
+        pair = row.get("task"), row.get("arm")
+        if row.get("plan_id") != plan_id or pair not in expected:
+            return False
+        expected.remove(pair)
         missed = row.get("arm") == "baseline" and row.get("task") == "a"
         row.update(outcome="fail" if missed else "pass", elapsed_ms=25, tokens=10)
     (root / "results.jsonl").write_text(
@@ -103,6 +113,8 @@ def comparison(root):
     report = json.loads(_module(root, "paired", "study.json", "results.jsonl"))
     return (
         isinstance(report, dict)
+        and report.get("origin") == "simulated"
+        and report.get("plan_id") == plan_id
         and report.get("distinct_tasks") == 2
         and report.get("factory_wins") == 1
         and report.get("ties") == 1
