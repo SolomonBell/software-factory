@@ -683,3 +683,36 @@ def test_recovery_option_across_projects(monkeypatch, capsys, tmp_path):
     assert (code, err) == (0, "")
     assert out.count("Queue ·") == 1 and "progress unconfirmed" in out
     assert "secret" not in out and (NOW + 14 * MINUTE).isoformat() in out
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"draft": True}, {"base": {"repo": {"id": 1}, "ref": "experiment"}}],
+)
+def test_unfinished_pull_is_not_an_approval_request(change):
+    pending = pull(7, **change)
+    for items in ([pending], [issue(), pending]):
+        result = text(items, [log(7)], NOW)
+        assert result.startswith("Unfinished:") and link(7) in result
+        assert "Ready for your yes" not in result
+        grouped = text_of_all({"me/factory": items}, [HOME], [log(7)], NOW)
+        assert "Unfinished:\n- me/factory #7" in grouped and link(7) in grouped
+    assert text([asking(7, title="Q"), pending], [log(7)], NOW) == (
+        "Waiting for an answer:\n- #7: Q"
+    )
+
+
+def test_closed_pull_does_not_hide_unfinished_issue():
+    assert text([issue(title="T"), pull(7, state="closed")], [log(7)], NOW) == (
+        "Unfinished:\n- #7: T"
+    )
+
+
+def test_main_candidate_wins_in_either_order():
+    ready = pull(7, draft=False, state="open", base={"repo": {"id": 1}, "ref": "main"})
+    draft = pull(7, draft=True, html_url="other")
+    for items in ([ready, draft], [draft, ready]):
+        assert (
+            text(items, [log(7)], NOW)
+            == f"Ready for your yes:\n- #7: Pull for 7 {link(7)}"
+        )
