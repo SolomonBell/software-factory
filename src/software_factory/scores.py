@@ -81,18 +81,34 @@ def first_tries(root: Path) -> tuple[Version, ...]:
 
     If a version had two rounds, each task counts twice.
     """
-    versions: dict[tuple[str, str], list[dict]] = {}
-    for result in _results(root / FIRST_TRIES, is_first_try=True):
-        commit, model = result["commit"], result["model"]
-        # Git can give a longer short name for the same commit later.
-        same = (
-            known
-            for known, its_model in versions
-            if its_model == model
-            and (known.startswith(commit) or commit.startswith(known))
-        )
-        versions.setdefault((next(same, commit), model), []).append(result)
-    return tuple(_version(*name, lines) for name, lines in versions.items())
+    results = _results(root / FIRST_TRIES, is_first_try=True)
+    aliases = _commit_names({result["commit"] for result in results})
+    versions = {}
+    for result in results:
+        key = aliases[result["commit"]], result["model"]
+        versions.setdefault(key, []).append(result)
+    return tuple(
+        _version(lines[0]["commit"], model, lines)
+        for (_, model), lines in versions.items()
+    )
+
+
+def _commit_names(names: set[str]) -> dict[str, str]:
+    """Resolve each recorded prefix against all observed versions before grouping."""
+    aliases = {}
+    for longest in sorted(names, key=len, reverse=True):
+        if longest in aliases:
+            continue  # Already covered by a longer spelling.
+        for size in range(7, len(longest) + 1):
+            prefix = longest[:size]
+            if prefix not in names:
+                continue
+            if prefix in aliases:
+                raise BenchmarkError(
+                    f"{FIRST_TRIES}: ambiguous commit prefix, verify full commit IDs"
+                )
+            aliases[prefix] = longest
+    return aliases
 
 
 def _version(commit: str, model: str, results: list[dict]) -> Version:
@@ -126,9 +142,16 @@ class _Invalid(ValueError):
     """A line is JSON, but not a result. Says why."""
 
 
+def _unique(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise _Invalid("duplicate JSON field")
+    return fields
+
+
 def _result(line: bytes, is_first_try: bool) -> dict:
     """The date, commit, task, solved and total of one line."""
-    found = json.loads(line.decode("utf-8"))
+    found = json.loads(line.decode("utf-8"), object_pairs_hook=_unique)
     if not isinstance(found, dict):
         raise _Invalid("not a JSON object")
     task = found.get("task")

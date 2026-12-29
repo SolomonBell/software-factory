@@ -113,6 +113,11 @@ tasks. It also has these sections:
   version of the builder's instructions, from `benchmark/first-builds.jsonl`. Compare only
   rows of the same model. A small difference can be luck.
 
+The dashboard rejects repeated JSON fields in either score file. If a recorded
+short commit matches multiple distinct versions in the first-build history,
+verify the original commit IDs before comparing scores. The dashboard preserves
+the previous page when the evidence is ambiguous.
+
 **Every project on one page.** Run this in the folder with `projects.toml`:
 
 ```sh

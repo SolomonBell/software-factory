@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from itertools import permutations
 
 import pytest
 from conftest import commit
@@ -243,3 +244,47 @@ def test_unknown_old_suite_cannot_supply_the_next_hidden_score(load):
         line("held back", 0, total=1, factory="2222222"),
     )
     assert result == Scores((Run(date(2027, 1, 5), 1, 2),), unclear=1)
+
+
+@pytest.mark.parametrize(
+    "names", list(permutations(["abc1234", "abc12345", "abc12346"]))
+)
+def test_ambiguous_short_commit_is_never_assigned_by_order(tmp_path, names):
+    with pytest.raises(BenchmarkError, match="ambiguous"):
+        first_tries(tmp_path, *(a_try("alpha", True, factory=c) for c in names))
+
+
+def test_longer_distinct_commits_with_shared_prefix_are_separate(tmp_path):
+    found = first_tries(
+        tmp_path,
+        a_try("alpha", True, factory="abc12345"),
+        a_try("alpha", False, factory="abc12346"),
+        a_try("alpha", True, factory="abc123456"),
+    )
+    assert [(v.commit, v.solved, v.total) for v in found] == [
+        ("abc12345", 2, 2),
+        ("abc12346", 0, 1),
+    ]
+
+
+def test_a_short_name_can_bridge_longer_spellings_across_models(tmp_path):
+    found = first_tries(
+        tmp_path,
+        a_try("alpha", True, factory="abc123456"),
+        a_try("alpha", False, "sonnet", factory="abc1234"),
+        a_try("alpha", True, factory="abc12345"),
+    )
+    assert [(v.commit, v.model, v.total) for v in found] == [
+        ("abc123456", "haiku", 2),
+        ("abc1234", "sonnet", 1),
+    ]
+
+
+def test_conflicting_long_names_in_other_models_are_still_ambiguous(tmp_path):
+    with pytest.raises(BenchmarkError, match="ambiguous"):
+        first_tries(
+            tmp_path,
+            a_try("alpha", False, factory="abc1234"),
+            a_try("alpha", False, factory="abc12345"),
+            a_try("alpha", True, "sonnet", factory="abc12346"),
+        )
