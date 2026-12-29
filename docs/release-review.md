@@ -104,3 +104,5 @@ behavior. Use synthetic data for the demo.
   reader testing and a mobile browser walkthrough.
 - A combined post-merge CI result, live rollback and deployment validation.
   Neither a release nor a production rollout is authorized by this checklist.
+
+For an offline demonstration, follow the [queue recovery case study](engineering-case-study.md).
