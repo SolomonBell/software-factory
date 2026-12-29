@@ -76,22 +76,49 @@ def _launch(root, role, prompt, timeout):
     return output
 
 
+def _fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise FactoryError("duplicate field in Codex event")
+    return result
+
+
 def summary(output):
     """Drop command output, reasoning and raw diagnostics from the result."""
     message, usage, complete = "", None, False
+    started = thread = activity = False
     for line in output.splitlines():
         if not line.strip():
             continue
-        event = json.loads(line)
+        try:
+            event = json.loads(line, object_pairs_hook=_fields)
+        except (ValueError, RecursionError):
+            raise FactoryError("malformed Codex event") from None
         if not isinstance(event, dict) or complete:
             raise FactoryError("invalid Codex event sequence")
         kind = event.get("type")
+        if not isinstance(kind, str) or not kind.strip():
+            raise FactoryError("missing Codex event type")
+        if kind == "thread.started":
+            if thread or started or activity:
+                raise FactoryError("unexpected Codex thread")
+            thread = True
+        elif kind == "turn.started":
+            if started or activity:
+                raise FactoryError("unexpected Codex turn")
+            started = True
+        elif kind.startswith("item."):
+            activity = True
         if kind in {"turn.failed", "error"}:
             raise FactoryError("Codex reported an error")
         if kind == "item.completed":
             item = event.get("item")
-            if isinstance(item, dict) and item.get("type") == "agent_message":
+            if not isinstance(item, dict) or not isinstance(item.get("type"), str):
+                raise FactoryError("invalid completed Codex item")
+            if item["type"] == "agent_message":
                 message = item.get("text")
+                if not isinstance(message, str) or not message.strip():
+                    raise FactoryError("empty Codex message")
         if kind == "turn.completed":
             complete = True
             counts = event.get("usage")
