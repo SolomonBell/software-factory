@@ -716,3 +716,23 @@ def test_main_candidate_wins_in_either_order():
             text(items, [log(7)], NOW)
             == f"Ready for your yes:\n- #7: Pull for 7 {link(7)}"
         )
+
+
+@pytest.mark.parametrize("projects", [False, True])
+def test_resolved_items_do_not_request_owner_action(projects):
+    def report(items):
+        if projects:
+            return text_of_all({"me/factory": items}, [HOME], [log(7)], NOW)
+        return text(items, [log(7)], NOW)
+
+    closed = [
+        undo(1) | {"state": "closed"},
+        asking(7, title="Resolved") | {"state": "closed"},
+    ]
+    assert report(closed) == report([])
+    assert "Closed or no longer labeled ready" in report(closed)
+    active = [undo(2), pull(7, state="open")]
+    expected = report(active)
+    assert "Main is broken" in expected and link(2) in expected
+    assert "Ready for your yes" in expected and link(7) in expected
+    assert report(closed + active) == expected
