@@ -468,3 +468,12 @@ def test_only_answers_in_a_row_count_and_only_for_the_same_task(online):
         runlog.append(online, lambda _, other=other: other)
     assert main(["record", "a", "7", "build", str(online)]) == 0
     assert main(["record", "a", "8", "build", str(online)]) == 1
+
+
+@pytest.mark.parametrize("end", ["needs-owner", "pull-request", "stop"])
+def test_late_work_is_refused_without_writing_to_the_log(online, end):
+    add(online, "worker", "start", 7)
+    add(online, "worker", end, None if end == "stop" else 7)
+    before = runlog.read(online)
+    assert main(["record", "worker", "7", "publish", str(online)]) == 1
+    assert runlog.read(online) == before

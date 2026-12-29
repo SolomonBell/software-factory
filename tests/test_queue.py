@@ -443,3 +443,23 @@ def test_a_second_task_comes_from_the_same_project():
         beside("me/game", listed=[HOME, replace(GAME, paused=True), SITE])
     with pytest.raises(SettingsError, match="not in projects.toml: a/b"):
         beside("a/b")
+
+
+@pytest.mark.parametrize("terminal", ["needs-owner", "pull-request"])
+def test_finished_task_needs_a_fresh_claim_but_sibling_stays_live(terminal):
+    entries = [*WORKING, ago(0.5, "new", "start", 7), ago(0.3, "new", terminal, 4)]
+    with pytest.raises(Stop, match="has finished task 4"):
+        check_owner(entries, "new", 4)
+    check_owner(entries, "new", 7)
+    check_owner([*entries, ago(0, "new", "start", 4)], "new", 4)
+
+
+def test_reusing_a_run_name_cannot_revive_previously_stopped_work():
+    for boundary in [ago(0.5, "new", "stop"), ago(0.5, "other", "start", 9)]:
+        entries = [*WORKING, boundary]
+        with pytest.raises(Stop):
+            check_owner(entries, "new", 4)
+        entries.append(ago(0, "new", "start", 7))
+        check_owner(entries, "new", 7)
+        with pytest.raises(Stop):
+            check_owner(entries, "new", 4)
