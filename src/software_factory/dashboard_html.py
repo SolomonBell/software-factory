@@ -258,7 +258,20 @@ def safe(value: object) -> str:
 
 
 def percent(part: int, whole: int) -> str:
-    return f"{round(100 * part / whole)}%"
+    rounded = round(100 * part / whole)
+    if 0 < part < whole:
+        if rounded == 0:
+            return "&lt;1%"
+        if rounded == 100:
+            return "&gt;99%"
+    return f"{rounded}%"
+
+
+def count_width(part: int, whole: int) -> int:
+    """Reserve empty and full bars for exact endpoints at whole-percent resolution."""
+    if part == 0 or part == whole:
+        return 0 if part == 0 else 100
+    return max(1, min(99, round(100 * part / whole)))
 
 
 def number(label: str, value: object, note: str = "") -> str:

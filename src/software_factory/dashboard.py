@@ -291,7 +291,7 @@ def _table(
     days = [last - timedelta(days=step * n) for n in range(size)]
     busiest = max(counts[day] for day in days)
     rows = [
-        html.bar_row(day, counts[day], round(100 * counts[day] / busiest))
+        html.bar_row(day, counts[day], html.count_width(counts[day], busiest))
         for day in days
     ]
     older = counts.total() - sum(counts[day] for day in days)
@@ -442,7 +442,7 @@ def _left_out(scores: Scores) -> list[str]:
 
 def _score(run: Run) -> str:
     # A full bar always means that every task was solved.
-    width = round(100 * run.solved / run.total)
+    width = html.count_width(run.solved, run.total)
     solved = f"{run.solved} of {run.total}"
     # Next to the count, the note would push this row's bar out of line.
     label = f"{run.date}<br>(older tasks)" if run.old_tasks else run.date
@@ -466,7 +466,7 @@ def _first_tries(versions: Sequence[Version]) -> str:
 
 
 def _version(version: Version) -> str:
-    width = round(100 * version.solved / version.total)
+    width = html.count_width(version.solved, version.total)
     solved = f"{version.solved} of {version.total}"
     label = f"{html.safe(version.commit)}<br>({version.model})"
     return html.bar_row(label, solved, width, "count wide", between=version.date)

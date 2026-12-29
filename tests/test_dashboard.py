@@ -16,7 +16,7 @@ from software_factory.cli import main
 from software_factory.dashboard import approved_at_first_review, page
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
-from software_factory.scores import Run, Scores
+from software_factory.scores import Run, Scores, Version
 
 NOW = datetime(2027, 1, 5, 2, 0, tzinfo=UTC)
 NAMES = [
@@ -1150,3 +1150,30 @@ def test_duplicate_score_fields_keep_old_page_private(command, tmp_path, filenam
     assert code == 1 and not printed
     assert "line 2" in error and "duplicate" in error and "private-marker" not in error
     assert out.read_text() == "previous"
+
+
+@pytest.mark.parametrize(
+    ("count", "share"), [(0, "0%"), (1, "<1%"), (199, ">99%"), (200, "100%")]
+)
+def test_partial_dashboard_counts_stay_distinct_from_endpoints(count, share):
+    pulls = [merged(2027, 1, 5)] * count + [CLOSED] * (200 - count)
+    assert pull_numbers(with_pulls(*pulls))[-1] == [
+        share,
+        f"{count} of 200 finished pull requests",
+    ]
+    day = NOW.date()
+    scores = Scores((Run(day, count, 200),))
+    versions = [Version("abc1234", "haiku", day, count, 200)]
+    shown = Page(page([], UTC, scores, first_tries=versions))
+    widths = bar_widths(shown)
+    assert len(widths) == 2
+    for width in widths:
+        if count in (0, 200):
+            assert width == f"width: {share}"
+        else:
+            assert 0 < float(width.removeprefix("width: ").removesuffix("%")) < 100
+
+
+def test_one_merge_remains_visible_beside_a_busy_week():
+    shown = with_pulls(merged(2027, 1, 12), *[merged(2027, 1, 5)] * 200)
+    assert bar_widths(shown)[-2:] == ["width: 1%", "width: 100%"]
