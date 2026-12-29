@@ -307,3 +307,82 @@ def test_json_origin(tmp_path, capsys, marker, origin, legacy):
     assert report["origin"] == origin
     assert report["plan_id"] == rows[0].get("plan_id")
     assert "private-marker" not in output
+
+
+@pytest.mark.parametrize(
+    ("count", "options"),
+    [(None, []), (1, ["--remaining"]), (4, ["--remaining"]), (4, []), (4, ["--html"])],
+)
+def test_exclusive_export_matches_stdout(tmp_path, capsys, count, options):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC))
+    args = [str(spec)]
+    if count is not None:
+        data = tmp_path / "observed.jsonl"
+        data.write_text("\n".join(map(json.dumps, trials()[:count])))
+        args.append(str(data))
+    args += options
+    paired.main(args)
+    expected = capsys.readouterr().out
+    out = tmp_path / "result"
+    paired.main([*args, "--out", str(out)])
+    assert not capsys.readouterr().out
+    assert out.read_text() == expected
+    assert not out.stat().st_mode & 0o077
+
+
+def test_export_preserves_inputs_and_aliases(tmp_path, capsys):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC))
+    data = tmp_path / "observed.jsonl"
+    data.write_text(json.dumps(trials()[0]))
+    alias = tmp_path / "alias"
+    alias.symlink_to(data)
+    existing = tmp_path / "old"
+    existing.write_text("keep")
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    for dest in before:
+        with pytest.raises(SystemExit):
+            paired.main([str(spec), str(data), "--remaining", "--out", str(dest)])
+        captured = capsys.readouterr()
+        assert not captured.out and "exists" in captured.err
+        assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+        assert alias.is_symlink()
+
+
+def test_invalid_checkpoint_creates_no_export(tmp_path, capsys):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC))
+    data = tmp_path / "observed.jsonl"
+    data.write_text((json.dumps(trials()[0]) + "\n") * 2)
+    with pytest.raises(SystemExit):
+        paired.main(
+            [str(spec), str(data), "--remaining", "--out", str(tmp_path / "new")]
+        )
+    assert "duplicate" in capsys.readouterr().err
+    assert set(tmp_path.iterdir()) == {spec, data}
+
+
+def test_interrupted_export_removes_partial_file(tmp_path):
+    def interrupted():
+        yield "partial"
+        raise OSError("simulated failure")
+
+    with pytest.raises(OSError, match="simulated failure"):
+        paired._emit(interrupted(), tmp_path / "result")
+    assert not list(tmp_path.iterdir())
+
+
+def test_another_writer_can_claim_the_name_mid_export(tmp_path):
+    dest = tmp_path / "result"
+
+    def concurrent():
+        yield "partial"
+        assert not dest.exists()
+        dest.write_text("winner")
+        yield "last"
+
+    with pytest.raises(FileExistsError):
+        paired._emit(concurrent(), dest)
+    assert list(tmp_path.iterdir()) == [dest]
+    assert dest.read_text() == "winner"
