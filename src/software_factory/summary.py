@@ -143,6 +143,8 @@ def _find(
     old_questions lists every open question, however old its last work is.
     """
     entries = runlog.of(log, project)
+    # Older open-list exports omit state. Filter once for all action groups.
+    items = [item for item in items if item.get("state", "open") == "open"]
     issues = _issues(items)
     pulls = _factory_pulls(items)
     worked_on = sorted({e.task for e in entries if e.task and e.at >= now - DAY})
@@ -203,7 +205,7 @@ def _factory_pulls(items: list[dict]) -> dict[int, dict]:
     """The factory's own pull requests, by the number of their task."""
     pulls = {}
     for item in items:
-        if "head" not in item or item.get("state", "open") != "open":
+        if "head" not in item:
             continue
         branch = queue.branch_of(item)
         if found := re.fullmatch(r"claude/factory-(\d+)", branch or ""):
