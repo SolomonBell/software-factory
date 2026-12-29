@@ -721,3 +721,34 @@ def test_the_commands_in_the_readme_are_understood():
         {"command": "join", "name": "bob", "port": chat.PORT},
     ]
     assert len(parsed) == 5 and parsed[3]["port"] == parsed[4]["port"] != chat.PORT
+
+
+def test_idle_server_shutdown_survives_a_lost_loop_wakeup(monkeypatch):
+    """Queue cancellation just as an idle selector enters its blocking wait."""
+    loop = asyncio.new_event_loop()
+    if not isinstance(loop, asyncio.SelectorEventLoop):
+        loop.close()
+        pytest.skip("needs a selector")
+    ctrl = chat.CtrlC()
+    selector = loop._selector
+    select = selector.select
+    deadlines = []
+
+    def before_wait(timeout=None):
+        if not deadlines and (timeout is None or timeout > 0):
+            deadlines.append(timeout)
+            # Exercise the queued callback without its normal self-pipe signal.
+            # Return at once so a regression never blocks the test itself.
+            ctrl.action()
+            return []
+        return select(timeout)
+
+    monkeypatch.setattr(selector, "select", before_wait)
+    monkeypatch.setattr(loop, "_write_to_self", lambda: None)
+    try:
+        with pytest.raises(asyncio.CancelledError):
+            loop.run_until_complete(chat.run_server(0, ctrl))
+    finally:
+        loop.close()
+    assert len(deadlines) == 1
+    assert deadlines[0] is not None and deadlines[0] <= 1

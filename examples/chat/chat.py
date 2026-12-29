@@ -301,8 +301,12 @@ async def listen(port: int) -> None:
         ) from None
     try:
         print(f"Listening on {HOST}, port {port}. End it with Ctrl+C.", flush=True)
-        # Runs until Ctrl+C. An error in accept would come out here.
-        await asyncio.shield(server.accepting)
+        # Ctrl+C normally wakes the loop immediately. Bound the idle selector
+        # wait too, so a missed wakeup cannot strand a queued cancellation.
+        # wait leaves accept alive for close() to wake and drain safely.
+        while not server.accepting.done():
+            await asyncio.wait([server.accepting], timeout=1)
+        server.accepting.result()  # Propagate an unexpected accept failure.
     finally:
         await server.close()
 
