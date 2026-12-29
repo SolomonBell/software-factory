@@ -86,3 +86,25 @@ temporary files and keeps the prompt and raw subprocess output private.
 A failed check returns a nonzero exit code and names the stage. Verify the
 installation and Git availability before repeating it. This demonstration
 checks the workflow only. It measures no live model performance.
+
+## Repeat the demo on local Python versions
+
+Use a trusted local wheel from the [release checklist](release-review.md).
+On macOS or Linux the controlling Python needs pip with the `--python`
+option. Each target needs Python 3.11 or later with the venv module.
+Git must be on PATH. List the installed interpreters you want to check.
+
+```sh
+python -I tools/check_demo_versions.py "$out"/*.whl python3.12 python3.13
+```
+
+The command installs the same wheel into a separate temporary environment
+for each interpreter, with package indexes and dependency downloads disabled.
+It removes those environments on success and failure. The original wheel
+stays with its owner. A missing interpreter or failed demo makes the command
+exit nonzero even if other versions pass. A missing wheel or Git stops the
+check before installation.
+
+On December 28, 2026 the offline walkthrough passed locally on Linux with
+Python 3.12.16 and 3.13.5. This check did not cover 3.11, other platforms
+or live provider access.
