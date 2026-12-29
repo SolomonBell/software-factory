@@ -6,7 +6,7 @@ historical tasks for regression. Use fresh, human-verified tasks for comparisons
 
 ## Try a simulated study
 
-From an installed checkout, save the following as a temporary study.json.
+In a new temporary folder with the package installed, save this as study.json.
 The names and commits here are placeholders.
 
 ```json
@@ -15,14 +15,15 @@ The names and commits here are placeholders.
 ```
 
 ```sh
-python -m software_factory.paired study.json > plan.jsonl
-python - <<'PY' > observed.jsonl
+python -m software_factory.paired study.json --out plan.jsonl
+python - <<'PY'
 import json
-for line in open("plan.jsonl"):
-    row = json.loads(line)
-    missed = row["arm"] == "baseline" and row["task"] == "export-order"
-    row.update(outcome="fail" if missed else "pass", elapsed_ms=1200, tokens=450)
-    print(json.dumps(row))
+with open("plan.jsonl") as plan, open("observed.jsonl", "x") as observations:
+    for line in plan:
+        row = json.loads(line)
+        missed = row["arm"] == "baseline" and row["task"] == "export-order"
+        row.update(outcome="fail" if missed else "pass", elapsed_ms=1200, tokens=450)
+        print(json.dumps(row), file=observations)
 PY
 python -m software_factory.paired study.json observed.jsonl
 ```
@@ -70,11 +71,17 @@ Omit the field in both the study and rows to reproduce older uncapped studies.
 Keep the original study file unchanged. If collection stops, run
 
 ```sh
-python -m software_factory.paired study.json observed.jsonl --remaining > remaining.jsonl
+python -m software_factory.paired study.json observed.jsonl --remaining --out remaining.jsonl
 ```
 
-Use a separate output path. Shell redirection truncates its target before the
-command starts. Check the exit status before using the output. The tool validates
+Use a new filename for each export. The optional `--out` works for plans,
+remaining trials and JSON or HTML reports. It writes a private temporary file
+in the destination directory and links it into place only after writing succeeds.
+It requires hard link support and refuses to replace an existing file. A failed
+command may leave an older file at the requested path, so check the exit status.
+
+Without `--out`, output goes to stdout. Shell redirection truncates its target
+before the command starts and can destroy saved observations. The tool validates
 all saved rows first, then prints only missing attempts in the original order.
 Recorded failures, timeouts and errors count as completed attempts. An empty
 observation file returns the whole plan. A complete file produces no rows.
@@ -102,7 +109,7 @@ to old observations or combine rows from different plans.
 After completing the simulated study above, run
 
 ```sh
-python -m software_factory.paired study.json observed.jsonl --html > comparison.html
+python -m software_factory.paired study.json observed.jsonl --html --out comparison.html
 ```
 
 Choose a new output filename and check the exit status before opening it.

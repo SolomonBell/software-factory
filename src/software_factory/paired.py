@@ -1,4 +1,4 @@
-"""Compare a frozen two-arm task set. No model calls or repository writes."""
+"""Compare a frozen two-arm task set. No model calls."""
 
 import argparse
 import hashlib
@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from random import Random
 from statistics import mean, median
+from tempfile import NamedTemporaryFile
 
 from software_factory import paired_html
 
@@ -204,6 +205,27 @@ def _unique(pairs):
     return result
 
 
+def _emit(lines, destination):
+    if destination is None:
+        for line in lines:
+            print(line)
+        return
+
+    # Finish and close a private sibling first. Linking publishes it in one
+    # step and fails if another process claimed the name, even with a symlink.
+    stream = NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=destination.parent, delete=False
+    )
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            for line in lines:
+                print(line, file=stream)
+        destination.hardlink_to(temporary)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path)
@@ -217,6 +239,9 @@ def main(argv=None):
         "--legacy", action="store_true", help="score an entire older untagged file"
     )
     parser.add_argument("--html", action="store_true", help="render an offline report")
+    parser.add_argument(
+        "--out", type=Path, help="write to a new file without overwriting"
+    )
     args = parser.parse_args(argv)
     if args.html and (args.remaining or args.results is None):
         parser.error("--html requires a complete results file")
@@ -229,8 +254,7 @@ def main(argv=None):
             args.spec.read_text(encoding="utf-8"), object_pairs_hook=_unique
         )
         if args.results is None:
-            for trial in plan(spec):
-                print(json.dumps(trial))
+            _emit(map(json.dumps, plan(spec)), args.out)
             return
         with args.results.open(encoding="utf-8") as stream:
             rows = [
@@ -239,14 +263,14 @@ def main(argv=None):
                 if line.strip()
             ]
         if args.remaining:
-            for trial in remaining(spec, rows):
-                print(json.dumps(trial))
+            _emit(map(json.dumps, remaining(spec, rows)), args.out)
         else:
             report = compare(spec, rows, legacy=args.legacy)
             if args.html:
-                print(paired_html.page(report, report["origin"] == "simulated"))
+                result = paired_html.page(report, report["origin"] == "simulated")
             else:
-                print(json.dumps(report, indent=2))
+                result = json.dumps(report, indent=2)
+            _emit([result], args.out)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
