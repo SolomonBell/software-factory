@@ -35,9 +35,19 @@ def _row(label, values):
 def page(report, simulated):
     """Exclude all input strings, even the study ID and model name."""
     arms = [report["arms"][key] for key in ("baseline", "factory")]
+    outcomes = {
+        "pass": "Passes",
+        "fail": "Failures",
+        "timeout": "Timeouts",
+        "error": "Errors",
+    }
     rows = [
-        _row("Attempts", [a["attempts"] for a in arms]),
-        _row("Pass rate", [f"{a['acceptance']:.1%}" for a in arms]),
+        _row("Attempts", [f"{a['attempts']:,}" for a in arms]),
+        *(
+            _row(label, [f"{a['outcomes'].get(key, 0):,}" for a in arms])
+            for key, label in outcomes.items()
+        ),
+        _row("Pass rate", [f"{a['acceptance']:.2%}" for a in arms]),
         _row("Median time (ms)", [f"{a['median_ms']:,}" for a in arms]),
         _row("95th percentile (ms)", [f"{a['p95_ms']:,}" for a in arms]),
         _row(
