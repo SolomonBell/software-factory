@@ -10,7 +10,7 @@ From an installed checkout, save the following as a temporary study.json.
 The names and commits here are placeholders.
 
 ```json
-{"study":"simulated","seed":17,"repeats":1,"model":"fixture","seconds_limit":900,
+{"study":"simulated","seed":17,"repeats":1,"model":"fixture","seconds_limit":900,"tokens_limit":2000,
  "tasks":{"calendar-boundary":"snapshot-A","export-order":"snapshot-B"}}
 ```
 
@@ -55,3 +55,12 @@ Report the task mix, repeats and raw counts. Token cost per pass includes failed
 attempts and stays null for incomplete usage or zero passes. The p95 is the
 nearest-rank observation. Keep aggregate held-back results in the original
 benchmark system and do not expose individual held-back answers here.
+
+## Check the token budget
+
+An optional positive integer `tokens_limit` sets the same cap for each attempt in
+both arms. For the factory, sum usage across roles in the attempt. A pass at the
+limit is valid. A pass above it or without measured usage stops the comparison.
+Keep failures even when usage was missing or over budget. The tool checks saved
+observations offline. It cannot stop a provider call or enforce billing settings.
+Omit the field in both the study and rows to reproduce older uncapped studies.

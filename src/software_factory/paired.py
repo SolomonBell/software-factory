@@ -33,6 +33,9 @@ def plan(spec):
     study = _text(spec, "study")
     model = _text(spec, "model")
     seconds = _number(spec, "seconds_limit", 1)
+    budget = {}
+    if "tokens_limit" in spec:
+        budget["tokens_limit"] = _number(spec, "tokens_limit", 1)
     repeats = _number(spec, "repeats", 1)
     rng = Random(_number(spec, "seed"))
     tasks = spec.get("tasks")
@@ -54,6 +57,7 @@ def plan(spec):
                     trial=trial,
                     model=model,
                     seconds_limit=seconds,
+                    **budget,
                 )
             )
     rng.shuffle(pairs)
@@ -82,6 +86,8 @@ def _collect(spec, rows):
             for k, v in expected[key].items()
         ):
             raise ValueError(f"trial differs from plan {key}")
+        if "tokens_limit" in row and "tokens_limit" not in spec:
+            raise ValueError(f"unplanned token limit {key}")
         if _text(row, "outcome") not in OUTCOMES:
             raise ValueError(f"invalid outcome {key}")
         elapsed = _number(row, "elapsed_ms")
@@ -89,6 +95,9 @@ def _collect(spec, rows):
             raise ValueError(f"late pass {key}")
         if row.get("tokens") is not None:
             _number(row, "tokens")
+        if row["outcome"] == "pass" and "tokens_limit" in spec:
+            if row.get("tokens") is None or row["tokens"] > spec["tokens_limit"]:
+                raise ValueError(f"cannot verify pass within token budget {key}")
         results[key] = row
     if missing := expected.keys() - results.keys():
         raise ValueError(f"{len(missing)} missing trials, including {min(missing)}")
