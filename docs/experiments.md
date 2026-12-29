@@ -114,6 +114,14 @@ factory experiment final experiments/height     # test the best ones on the kept
 - **A Mac must stay awake.** `caffeinate -i factory experiment run experiments/height` should do
   that while the lid is open. Nobody has tried it yet.
 
+Keep the input files unchanged while a command runs. The factory fingerprints
+the data at startup and checks filenames, file identities, sizes and timestamps
+before and after each training or test. If a check fails after a command, its
+score is discarded and the failed attempt is recorded. Training time still
+counts. Restore the original inputs before retrying with `run --again` or
+`final`. These checks cannot detect every temporary change or replace an
+immutable data snapshot.
+
 Before the first final test, the factory saves the entire selection in one
 replacement of `results.jsonl`. Keep that file free of symbolic and hard links
 and on the same filesystem as `models/`. If preparation fails, no test starts.

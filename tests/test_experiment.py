@@ -1907,3 +1907,74 @@ def test_equal_contents_in_separate_files_preserve_fingerprints(project):
     data.unlink()
     data.write_bytes(kept.read_bytes())
     assert training.fingerprints(project, plan) == before
+
+
+@pytest.mark.parametrize("remove", [False, True])
+def test_changed_data_discards_last_training_score_and_counts_time(
+    project, monkeypatch, capsys, remove
+):
+    change(project, "height/tries.toml", "[1, 2, 3, 4]", "[1]")
+    original = training._do
+    calls = 0
+
+    def mutate(*args):
+        nonlocal calls
+        outcome = original(*args)
+        calls += 1
+        if calls == 2:
+            path = project / "data/one.csv"
+            if remove:
+                path.unlink()
+            else:
+                path.write_text("changed")
+        return outcome
+
+    monkeypatch.setattr(training, "_do", mutate)
+    assert factory(project, "run") == 1
+    assert "data changed" in capsys.readouterr().err
+    good, stale = results(project)
+    assert good["status"] == "done"
+    assert stale["status"] == "failed" and stale["seconds"] > 0
+    assert stale["score"] is None and not stale["details"] and not stale["mistakes"]
+    assert not (project / f"height/models/{stale['id']}-0-made-by.txt").exists()
+
+
+@pytest.mark.parametrize("attempt", [1, 3])
+def test_data_change_during_final_preserves_selection_and_retries_only_missing(
+    project, trained, monkeypatch, capsys, attempt
+):
+    path = project / "kept/test.csv"
+    before = path.read_bytes()
+    original = training._do
+    calls = 0
+
+    def mutate(*args):
+        nonlocal calls
+        outcome = original(*args)
+        calls += 1
+        if calls == attempt:
+            path.write_bytes(b"changed")
+        return outcome
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "_do", mutate)
+        assert factory(project, "final") == 1
+    assert "data changed" in capsys.readouterr().err
+    assert calls == attempt
+    assert depths_in_the_final_test(project) == [3, 2, 1][: attempt - 1]
+    stale = results(project)[-1]
+    assert stale["status"] == "failed" and stale["score"] is None
+    path.write_bytes(before)
+    assert factory(project, "run") == 1
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project) == [3, 2, 1]
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+
+
+def test_change_between_final_commands_stops_before_next_test(project, trained):
+    steps = training.final(project / "height")
+    next(steps)
+    (project / "kept/test.csv").write_text("changed")
+    with pytest.raises(experiment.ExperimentError, match="data changed"):
+        next(steps)
+    assert depths_in_the_final_test(project) == [3]
