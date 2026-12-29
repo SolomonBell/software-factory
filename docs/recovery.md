@@ -117,10 +117,12 @@ decision are scripted. The Git operations, process death and supervisor are real
 Before a fresh `factory next` can recover missing receipts, the command checks
 open PR records and matches the base repository to its configured project,
 including the home project. Supply complete REST records for open issues,
-including their titles and states. If pages contain conflicting copies of an
-issue, fetch the lists again. Issue numbers are local to each project. A closed, malformed
-or misrouted PR means the lists must be fetched again. A home pause prevents all
-repairs. A paused secondary project stays out of the current selection.
+including their titles and states. Fetch both lists again if pages disagree about
+an issue or numbered PR, if the issue list and PR list disagree about draft
+status, or if a PR is closed, malformed or misrouted. Numbers are local to
+each project. Keep PR numbers in the snapshot so duplicate checks can run.
+A home pause prevents all repairs. A paused secondary project stays out of
+the current selection.
 The command cannot detect an old snapshot that still looks open, so fetch
 fresh lists on every attempt. Library callers of the lower-level claim functions
 must supply validated inputs themselves.
