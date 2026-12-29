@@ -98,3 +98,49 @@ def test_cli_round_trip_and_repeated_keys(tmp_path, capsys):
     with pytest.raises(SystemExit):
         paired.main([str(spec)])
     assert "duplicate key" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("limit", [False, None, "20", 0, -5, 1.5])
+def test_optional_limit_requires_a_positive_integer(limit):
+    with pytest.raises(ValueError, match="tokens_limit"):
+        paired.plan(SPEC | dict(tokens_limit=limit))
+
+
+def test_legacy_plan_cannot_acquire_a_limit_in_observations():
+    rows = trials()
+    assert all("tokens_limit" not in row for row in rows)
+    rows[0]["tokens_limit"] = 20
+    with pytest.raises(ValueError, match="unplanned"):
+        paired.compare(SPEC, rows)
+
+
+@pytest.mark.parametrize("usage", [None, 21])
+def test_budget_rejects_unverified_passes_but_keeps_failures(usage):
+    spec = SPEC | dict(tokens_limit=20)
+    rows = trials(spec)
+    assert all(row["tokens_limit"] == 20 for row in rows)
+    assert paired.compare(spec, rows)["ties"] == 2
+    rows[0]["tokens"] = usage
+    with pytest.raises(ValueError, match="token budget"):
+        paired.compare(spec, rows)
+    rows[0]["outcome"] = "timeout"
+    stats = paired.compare(spec, rows)["arms"]["baseline"]
+    assert stats["attempts"] == 2
+    assert stats["tokens_per_pass"] == (None if usage is None else 41)
+
+
+def test_token_limit_round_trip(tmp_path, capsys):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC | dict(tokens_limit=20)))
+    paired.main([str(spec)])
+    rows = list(map(json.loads, capsys.readouterr().out.splitlines()))
+    results = tmp_path / "data.jsonl"
+    for row in rows:
+        row.update(outcome="pass", tokens=20, elapsed_ms=1)
+    results.write_text("\n".join(map(json.dumps, rows)))
+    paired.main([str(spec), str(results)])
+    assert json.loads(capsys.readouterr().out)["ties"] == 2
+    for cap in (21, 20.0, None):
+        rows[0]["tokens_limit"] = cap
+        with pytest.raises(ValueError, match="differs"):
+            paired.compare(SPEC | dict(tokens_limit=20), rows)
