@@ -13,10 +13,17 @@ def _unique(pairs):
     return fields
 
 
+def _reject_constant(value):
+    # Python otherwise accepts NaN and infinities, which GitHub JSON cannot contain.
+    raise ValueError
+
+
 def read(stream):
     """Reject ambiguous keys before a later value can erase a pause."""
     try:
-        return json.load(stream, object_pairs_hook=_unique)
+        return json.load(
+            stream, object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
     except (ValueError, RecursionError):
         raise SettingsError(
             "invalid JSON or duplicate field; refresh GitHub lists"
