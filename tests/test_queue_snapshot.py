@@ -8,7 +8,7 @@ from test_recovery import interrupted, opened
 from test_runlog import claim, listed
 from test_task import issue
 
-from software_factory import runlog
+from software_factory import queue_snapshot, runlog
 from software_factory.cli import main
 
 
@@ -112,6 +112,8 @@ def test_bad_json_never_reaches_log(online, monkeypatch, capsys, raw):
         {"author_association": None},
         {"body": 1},
         {"number": True},
+        {"title": "  "},
+        {"state": "closed"},
     ],
 )
 def test_invalid_issue_blocks_other_project_repair(online, monkeypatch, capsys, change):
@@ -134,3 +136,41 @@ def test_duplicate_labels_cannot_hide_home_pause(online, monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO(ambiguous))
     assert main(["next", str(online), "--projects", "--now"]) == 1
     assert runlog.read(online) == before
+
+
+@pytest.mark.parametrize("key", ["state", "title"])
+def test_missing_issue_field_stops_before_repair(online, monkeypatch, capsys, key):
+    interrupted(online, "me/game")
+    before = runlog.read(online)
+    row = issue(body="private-marker")
+    del row[key]
+    assert start(online, monkeypatch, [row], [opened()]) == 1
+    error = capsys.readouterr().err
+    assert "refresh GitHub lists" in error and "private-marker" not in error
+    assert runlog.read(online) == before
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflicting_issues_stop_before_repair(online, monkeypatch, capsys, reverse):
+    interrupted(online, "me/game")
+    before = runlog.read(online)
+    home = [issue(), issue(labels=[], title="private-marker")]
+    if reverse:
+        home.reverse()
+    assert start(online, monkeypatch, home, [opened()]) == 1
+    error = capsys.readouterr().err
+    assert "refresh GitHub lists" in error and "private-marker" not in error
+    assert runlog.read(online) == before
+
+
+def test_issue_numbers_are_local_to_each_list(tmp_path):
+    listed(tmp_path)
+    items = {
+        "me/factory": [issue(), issue()],
+        "me/game": [
+            issue(labels=[]),
+            issue(number=8, pull_request={}),
+            opened() | {"number": 8},
+        ],
+    }
+    assert queue_snapshot.prepare(tmp_path, items, None, fresh=False) == items

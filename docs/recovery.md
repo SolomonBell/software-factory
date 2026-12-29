@@ -116,7 +116,9 @@ decision are scripted. The Git operations, process death and supervisor are real
 
 Before a fresh `factory next` can recover missing receipts, the command checks
 open PR records and matches the base repository to its configured project,
-including the home project. Supply complete REST records. A closed, malformed
+including the home project. Supply complete REST records for open issues,
+including their titles and states. If pages contain conflicting copies of an
+issue, fetch the lists again. Issue numbers are local to each project. A closed, malformed
 or misrouted PR means the lists must be fetched again. A home pause prevents all
 repairs. A paused secondary project stays out of the current selection.
 The command cannot detect an old snapshot that still looks open, so fetch
