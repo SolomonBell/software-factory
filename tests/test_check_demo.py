@@ -1,3 +1,4 @@
+import json
 import runpy
 import subprocess
 import sys
@@ -40,3 +41,52 @@ def test_bad_output_is_private_and_cleaned_up(stage, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert not out and "failed" in err and "private-marker" not in err
     assert calls and all(not root.exists() for root in calls)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["missing", "mixed", "duplicate", "wrong-arm", "wrong-report", "unverified"],
+)
+def test_comparison_rejects_inconsistent_evidence(fault, monkeypatch, capsys):
+    demo = runpy.run_path(str(TOOL))
+    original = demo["_module"]
+    roots = []
+
+    def corrupt(root, name, *args, data=""):
+        roots.append(root)
+        if name != "paired":
+            return original(root, name, *args, data=data)
+        if len(args) == 1:
+            rows = list(map(json.loads, original(root, name, *args).splitlines()))
+            if fault == "missing":
+                for row in rows:
+                    del row["plan_id"]
+            if fault == "mixed":
+                rows[-1]["plan_id"] = "private-marker"
+            if fault == "duplicate":
+                rows[1] = rows[0]
+            if fault == "wrong-arm":
+                rows[1]["arm"] = "private-marker"
+            return "\n".join(map(json.dumps, rows))
+
+        # A broken scorer may still return plausible aggregate counts.
+        first = json.loads((root / "results.jsonl").read_text().splitlines()[0])
+        return json.dumps(
+            dict(
+                distinct_tasks=2,
+                factory_wins=1,
+                ties=1,
+                baseline_wins=0,
+                paired_acceptance_gain=0.5,
+                plan_id="private-marker"
+                if fault == "wrong-report"
+                else first.get("plan_id"),
+                origin="unverified" if fault == "unverified" else "simulated",
+            )
+        )
+
+    monkeypatch.setitem(demo["main"].__globals__, "_module", corrupt)
+    assert demo["main"]() == 1
+    out, err = capsys.readouterr()
+    assert not out and err.strip() == "Offline demo failed during comparison."
+    assert roots and all(not root.exists() for root in roots)
