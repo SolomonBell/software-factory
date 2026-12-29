@@ -58,20 +58,30 @@ def load_all(path: Path, listed: list[Project]) -> dict[str, list[Pull]]:
 
 def _factorys(items: list, where: str) -> list[Pull]:
     """The factory's own pull requests in one list. An error says where it is."""
-    found = {}
+    latest = {}
     for position, item in enumerate(items, 1):
         wrong = _problem(item)
         if wrong:
             raise PullsError(f"{where}, item {position}: {wrong}")
-        # A pull request can be on two pages of GitHub's list. The last one wins.
-        if (queue.branch_of(item) or "").startswith(PREFIX):
-            found[item["number"]] = Pull(item["state"] == "open", _merged_at(item))
-    return list(found.values())
+        # Filter only after resolving overlapping pages. A later record can
+        # lose its head repository and supersede a previously eligible pull.
+        latest[item["number"]] = item
+    return [
+        Pull(item["state"] == "open", _merged_at(item))
+        for item in latest.values()
+        if (queue.branch_of(item) or "").startswith(PREFIX)
+    ]
 
 
 def _read(path: Path) -> object:
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise PullsError(f"{path}: duplicate JSON field")
+        return fields
+
     try:
-        return json.loads(path.read_bytes().decode("utf-8"))
+        return json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=unique)
     except OSError as error:
         raise PullsError(f"can't read {path}: {error.strerror}") from None
     except (ValueError, RecursionError):
