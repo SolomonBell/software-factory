@@ -1,7 +1,46 @@
 """Validate the open GitHub lists before factory next can repair a receipt."""
 
+import json
+
 from software_factory import projects, queue, schedule
 from software_factory.settings import SettingsError
+
+
+def _unique(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+
+def read(stream):
+    """Reject ambiguous keys before a later value can erase a pause."""
+    try:
+        return json.load(stream, object_pairs_hook=_unique)
+    except (ValueError, RecursionError):
+        raise SettingsError(
+            "invalid JSON or duplicate field; refresh GitHub lists"
+        ) from None
+
+
+def _issue(item):
+    labels = item["labels"]
+    if (
+        not isinstance(labels, list)
+        or any(
+            not isinstance(label, dict)
+            or not isinstance(label.get("name"), str)
+            or not label["name"].strip()
+            for label in labels
+        )
+        or not isinstance(item.get("author_association"), str)
+        or not item["author_association"].strip()
+        or type(item.get("number")) is not int
+        or item["number"] <= 0
+        or "body" not in item
+        or (item["body"] is not None and not isinstance(item["body"], str))
+    ):
+        raise SettingsError("invalid issue data; refresh GitHub lists")
 
 
 def _pull(item, project):
@@ -33,7 +72,11 @@ def _validate(items, project):
         if "head" in item or "base" in item:
             _pull(item, project)
         elif "labels" not in item:
-            raise SettingsError("expected a GitHub issue or pull request")
+            raise SettingsError(
+                "expected a GitHub issue or pull request; refresh GitHub lists"
+            )
+        else:
+            _issue(item)
 
 
 def prepare(root, items, now, fresh):
