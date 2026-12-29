@@ -158,29 +158,40 @@ Add `--recovery` to include a shared queue snapshot in UTC, including with
 progress. Expiry permits another eligible claim subject to schedule and pause
 rules. A stop releases the claim. This option never starts or stops a worker.
 
-It reads what the command before the `|` prints, and needs `gh` and `jq` like the dashboard:
+Use `gh` and `jq` to collect every page before starting the summary. Replace
+`OWNER/REPO` with the project name. A failed download stops this example.
 
 ```sh
-open="state=open&per_page=100&sort=created&direction=asc"
-{ gh api "repos/OWNER/REPO/issues?$open&labels=ready" &&
-  gh api "repos/OWNER/REPO/pulls?$open"; } | jq -s add | factory summary
+(
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  open="state=open&per_page=100&sort=created&direction=asc"
+  gh api --paginate "repos/OWNER/REPO/issues?$open&labels=ready" > "$tmp/issues" &&
+    gh api --paginate "repos/OWNER/REPO/pulls?$open" > "$tmp/pulls" &&
+    jq -es add "$tmp/issues" "$tmp/pulls" > "$tmp/items" &&
+    factory summary < "$tmp/items"
+)
 ```
 
-To [sum up every project](projects.md#sum-up-every-project), run this in the folder with
-`projects.toml`. The summary names projects that couldn't be read:
+To [sum up every project](projects.md#sum-up-every-project), run this in the folder
+with `projects.toml`. The summary marks a project as unread if either download
+fails, even after some pages arrived.
 
 ```sh
-open="state=open&per_page=100&sort=created&direction=asc"
-rm -rf /tmp/summary && mkdir -p /tmp/summary/lists
-factory projects | cut -d, -f1 | while read -r repo; do
-  name=$(echo "$repo" | tr / +)
-  gh api "repos/$repo/issues?$open&labels=ready" > /tmp/summary/ready.json < /dev/null &&
-    gh api "repos/$repo/pulls?$open" > /tmp/summary/pulls.json < /dev/null &&
-    jq -s --arg repo "$repo" '{($repo): add}' \
-      /tmp/summary/ready.json /tmp/summary/pulls.json > "/tmp/summary/lists/$name.json" ||
-    rm -f "/tmp/summary/lists/$name.json"
-done
-jq -s add /tmp/summary/lists/*.json | factory summary --projects
+(
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  open="state=open&per_page=100&sort=created&direction=asc"
+  factory projects > "$tmp/projects" || exit 1
+  while IFS=, read -r repo rest; do
+    gh api --paginate "repos/$repo/issues?$open&labels=ready" > "$tmp/issues" < /dev/null &&
+      gh api --paginate "repos/$repo/pulls?$open" > "$tmp/pulls" < /dev/null ||
+      continue
+    jq -s --arg repo "$repo" '{($repo): add}' "$tmp/issues" "$tmp/pulls" || exit 1
+  done < "$tmp/projects" > "$tmp/lists"
+  jq -s 'add // {}' "$tmp/lists" > "$tmp/items" &&
+    factory summary --projects < "$tmp/items"
+)
 ```
 
 ### `factory history`
