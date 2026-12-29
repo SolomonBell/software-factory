@@ -245,7 +245,7 @@ def run_docs(args, commands: markdown.Commands) -> list[str]:
 
 
 def run_task(args) -> list[str]:
-    ready = task.from_issue(json.load(sys.stdin))
+    ready = task.from_issue(queue_snapshot.read(sys.stdin))
     print(f"# {ready.number}: {ready.title}\n\n## Goal\n\n{ready.goal}\n")
     print(f"## Done means\n\n{ready.done}\n")
     print(f"## Do not touch\n\n{ready.avoid or 'Nothing listed.'}")
@@ -563,7 +563,7 @@ def _page_of_all(args, listed: list[projects.Project]) -> str:
 def run_summary(args) -> list[str]:
     if args.projects and args.project:
         return ["--projects sums up every project, so it can't be used with --project"]
-    items = json.load(sys.stdin)
+    items = queue_snapshot.read(sys.stdin)
     if args.projects:
         return _summary_of_all(args.root, items, args.recovery)
     name = projects.log_name(args.root, args.project)

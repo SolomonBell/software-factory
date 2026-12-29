@@ -220,3 +220,34 @@ def test_pull_numbers_are_local_to_a_project(tmp_path):
     }
     items = {"me/game": [game], "me/factory": [home]}
     assert queue_snapshot.prepare(tmp_path, items, None, fresh=False) == items
+
+
+@pytest.mark.parametrize(
+    ("command", "raw"),
+    [
+        (["task"], '{"author_association":"NONE",' + json.dumps(issue())[1:]),
+        (
+            ["task"],
+            json.dumps(issue()).replace('"name":', '"name":"private-marker","name":'),
+        ),
+        (["summary"], '[{"draft":true,"draft":false,"title":"private-marker"}]'),
+        (
+            ["summary", "--projects"],
+            '{"me/game":[{"title":"private-marker"}],"me/game":[]}',
+        ),
+        (["summary"], '{"private-marker":'),
+        (["task"], '{"private-marker":NaN,' + json.dumps(issue())[1:]),
+        (["task"], "[" * 10000 + "]" * 10000),
+    ],
+)
+def test_ambiguous_input_cannot_produce_task_or_summary(
+    tmp_path, monkeypatch, capsys, command, raw
+):
+    listed(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.stdin", io.StringIO(raw))
+    assert main(command) == 1
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "refresh GitHub lists" in err
+    assert "private-marker" not in err
