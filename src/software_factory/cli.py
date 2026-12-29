@@ -329,6 +329,9 @@ def _add_log(add: Add) -> None:
     _add_root(day)
     _add_project(day)
     day.add_argument(
+        "--recovery", action="store_true", help="include shared queue claim timing"
+    )
+    day.add_argument(
         "--projects",
         action="store_true",
         help="sum up all of projects.toml, given the same JSON object as "

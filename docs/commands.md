@@ -153,6 +153,11 @@ Get a short message about the last 24 hours: what is ready for your yes, waits f
 is unfinished. A pull request that undoes a broken change comes first. Factory pull requests
 that have been open for longer are listed too. It only prints, and sends nothing.
 
+Add `--recovery` to include a shared queue snapshot in UTC, including with
+`--project` or `--projects`. A heartbeat renews ownership without recording task
+progress. Expiry permits another eligible claim subject to schedule and pause
+rules. A stop releases the claim. This option never starts or stops a worker.
+
 It reads what the command before the `|` prints, and needs `gh` and `jq` like the dashboard:
 
 ```sh
