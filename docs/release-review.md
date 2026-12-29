@@ -43,7 +43,10 @@ a local origin/main reference, installs the factory, runs check and doctor,
 repeats the update and removes the installation. A user-owned marker must survive.
 A failing command or changed resource stops the check. Save the returned filename,
 digest, file count and lifecycle result with the candidate commit. The digest
-identifies the tested file. A fresh build can have a different digest.
+identifies the tested file: the check verifies and installs the same temporary
+copy under the original wheel filename. A later build at the original path is
+not covered by this result. The check fails if the staged copy changes during
+verification or the lifecycle. A fresh build can have a different digest.
 
 5. Repeat on supported Python versions and an owner's target OS before claiming
    compatibility there. Record any skipped tests and the tools they require.
@@ -112,3 +115,4 @@ behavior. Use synthetic data for the demo.
   Neither a release nor a production rollout is authorized by this checklist.
 
 For an offline demonstration, follow the [queue recovery case study](engineering-case-study.md).
+
