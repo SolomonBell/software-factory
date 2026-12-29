@@ -9,6 +9,8 @@ from pathlib import Path
 from random import Random
 from statistics import mean, median
 
+from software_factory import paired_html
+
 ARMS = ("baseline", "factory")
 OUTCOMES = {"pass", "fail", "timeout", "error"}
 
@@ -197,7 +199,10 @@ def main(argv=None):
     parser.add_argument(
         "--legacy", action="store_true", help="score an entire older untagged file"
     )
+    parser.add_argument("--html", action="store_true", help="render an offline report")
     args = parser.parse_args(argv)
+    if args.html and (args.remaining or args.results is None):
+        parser.error("--html requires a complete results file")
     if args.legacy and (args.remaining or args.results is None):
         parser.error("--legacy only supports scoring complete results")
     if args.remaining and args.results is None:
@@ -220,7 +225,16 @@ def main(argv=None):
             for trial in remaining(spec, rows):
                 print(json.dumps(trial))
         else:
-            print(json.dumps(compare(spec, rows, legacy=args.legacy), indent=2))
+            report = compare(spec, rows, legacy=args.legacy)
+            if args.html:
+                simulated = (
+                    spec.get("simulated") is True
+                    or spec["model"].lower() == "fixture"
+                    or spec["study"].lower() in {"simulated", "synthetic"}
+                )
+                print(paired_html.page(report, simulated))
+            else:
+                print(json.dumps(report, indent=2))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

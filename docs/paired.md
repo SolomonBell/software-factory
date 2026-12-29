@@ -96,3 +96,21 @@ verify its original configuration independently, then use
 The report returns a null `plan_id` because the assignment cannot be verified.
 Partial legacy files cannot be resumed automatically. Never add a new plan ID
 to old observations or combine rows from different plans.
+
+## Read a private comparison offline
+
+After completing the simulated study above, run
+
+```sh
+python -m software_factory.paired study.json observed.jsonl --html > comparison.html
+```
+
+Choose a new output filename and check the exit status before opening it.
+The self-contained page shows aggregate outcomes, timing, token coverage and
+the task-level sign test. It omits study identifiers, task text, prompts and
+model names. Keep the page private because aggregate results can be sensitive.
+
+Set `"simulated": true` in new synthetic studies **before** generating the plan.
+The example study names `simulated` and `synthetic` and the model name `fixture`
+also trigger the simulation notice. Otherwise the page marks the supplied
+observations as unverified. A valid plan cannot establish the origin of the data.
