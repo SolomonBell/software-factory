@@ -123,28 +123,39 @@ give it. To make that file, you need [`gh`](https://cli.github.com), signed in, 
 [`jq`](https://jqlang.org). Write your repo for `OWNER/REPO`:
 
 ```sh
-gh api --paginate \
-  "repos/OWNER/REPO/pulls?state=all&per_page=100&sort=created&direction=asc" > pages.json &&
-  jq -s add pages.json > pulls.json &&
-  factory dashboard --pulls pulls.json --out page.html
+(
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  gh api --paginate \
+    "repos/OWNER/REPO/pulls?state=all&per_page=100&sort=created&direction=asc" > "$tmp/pages" &&
+    jq -s add "$tmp/pages" > "$tmp/pulls" &&
+    factory dashboard --pulls "$tmp/pulls" --out page.html
+)
 ```
 
-Without `state=all`, GitHub lists only the open ones.
+Without `state=all`, GitHub lists only open pull requests. These examples
+remove the raw GitHub exports on exit. Keep the resulting `page.html` private.
 
-For every project, make one file with all their lists:
+For several projects, use the following command. A failed download skips the
+whole project’s pull statistics and prints its name to standard error. Missing
+statistics do not imply zero merges. Other projects and log data remain visible.
 
 ```sh
-all="state=all&per_page=100&sort=created&direction=asc"
-rm -rf /tmp/dashboard && mkdir -p /tmp/dashboard/lists
-factory projects | cut -d, -f1 | while read -r repo; do
-  name=$(echo "$repo" | tr / +)
-  gh api --paginate "repos/$repo/pulls?$all" > /tmp/dashboard/pages.json < /dev/null &&
-    jq -s --arg repo "$repo" '{($repo): add}' \
-      /tmp/dashboard/pages.json > "/tmp/dashboard/lists/$name.json" ||
-    rm -f "/tmp/dashboard/lists/$name.json"
-done
-jq -s add /tmp/dashboard/lists/*.json > /tmp/dashboard/pulls.json &&
-  factory dashboard --projects --pulls /tmp/dashboard/pulls.json --out page.html
+(
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  all="state=all&per_page=100&sort=created&direction=asc"
+  factory projects > "$tmp/projects" || exit 1
+  while IFS=, read -r repo rest; do
+    if gh api --paginate "repos/$repo/pulls?$all" > "$tmp/pages" < /dev/null; then
+      jq -s --arg repo "$repo" '{($repo): add}' "$tmp/pages" || exit 1
+    else
+      echo "Pull statistics unavailable for $repo" >&2
+    fi
+  done < "$tmp/projects" > "$tmp/lists"
+  jq -s 'add // {}' "$tmp/lists" > "$tmp/pulls" &&
+    factory dashboard --projects --pulls "$tmp/pulls" --out page.html
+)
 ```
 
 ### `factory summary`
