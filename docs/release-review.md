@@ -31,7 +31,13 @@ python tools/check_release.py "$out"/*.whl
 
 Run this only on your own trusted wheel. The tool compares the packaged Python
 modules, agent definitions, skills, specialist files, checks and issue forms with
-the source tree. It installs the local wheel in a temporary environment without
+the source tree. It rejects unexpected files before installation, allowing
+only the known packaging metadata alongside those resources. This checks file
+names and expected resource bytes. It does not authenticate metadata or prove
+a wheel is safe. If an old module remains in a build directory, rebuild from
+a clean checkout and review the new artifact.
+
+The check installs the local wheel in a temporary environment without
 downloading dependencies. It then creates a throwaway Git repository, models
 a local origin/main reference, installs the factory, runs check and doctor,
 repeats the update and removes the installation. A user-owned marker must survive.
