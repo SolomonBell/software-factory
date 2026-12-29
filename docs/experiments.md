@@ -162,6 +162,11 @@ Only the `score` is required in the result:
 {"score": 4.2, "details": {"answers per second": 900}, "mistakes": ["Worse for children"]}
 ```
 
+Each JSON field must appear once. A repeated field makes the command result
+a failed attempt. If a saved record is ambiguous or contains a negative duration,
+model size or seed, the factory stops and identifies the line. Scores can be
+negative. Restore damaged records from a verified copy before resuming.
+
 - **Use the seed in the same way for every choice.** For example, seed 0 always holds back the
   same part of the data. Otherwise, comparing repeat by repeat means nothing.
 - **Name at most ten mistakes.** If you count one, end it with "(3 times)", such as "3 read as 8
