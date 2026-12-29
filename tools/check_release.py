@@ -6,9 +6,10 @@ import json
 import os
 import subprocess
 import tempfile
+import tomllib
 import venv
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 
 def resources(source):
@@ -29,17 +30,40 @@ def resources(source):
     return files
 
 
+class BundleError(ValueError):
+    """A fixed diagnostic safe to print without paths or archive contents."""
+
+
+def _metadata(source):
+    with (source / "pyproject.toml").open("rb") as stream:
+        version = tomllib.load(stream)["project"]["version"]
+    prefix = f"software_factory-{version}.dist-info/"
+    return {
+        prefix + name
+        for name in (
+            "METADATA",
+            "WHEEL",
+            "RECORD",
+            "entry_points.txt",
+            "top_level.txt",
+            "licenses/LICENSE",
+        )
+    }
+
+
 def verify_bundle(wheel, source):
     expected = resources(source)
     with ZipFile(wheel) as archive:
         names = archive.namelist()
         if len(names) != len(set(names)):
-            raise ValueError("duplicate wheel entries")
-        if missing := expected.keys() - set(names):
-            raise ValueError(f"missing package file {min(missing)}")
+            raise BundleError("duplicate wheel entries")
+        if expected.keys() - set(names):
+            raise BundleError("missing wheel resources")
+        if set(names) - expected.keys() - _metadata(source):
+            raise BundleError("unexpected wheel content")
         for name, path in expected.items():
             if archive.read(name) != path.read_bytes():
-                raise ValueError(f"different package file {name}")
+                raise BundleError("different wheel resource contents")
     return len(expected)
 
 
@@ -114,6 +138,7 @@ def check(wheel, source):
                 wheel.resolve(),
             ],
             cwd=folder,
+            capture_output=True,
             check=True,
             timeout=120,
         )
@@ -126,11 +151,19 @@ def check(wheel, source):
     }
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wheel", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         print(json.dumps(check(args.wheel, Path(__file__).resolve().parents[1])))
-    except subprocess.CalledProcessError as error:
-        parser.error(f"{error} {error.stderr or ''}")
+    except BundleError as error:
+        parser.error(str(error))
+    except BadZipFile:
+        parser.error("invalid wheel archive")
+    except (OSError, subprocess.SubprocessError, ValueError, RuntimeError):
+        parser.error("wheel verification or offline lifecycle failed")
+
+
+if __name__ == "__main__":
+    main()
