@@ -33,6 +33,7 @@ from software_factory import (
     projects,
     pulls,
     queue,
+    queue_snapshot,
     report,
     review,
     runlog,
@@ -306,6 +307,7 @@ def run_next(args) -> list[str]:
         return [f"the input must be {wanted}"]
     project = None
     try:
+        items = queue_snapshot.prepare(args.root, items, _now(), args.name is None)
         if args.projects:
             run, project, picked = runs.claim_in_projects(
                 args.root,
