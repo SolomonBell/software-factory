@@ -194,3 +194,64 @@ def test_remaining_cli_validates_before_output(tmp_path, capsys):
     captured = capsys.readouterr()
     assert captured.out == "" and "duplicate" in captured.err
     assert file.read_text() == row * 2
+
+
+@pytest.mark.parametrize("operation", [paired.compare, paired.remaining])
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(seed=99),
+        dict(repeats=2),
+        dict(tasks=SPEC["tasks"] | {"c": "third"}),
+        dict(tasks={"a": "first", "b": "updated"}),
+        dict(grader="another revision"),
+    ],
+)
+def test_checkpoint_belongs_to_entire_study(operation, change):
+    rows = trials()
+    if operation is paired.remaining:
+        rows = [row for row in rows if row["task"] == "a"]
+    with pytest.raises(ValueError, match="differs"):
+        operation(SPEC | change, rows)
+
+
+def test_plan_identity_is_stable_and_does_not_export_metadata():
+    spec = SPEC | {"notes": {"private": "hidden-marker", "version": 1}}
+    other = dict(reversed(list(spec.items())))
+    other["tasks"] = dict(reversed(list(spec["tasks"].items())))
+    other["notes"] = {"version": 1, "private": "hidden-marker"}
+    rows = trials(spec)
+    assert "hidden-marker" not in json.dumps(rows)
+    assert paired.plan(spec) == paired.plan(other)
+    assert paired.compare(other, reversed(rows))["plan_id"] == rows[0]["plan_id"]
+
+
+def test_legacy_and_new_records_never_mix():
+    rows = trials()
+    del rows[0]["plan_id"]
+    for mode in (True, False):
+        with pytest.raises(ValueError):
+            paired.compare(SPEC, rows, legacy=mode)
+    with pytest.raises(ValueError, match="missing plan_id"):
+        paired.remaining(SPEC, rows)
+    for row in rows:
+        row.pop("plan_id", None)
+    assert paired.compare(SPEC, rows, legacy=True)["plan_id"] is None
+    with pytest.raises(ValueError, match="missing trials"):
+        paired.compare(SPEC, rows[:-1], legacy=True)
+
+
+def test_legacy_cli_does_not_resume(tmp_path, capsys):
+    spec = tmp_path / "study.json"
+    spec.write_text(json.dumps(SPEC))
+    file = tmp_path / "old.jsonl"
+    rows = trials()
+    for row in rows:
+        del row["plan_id"]
+    file.write_text("\n".join(map(json.dumps, rows)))
+    args = [str(spec), str(file), "--legacy"]
+    paired.main(args)
+    assert json.loads(capsys.readouterr().out)["plan_id"] is None
+    with pytest.raises(SystemExit):
+        paired.main(args + ["--remaining"])
+    assert not capsys.readouterr().out
