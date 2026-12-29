@@ -114,7 +114,10 @@ python -m software_factory.paired study.json observed.jsonl --html --out compari
 
 Choose a new output filename and check the exit status before opening it.
 The self-contained page shows aggregate outcomes, timing, token coverage and
-the task-level sign test. It omits study identifiers, task text, prompts and
+the task-level sign test. Wins and ties count distinct tasks. The table counts
+each attempt once as a pass, failure, timeout or error. Pass rates use all
+attempts in that arm and show two decimal places so one timeout stays visible
+even at 10,000 pairs. The page omits study identifiers, task text, prompts and
 model names. Keep the page private because aggregate results can be sensitive.
 
 Set `"simulated": true` in new synthetic studies **before** generating the plan.

@@ -53,3 +53,32 @@ def test_reject_incomplete_study_before_rendering(tmp_path, capsys, flags):
     with pytest.raises(SystemExit):
         render(tmp_path, SPEC, trials()[:-1], *flags)
     assert not capsys.readouterr().out
+
+
+def test_one_attempt_stays_visible_at_the_study_limit():
+    spec = SPEC | dict(repeats=5000, simulated=True)
+    rows = trials(spec)
+    for row in rows:
+        if row["arm"] == "factory":
+            row["outcome"] = "fail"
+    rows[0]["outcome"] = "timeout"
+    rows[1]["outcome"] = "pass"
+    rows[2]["outcome"] = "error"
+
+    report = paired.compare(spec, rows)
+    html = paired.paired_html.page(report, simulated=True)
+    assert "2 distinct tasks" in html
+    assert "Pass rate</th><td>99.99%</td><td>0.01%</td>" in html
+    assert "Passes</th><td>9,999</td><td>1</td>" in html
+    assert "Failures</th><td>0</td><td>9,998</td>" in html
+    assert "Timeouts</th><td>1</td><td>0</td>" in html
+    assert "Errors</th><td>0</td><td>1</td>" in html
+
+
+def test_single_timeout_distinguishes_otherwise_perfect_arms():
+    spec = SPEC | dict(repeats=1250, simulated=True)
+    rows = trials(spec)
+    rows[0]["outcome"] = "timeout"
+    html = paired.paired_html.page(paired.compare(spec, rows), simulated=True)
+    assert "Pass rate</th><td>99.96%</td><td>100.00%</td>" in html
+    assert "+0.04 percentage points" in html
