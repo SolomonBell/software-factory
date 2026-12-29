@@ -91,3 +91,23 @@ Stop the wrapper and return to the ordinary scheduled queue. Wait for the old
 claim to expire if it did not release cleanly. Do not rewrite the log, discard
 unfamiliar worktrees or force-push task branches. The existing schedule, pause
 issues and owner approvals remain in effect.
+
+## Run a crash drill
+
+With Git and the development install on macOS or Linux, run this from the checkout.
+
+```sh
+pytest -q -s tests/test_recovery.py -k foreground_command_crashes
+```
+
+The first worker commits a file on a temporary branch, pushes it to a local bare
+repository, switches away from the work and receives SIGKILL. The supervisor's
+retry delay is replaced by a test hook that reads the pushed commit ID. The
+replacement clones the branch into an empty directory and checks the file.
+The test compares the exact commit IDs and requires one simulated PR event.
+
+In the second case the hook removes the branch on the disposable remote.
+The replacement requests owner help and records zero PRs. Both cases should pass.
+The fresh clone is removed immediately. Pytest manages the temporary repositories.
+Repeat the command to run against new repositories. The worker and its publication
+decision are scripted. The Git operations, process death and supervisor are real.
