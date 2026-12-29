@@ -164,8 +164,12 @@ def run(root, role, task, names, execute=False, timeout=LIMIT):
     if _snapshot(root) != before:
         raise FactoryError("the branch or commit changed during execution")
     changed = git.run(root, "diff", "--name-only", "--no-renames", "-z", "HEAD")
+    # A restored worktree can hide an edit still staged for the next commit.
+    staged = git.run(
+        root, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD"
+    )
     new = git.run(root, "ls-files", "--others", "--exclude-standard", "-z")
-    paths = sorted(set((changed + new).split("\0")) - {""})
+    paths = sorted(set((changed + staged + new).split("\0")) - {""})
     if paths and role != "builder":
         raise FactoryError("a read-only role left changes")
     if any(rules.protects(path) for path in paths):
