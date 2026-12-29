@@ -250,7 +250,11 @@ def refuse_shared(folder: Path, plan: Plan) -> None:
     root = _root(folder)
     for one, other in itertools.product(plan.data, plan.test_data):
         first, second = (root / one).resolve(), (root / other).resolve()
-        if first.is_relative_to(second) or second.is_relative_to(first):
+        if (
+            first.is_relative_to(second)
+            or second.is_relative_to(first)
+            or (first.is_file() and second.is_file() and first.samefile(second))
+        ):
             raise ExperimentError(_shared(other))
 
 
@@ -282,7 +286,8 @@ def _stamp(root: Path, plan: Plan) -> list:
 
 def _data_files(root: Path, plan: Plan) -> list[tuple[str, Path]]:
     files: dict[str, Path] = {}
-    places: dict[str, set[Path]] = {DATA: set(), TEST_DATA: set()}
+    # Resolved paths catch symlinks but hard links have distinct paths.
+    training_files = set()
     for kind, names in ((DATA, plan.data), (TEST_DATA, plan.test_data)):
         for name in names:
             place = root / name
@@ -293,9 +298,12 @@ def _data_files(root: Path, plan: Plan) -> list[tuple[str, Path]]:
                 raise ExperimentError(f"the data {name} has no files")
             for path in found:
                 files[f"{kind} {name} {path.relative_to(place).as_posix()}"] = path
-                places[kind].add(path.resolve())
-    if both := places[DATA] & places[TEST_DATA]:
-        raise ExperimentError(_shared(min(both).name))
+                info = path.stat()
+                key = (info.st_dev, info.st_ino) if info.st_ino else path.resolve()
+                if kind == DATA:
+                    training_files.add(key)
+                elif key in training_files:
+                    raise ExperimentError(_shared(path.name))
     return sorted(files.items())
 
 
