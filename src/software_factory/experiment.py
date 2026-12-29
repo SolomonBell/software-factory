@@ -221,6 +221,18 @@ def simple_guess(tries: list[Try]) -> Try | None:
     return next((one for one in tries if one.simple), None)
 
 
+def result_json(text: str) -> object:
+    """Refuse ambiguous records in both command output and saved history."""
+
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("duplicate result field")
+        return fields
+
+    return json.loads(text, object_pairs_hook=unique)
+
+
 def load_results(folder: Path) -> list[Result]:
     path = folder / RESULTS
     try:
@@ -234,7 +246,7 @@ def load_results(folder: Path) -> list[Result]:
         if not line.strip():
             continue
         try:
-            results.append(_result(json.loads(line)))
+            results.append(_result(result_json(line)))
         except (TypeError, ValueError, RecursionError):
             raise ExperimentError(f"{path}, line {number} is not a result") from None
     return results
@@ -254,7 +266,10 @@ def save(folder: Path, result: Result) -> None:
 def _result(found: object) -> Result:
     if not isinstance(found, dict):
         raise ValueError
-    result = Result(**found | {"mistakes": tuple(found.get("mistakes", ()))})
+    mistakes = found.get("mistakes", [])
+    if not isinstance(mistakes, list):
+        raise ValueError
+    result = Result(**found | {"mistakes": tuple(mistakes)})
     texts = (
         *(result.id, result.name, result.why),
         *(result.data, result.kept, result.code, result.commit),
@@ -269,8 +284,11 @@ def _result(found: object) -> Result:
         and all(map(is_number, result.details.values()))
         and all(isinstance(text, str) for text in result.mistakes)
         and type(result.seed) is int
+        and result.seed >= 0
         and is_number(result.seconds)
+        and result.seconds >= 0
         and type(result.size) is int
+        and result.size >= 0
         and (result.status == DONE) == is_number(result.score)
     ):
         raise ValueError

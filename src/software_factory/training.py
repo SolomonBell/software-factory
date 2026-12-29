@@ -440,7 +440,7 @@ class _Invalid(ValueError):
 
 
 def _read(path: Path, seconds: float) -> _Outcome:
-    found = json.loads(path.read_text(encoding="utf-8"))
+    found = experiment.result_json(path.read_text(encoding="utf-8"))
     if not isinstance(found, dict) or not experiment.is_number(found.get("score")):
         raise _Invalid("the score is not a number")
     details, mistakes = found.get("details", {}), found.get("mistakes", [])

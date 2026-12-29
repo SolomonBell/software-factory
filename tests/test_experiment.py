@@ -1749,3 +1749,60 @@ def test_damaged_last_record_blocks_resume(project, trained, step, monkeypatch, 
     error = capsys.readouterr().err
     assert "line 6" in error and "private-marker" not in error
     assert path.read_bytes() == damaged
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"seconds": -3600},
+        {"seed": -1},
+        {"size": -1},
+        {"mistakes": "private-marker"},
+        {"mistakes": {"private-marker": 2}},
+    ],
+)
+def test_invalid_history_cannot_extend_budget(project, trained, bad, capsys):
+    rewrite(project, lambda row: row.update(bad))
+    before = results(project)
+    assert factory(project, "run", "--again") == 1
+    err = capsys.readouterr().err
+    assert "line 1 is not a result" in err and "private-marker" not in err
+    assert results(project) == before
+
+
+def test_zero_resources_and_negative_score_are_valid(project, trained):
+    rewrite(project, lambda row: row.update(seconds=0, size=0))
+    path = project / "height" / experiment.RESULTS
+    rows = results(project)
+    rows[0]["score"] = -2.5
+    path.write_text("\n".join(map(json.dumps, rows)))
+    saved = experiment.load_results(path.parent)
+    assert saved[0].score == -2.5
+    assert experiment.used_hours(saved) == 0
+
+
+def test_duplicate_history_fields_cannot_change_score(project, trained, capsys):
+    path = project / "height" / experiment.RESULTS
+    path.write_text('{"score": -1, ' + path.read_text()[1:])
+    assert factory(project, "compare") == 1
+    assert "line 1 is not a result" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        '{"score": 0, "score": 1}',
+        '{"score": 1, "details": {"private-marker": 0, "private-marker": 1}}',
+    ],
+)
+def test_repeated_command_result_fields_count_as_failed(project, payload):
+    commit(
+        project,
+        "train.py",
+        "import os, pathlib\n"
+        f'pathlib.Path(os.environ["FACTORY_RESULT"]).write_text({payload!r})',
+    )
+    assert factory(project, "run") == 0
+    for row in results(project):
+        assert row["status"] == "failed"
+        assert row["score"] is None and "private-marker" not in row["why"]
