@@ -1,3 +1,4 @@
+import hashlib
 import runpy
 import subprocess
 import sys
@@ -96,3 +97,77 @@ def test_failed_install_does_not_echo_subprocess_errors(monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert not out and "offline lifecycle failed" in err
     assert "private" not in err
+
+
+def test_install_and_digest_use_verified_copy_if_original_is_replaced(
+    tmp_path, monkeypatch
+):
+    wheel = tmp_path / "fixture.whl"
+    original = b"verified wheel"
+    wheel.write_bytes(original)
+    staged = []
+
+    def verify(path, source):
+        assert path != wheel and path.name == wheel.name
+        assert path.read_bytes() == original
+        staged.append(path)
+        wheel.write_bytes(b"new build")
+        return 12
+
+    def install(args, **kwargs):
+        path = Path(args[-1])
+        assert path == staged[0]
+        assert path.read_bytes() == original
+
+    globals_ = CHECK["check"].__globals__
+    monkeypatch.setitem(globals_, "verify_bundle", verify)
+    monkeypatch.setitem(globals_, "exercise", lambda *args: None)
+    monkeypatch.setattr(CHECK["venv"], "create", lambda *args, **kwargs: None)
+    monkeypatch.setattr(CHECK["subprocess"], "run", install)
+
+    result = CHECK["check"](wheel, ROOT)
+    assert result == {
+        "wheel": wheel.name,
+        "sha256": hashlib.sha256(original).hexdigest(),
+        "files_verified": 12,
+        "lifecycle": "passed",
+    }
+    assert wheel.read_bytes() == b"new build"
+    assert not staged[0].exists()
+
+
+@pytest.mark.parametrize("when", ["verify", "install", "exercise"])
+def test_changed_staged_wheel_fails(tmp_path, monkeypatch, when):
+    wheel = tmp_path / "fixture.whl"
+    wheel.write_bytes(b"verified wheel")
+    staged = []
+    calls = []
+
+    def verify(path, source):
+        staged.append(path)
+        calls.append("verify")
+        if when == "verify":
+            path.write_bytes(b"changed wheel")
+        return 12
+
+    def install(args, **kwargs):
+        calls.append("install")
+        if when == "install":
+            Path(args[-1]).write_bytes(b"changed wheel")
+
+    def exercise(*args):
+        calls.append("exercise")
+        if when == "exercise":
+            staged[0].write_bytes(b"changed wheel")
+
+    globals_ = CHECK["check"].__globals__
+    monkeypatch.setitem(globals_, "verify_bundle", verify)
+    monkeypatch.setitem(globals_, "exercise", exercise)
+    monkeypatch.setattr(CHECK["venv"], "create", lambda *args, **kwargs: None)
+    monkeypatch.setattr(CHECK["subprocess"], "run", install)
+
+    with pytest.raises(ValueError, match="staged wheel changed"):
+        CHECK["check"](wheel, ROOT)
+    expected = ["verify", "install", "exercise"]
+    assert calls == expected[: expected.index(when) + 1]
+    assert not staged[0].exists()

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -118,12 +119,24 @@ def exercise(folder, python):
 
 
 def check(wheel, source):
-    count = verify_bundle(wheel, source)
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
+        candidate = folder / "candidate"
+        candidate.mkdir()
+        staged = candidate / wheel.name
+        shutil.copyfile(wheel, staged)
+        digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+
+        def require_unchanged():
+            if hashlib.sha256(staged.read_bytes()).hexdigest() != digest:
+                raise BundleError("staged wheel changed during verification")
+
+        count = verify_bundle(staged, source)
+        require_unchanged()
         env = folder / "env"
         venv.create(env, with_pip=True)
         python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        require_unchanged()
         subprocess.run(
             [
                 python,
@@ -135,17 +148,19 @@ def check(wheel, source):
                 "--no-index",
                 "--no-deps",
                 "--quiet",
-                wheel.resolve(),
+                staged.resolve(),
             ],
             cwd=folder,
             capture_output=True,
             check=True,
             timeout=120,
         )
+        require_unchanged()
         exercise(folder, python)
+        require_unchanged()
     return {
         "wheel": wheel.name,
-        "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
+        "sha256": digest,
         "files_verified": count,
         "lifecycle": "passed",
     }
@@ -167,3 +182,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
