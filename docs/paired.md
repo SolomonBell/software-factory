@@ -81,3 +81,18 @@ observation file returns the whole plan. A complete file produces no rows.
 Reconcile any interrupted work that may have finished without a saved record
 before starting a replacement. Append verified observations to the original
 results file. Omit `--remaining` for scoring, which still requires all rows.
+
+## Identify a saved study
+
+Preserve the generated `plan_id` on each observation. It covers the complete
+study JSON and shuffled assignment, so a changed seed, repeat count or task
+list invalidates even a partially collected file. Whitespace and object key
+order do not matter. Store changing notes separately. The identifier detects
+accidental mismatches. It cannot certify that a trial was run honestly.
+
+Older files lack this identifier. For a complete, entirely untagged study,
+verify its original configuration independently, then use
+`python -m software_factory.paired study.json observed.jsonl --legacy`.
+The report returns a null `plan_id` because the assignment cannot be verified.
+Partial legacy files cannot be resumed automatically. Never add a new plan ID
+to old observations or combine rows from different plans.

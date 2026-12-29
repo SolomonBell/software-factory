@@ -1,6 +1,7 @@
 """Compare a frozen two-arm task set. No model calls or repository writes."""
 
 import argparse
+import hashlib
 import json
 import math
 from collections import Counter, defaultdict
@@ -61,8 +62,15 @@ def plan(spec):
                 )
             )
     rng.shuffle(pairs)
+    # Bind each observation to the full specification and realized assignment.
+    # Never copy free-form study metadata into the trial file.
+    order = [(pair["task"], pair["trial"]) for pair in pairs]
+    encoded = json.dumps(
+        [spec, order, ARMS], sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    plan_id = "v1-" + hashlib.sha256(encoded).hexdigest()
     return [
-        pair | {"arm": arm}
+        pair | {"arm": arm, "plan_id": plan_id}
         for i, pair in enumerate(pairs)
         for arm in (ARMS if i % 2 == 0 else ARMS[::-1])
     ]
@@ -72,12 +80,19 @@ def _key(row):
     return _text(row, "task"), _number(row, "trial", 1), _text(row, "arm")
 
 
-def _collect(spec, rows, *, partial=False):
+def _collect(spec, rows, *, partial=False, legacy=False):
     expected = {_key(row): row for row in plan(spec)}
+    if legacy:
+        for trial in expected.values():
+            del trial["plan_id"]
     results = {}
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("expected a trial object")
+        if legacy and "plan_id" in row:
+            raise ValueError("legacy scoring requires only untagged rows")
+        if not legacy and "plan_id" not in row:
+            raise ValueError("missing plan_id. Legacy rows cannot be resumed")
         key = _key(row)
         if key in results:
             raise ValueError(f"duplicate trial {key}")
@@ -137,9 +152,9 @@ def _sign(wins, losses):
     return min(1.0, 2 * tail / (2**n))
 
 
-def compare(spec, rows):
+def compare(spec, rows, *, legacy=False):
     """Every task has equal weight, even when there are repeated attempts."""
-    results = _collect(spec, rows)
+    results = _collect(spec, rows, legacy=legacy)
     deltas = defaultdict(int)
     arms = {arm: [] for arm in ARMS}
     for (task, _, arm), row in results.items():
@@ -150,6 +165,7 @@ def compare(spec, rows):
     losses = sum(v < 0 for v in gains.values())
     return {
         "study": spec["study"],
+        "plan_id": next(iter(results.values())).get("plan_id"),
         "distinct_tasks": len(gains),
         "factory_wins": wins,
         "baseline_wins": losses,
@@ -178,7 +194,12 @@ def main(argv=None):
         action="store_true",
         help="print unobserved trials from a partial results file",
     )
+    parser.add_argument(
+        "--legacy", action="store_true", help="score an entire older untagged file"
+    )
     args = parser.parse_args(argv)
+    if args.legacy and (args.remaining or args.results is None):
+        parser.error("--legacy only supports scoring complete results")
     if args.remaining and args.results is None:
         parser.error("--remaining needs a results file")
     try:
@@ -199,7 +220,7 @@ def main(argv=None):
             for trial in remaining(spec, rows):
                 print(json.dumps(trial))
         else:
-            print(json.dumps(compare(spec, rows), indent=2))
+            print(json.dumps(compare(spec, rows, legacy=args.legacy), indent=2))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
