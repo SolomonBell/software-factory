@@ -26,7 +26,10 @@ def read(stream):
 def _issue(item):
     labels = item["labels"]
     if (
-        not isinstance(labels, list)
+        item.get("state") != "open"
+        or not isinstance(item.get("title"), str)
+        or not item["title"].strip()
+        or not isinstance(labels, list)
         or any(
             not isinstance(label, dict)
             or not isinstance(label.get("name"), str)
@@ -68,6 +71,7 @@ def _pull(item, project):
 def _validate(items, project):
     if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
         raise SettingsError("expected a list of GitHub items")
+    issues = {}
     for item in items:
         if "head" in item or "base" in item:
             _pull(item, project)
@@ -77,6 +81,8 @@ def _validate(items, project):
             )
         else:
             _issue(item)
+            if issues.setdefault(item["number"], item) != item:
+                raise SettingsError("conflicting issue records; refresh GitHub lists")
 
 
 def prepare(root, items, now, fresh):
