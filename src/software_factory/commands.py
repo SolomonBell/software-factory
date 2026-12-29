@@ -514,19 +514,25 @@ def run_summary(args) -> list[str]:
         return ["--projects sums up every project, so it can't be used with --project"]
     items = json.load(sys.stdin)
     if args.projects:
-        return _summary_of_all(args.root, items)
+        return _summary_of_all(args.root, items, args.recovery)
     name = projects.log_name(args.root, args.project)
-    _print_safely(summary.text(items, runlog.read(args.root), _now(), name))
+    log, now = runlog.read(args.root), _now()
+    _print_safely(summary.text(items, log, now, name))
+    if args.recovery:
+        _print_safely(summary.claim_status(log, now))
     return []
 
 
-def _summary_of_all(root: Path, lists: object) -> list[str]:
+def _summary_of_all(root: Path, lists: object, recovery: bool) -> list[str]:
     if not isinstance(lists, dict):
         return ["the input must be an object with a list for each project"]
     found = projects.load(root)
     if found is None:
         return [f"no {projects.FILENAME} in {root}"]
-    _print_safely(summary.text_of_all(lists, found, runlog.read(root), _now()))
+    log, now = runlog.read(root), _now()
+    _print_safely(summary.text_of_all(lists, found, log, now))
+    if recovery:
+        _print_safely(summary.claim_status(log, now))
     return []
 
 

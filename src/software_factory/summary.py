@@ -1,7 +1,7 @@
 """Turns a night of work into one short message for the owner."""
 
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from software_factory import queue, runlog, task
 from software_factory.projects import FILENAME, Project
@@ -246,3 +246,24 @@ def _needs_owner(issue: dict) -> bool:
 def _line(number: int, titled: dict, pull: dict | None = None) -> str:
     link = f" {pull['html_url']}" if pull else ""
     return f"#{number}: {titled['title']}{link}"
+
+
+def claim_status(log: list[Entry], now: datetime) -> str:
+    """Describe shared ownership without including project or worker identifiers."""
+    if not log:
+        return "Queue · No activity recorded."
+    last = log[-1]
+    at = last.at.astimezone(UTC)
+    if last.event == runlog.STOP:
+        return f"Queue · Stopped at {at.isoformat()}. Claim released."
+    managed = last.run.startswith(queue.MANAGED)
+    deadline = at + (queue.LEASE if managed else queue.SILENCE)
+    mode = "Supervised" if managed else "Standard"
+    status = "expired" if queue.expired(last, now) else "expires unless renewed"
+    activity = "Last activity"
+    if last.event == "heartbeat":
+        activity = "Heartbeat only, progress unconfirmed"
+    return (
+        f"Queue · {mode}. {activity} at {at.isoformat()}. "
+        f"Claim {status} at {deadline.isoformat()}. Schedule and pauses apply."
+    )

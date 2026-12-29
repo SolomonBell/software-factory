@@ -649,3 +649,37 @@ def test_the_docs_show_the_summary_of_every_project():
     ]
     found = projects.parse(tomllib.loads(listing))
     assert text_of_all(lists, found, entries, NOW) + "\n" == output
+
+
+@pytest.mark.parametrize("run,minutes", [("supervised-private", 15), ("private", 120)])
+def test_recovery_summary_uses_shared_deadline(run, minutes):
+    from software_factory.summary import claim_status
+
+    entries = [Entry(NOW, run, "build", 9, "private/project")]
+    deadline = NOW + minutes * MINUTE
+    active = claim_status(entries, deadline - MINUTE)
+    assert "expires unless renewed" in active and deadline.isoformat() in active
+    assert "private" not in active
+    assert "expired" in claim_status(entries, deadline)
+    entries.append(Entry(deadline, run, "stop"))
+    assert "released" in claim_status(entries, deadline)
+    assert "No activity" in claim_status([], NOW)
+
+
+def test_recovery_option_across_projects(monkeypatch, capsys, tmp_path):
+    listed(tmp_path)
+    entries = [
+        log(3, project="me/game"),
+        log(None, "heartbeat", MINUTE, "supervised-secret"),
+    ]
+    code, out, err = summed(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        {"me/factory": [], "me/game": []},
+        entries,
+        "--recovery",
+    )
+    assert (code, err) == (0, "")
+    assert out.count("Queue ·") == 1 and "progress unconfirmed" in out
+    assert "secret" not in out and (NOW + 14 * MINUTE).isoformat() in out
