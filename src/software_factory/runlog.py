@@ -20,6 +20,7 @@ FILENAME = "log.jsonl"
 # Vercel publishes every branch unless a file on the branch says no.
 OFFLINE = ("vercel.json", '{"git": {"deploymentEnabled": false}}\n')
 TRIES = 5
+REMOTE_TIMEOUT = 45
 
 START = "start"
 BUILD = "build"
@@ -74,10 +75,23 @@ def append(root: Path, make: Callable[[list[Entry]], Entry]) -> Entry:
 
 
 def _read(root: Path) -> tuple[list[Entry], str | None]:
-    if not git.run(root, "ls-remote", "origin", REF).strip():
+    advertised = git.run(
+        root, "ls-remote", "origin", REF, timeout=REMOTE_TIMEOUT
+    ).strip()
+    if not advertised:
         return [], None
-    git.run(root, "fetch", "--quiet", "origin", REF)
-    parent = git.run(root, "rev-parse", "FETCH_HEAD").strip()
+    # A supervisor and its worker can fetch concurrently. Pin the exact
+    # advertised commit rather than sharing a mutable FETCH_HEAD.
+    parent = advertised.split()[0]
+    git.run(
+        root,
+        "fetch",
+        "--quiet",
+        "--no-write-fetch-head",
+        "origin",
+        parent,
+        timeout=REMOTE_TIMEOUT,
+    )
     text = git.run(root, "show", f"{parent}:{FILENAME}")
     try:
         entries = [_parse(line) for line in text.splitlines()]
@@ -136,10 +150,14 @@ def _push(root: Path, entries: list[Entry], parent: str | None) -> bool:
     message = f"Run {last.run}:{about} {last.event}"
     commit = git.run(root, "commit-tree", tree, *parents, "-m", message).strip()
     try:
-        git.run(root, "push", "--quiet", "origin", f"{commit}:{REF}")
+        git.run(
+            root, "push", "--quiet", "origin", f"{commit}:{REF}", timeout=REMOTE_TIMEOUT
+        )
     except git.GitError:
         # Only another run's entry is worth a retry.
-        newest = git.run(root, "ls-remote", "origin", REF).split()
+        newest = git.run(
+            root, "ls-remote", "origin", REF, timeout=REMOTE_TIMEOUT
+        ).split()
         if (newest[0] if newest else None) == parent:
             raise
         return bool(newest) and newest[0] == commit

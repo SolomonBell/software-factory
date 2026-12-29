@@ -1,5 +1,7 @@
 """Starts and records runs, always through the run log."""
 
+import os
+import re
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -27,7 +29,9 @@ def claim(
             items, entries, run, now, hours, ignore_schedule, beside
         )
 
-    run, (_, picked) = _claim(root, choose, run, ignore_schedule, beside is None)
+    run, (_, picked) = _claim(
+        root, choose, run, ignore_schedule, beside is None, {None: items}
+    )
     return run, picked
 
 
@@ -52,30 +56,106 @@ def claim_in_projects(
         )
         return projects.log_name(root, found.name), picked
 
-    run, (name, picked) = _claim(root, choose, run, ignore_schedule, beside is None)
+    supplied = {key.lower(): value for key, value in lists.items()}
+    if len(supplied) != len(lists):
+        raise settings.SettingsError(["a project is given twice"])
+    home_name = next((p.name.lower() for p in listed if p.home), None)
+    if home_name not in supplied:
+        # Let pick_project report the unavailable home before any reconciliation.
+        supplied = {}
+    inputs = {
+        None if project.home else project.name: supplied.get(project.name.lower(), [])
+        for project in listed
+        if not project.paused
+    }
+    run, (name, picked) = _claim(
+        root, choose, run, ignore_schedule, beside is None, inputs
+    )
     home = next(project.name for project in listed if project.home)
     return run, name or home, picked
 
 
+def _published(inputs):
+    """Only fresh GitHub evidence of a same-repo, open PR targeting main."""
+    for name, items in inputs.items():
+        for item in items:
+            if "head" not in item or item.get("state") != "open":
+                continue
+            base = item["base"]
+            if base.get("ref") != "main" or item.get("draft") is not False:
+                continue
+            if name and base["repo"].get("full_name", "").lower() != name.lower():
+                continue
+            branch = queue.branch_of(item)
+            match = re.fullmatch(r"claude/factory-([1-9][0-9]*)", branch or "")
+            if match:
+                yield name, int(match[1])
+
+
+def _repair(root, run, inputs):
+    """Recover the missing receipt after PR creation, without publishing again."""
+
+    class Skip(Exception):
+        pass
+
+    opened = set(_published(inputs))
+    if not opened:
+        return
+
+    def receipt(entries):
+        now = datetime.now(UTC)
+        queue._check_other_runs(entries, run, now)
+        for name, number in opened:
+            here = runlog.of(entries, name)
+            history = queue.since_last_result(here, number)
+            if not history or history[-1].event != "publish" or history[-1].run == run:
+                continue
+            if any(e.event == runlog.START for e in history):
+                return Entry(now, run, "pull-request", number, name)
+        raise Skip
+
+    for _ in range(len(opened)):
+        try:
+            runlog.append(root, receipt)
+        except Skip:
+            break
+
+
 def _claim(
-    root: Path, choose: Callable, run: str | None, ignore_schedule: bool, ends: bool
+    root: Path,
+    choose: Callable,
+    run: str | None,
+    ignore_schedule: bool,
+    ends: bool,
+    inputs: dict[str | None, list[dict]],
 ) -> tuple[str, tuple[str | None, Pick]]:
     now = datetime.now(UTC)
-    run = run or f"{now:%Y%m%d-%H%M}-{secrets.token_hex(2)}"
+    managed = os.environ.get("FACTORY_SUPERVISED_RUN")
+    if managed and (
+        not managed.startswith(queue.MANAGED) or run not in (None, managed)
+    ):
+        raise Stop("the supervisor owns a different run")
+    fresh = run is None
+    run = managed or run or f"{now:%Y%m%d-%H%M}-{secrets.token_hex(6)}"
     # Even then the file matters, because it sets the time zone for a pause.
     if ignore_schedule and not (root / schedule.FILENAME).exists():
         hours = None
     else:
         hours = schedule.load(root)
+    if managed and ignore_schedule:
+        raise Stop("supervised runs must follow the schedule")
     chosen = None
 
     def start(entries):
-        nonlocal chosen
+        nonlocal chosen, now
+        now = datetime.now(UTC)
         chosen = choose(entries, run, now, hours)
         name, picked = chosen
         return Entry(now, run, runlog.START, picked.task, name)
 
     try:
+        if fresh:
+            _repair(root, run, inputs)
         runlog.append(root, start)
     except Stop:
         if ends:
@@ -98,6 +178,10 @@ def record(
 
     def entry(entries):
         queue.check_owner(entries, run, number, name)
+        if run.startswith(queue.MANAGED) and queue.expired(
+            entries[-1], datetime.now(UTC)
+        ):
+            raise Stop("the supervised claim has expired")
         if event in (runlog.BUILD, "check", "review"):
             queue.check_rounds(entries, number, name)
         now = datetime.now(UTC)

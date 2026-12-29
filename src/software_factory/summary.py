@@ -224,7 +224,7 @@ def _given_up(
 
 def _working_run(log: list[Entry], now: datetime) -> str | None:
     """The run that is still working, by the same rule as the queue's."""
-    if not log or log[-1].event == runlog.STOP or now - log[-1].at >= queue.SILENCE:
+    if not log or log[-1].event == runlog.STOP or queue.expired(log[-1], now):
         return None
     return log[-1].run
 

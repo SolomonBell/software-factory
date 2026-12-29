@@ -18,6 +18,15 @@ UNDO = "claude/factory-undo-"  # The start of a branch that undoes a change.
 # A run that hits the usage limit can't say so. It counts as over once it has
 # been silent for longer than any one step should take.
 SILENCE = timedelta(hours=2)
+MANAGED = "supervised-"
+LEASE = timedelta(minutes=15)
+
+
+def expired(last: Entry, now: datetime) -> bool:
+    """Old coordinators have no watchdog and need the original grace period."""
+    limit = LEASE if last.run.startswith(MANAGED) else SILENCE
+    return now - last.at >= limit
+
 
 # A task that keeps getting cut off could otherwise use up every night.
 MAX_ATTEMPTS = 5
@@ -312,7 +321,10 @@ def _check_other_runs(entries: list[Entry], run: str, now: datetime) -> None:
     if not entries:
         return
     last = entries[-1]
-    is_over = last.event == runlog.STOP or now - last.at >= SILENCE
+    is_over = last.event == runlog.STOP or expired(last, now)
+    if run.startswith(MANAGED) and any(e.run == run for e in entries):
+        if last.run != run or is_over:
+            raise Stop(f"supervised run {run} has expired or been replaced")
     if last.run != run and not is_over:
         raise Stop(f"run {last.run} is still working")
 

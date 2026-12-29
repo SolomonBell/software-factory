@@ -98,12 +98,18 @@ versions of the project.
 requests start from the same `main` and usually change the README, so the ones that are merged later can
 need a small fix.
 
-**Two hours of silence.** A run that hits the usage limit is cut off and can't say so. Claude can wake
+**Hosted runs and two hours of silence.** A run that hits the usage limit is cut off and can't say so. Claude can wake
 the same run after the limit's reset. That has worked twice, on December 26 and 27, 2026. No finished
 work was lost, but two reviews had to start again. If a run doesn't come back, another one may take over
 after two hours without a log entry. If the old run is still alive, its next `factory record` fails,
 which tells it to stop. So far, that has happened only with [a run that was
 slow](decisions.md#a-slow-builder-was-taken-for-a-dead-run), and not with one that was really cut off.
+
+**Supervised local runs.** The [optional supervisor](recovery.md) starts each
+foreground command in its own process group. It renews a 15-minute claim every
+three minutes. On a crash it checks the log, stops remaining children and retries
+unfinished work within a budget. The queue can repair a missing PR receipt after
+a crash between publication and logging.
 
 **Hours and limits.** A run can't see how much Claude usage is left. So the schedule sets hours and a
 number of tasks per night, which leaves usage for the owner. The last nights before the weekly reset can

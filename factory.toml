@@ -31,6 +31,7 @@ protected_paths = [
     "src/software_factory/plan.py",
     "src/software_factory/projects.py",
     "src/software_factory/queue.py",
+    "src/software_factory/recovery.py",
     "src/software_factory/review.py",
     "src/software_factory/runlog.py",
     "src/software_factory/runs.py",
