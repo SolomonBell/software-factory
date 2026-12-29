@@ -112,5 +112,8 @@ model names. Keep the page private because aggregate results can be sensitive.
 
 Set `"simulated": true` in new synthetic studies **before** generating the plan.
 The example study names `simulated` and `synthetic` and the model name `fixture`
-also trigger the simulation notice. Otherwise the page marks the supplied
-observations as unverified. A valid plan cannot establish the origin of the data.
+also trigger the simulation notice, ignoring capitalization and surrounding
+whitespace. The JSON report records the same classification in `origin`, either
+`"simulated"` or `"unverified"`. This applies to legacy reports too, where
+`plan_id` remains null. A matching plan ID cannot prove that a provider ran.
+Keep these fields with the metrics when exporting results.

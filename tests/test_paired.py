@@ -277,3 +277,33 @@ def test_sign_test_at_study_limit():
     assert paired._sign(4999, 5001) == (2**10000 - comb(10000, 5000)) / 2**10000
     assert paired._sign(9999, 1) == paired._sign(1, 9999)
     assert paired._sign(99, 1) == 202 / 2**100
+
+
+@pytest.mark.parametrize(
+    ("marker", "origin"),
+    [
+        ({"simulated": True}, "simulated"),
+        ({"model": " Fixture "}, "simulated"),
+        ({"study": "SIMULATED"}, "simulated"),
+        ({"study": "synthetic", "simulated": False}, "simulated"),
+        ({"simulated": False}, "unverified"),
+        ({}, "unverified"),
+    ],
+)
+@pytest.mark.parametrize("legacy", [False, True])
+def test_json_origin(tmp_path, capsys, marker, origin, legacy):
+    spec = SPEC | marker | {"notes": "private-marker"}
+    rows = trials(spec)
+    if legacy:
+        for row in rows:
+            del row["plan_id"]
+    study = tmp_path / "study.json"
+    data = tmp_path / "results.jsonl"
+    study.write_text(json.dumps(spec))
+    data.write_text("\n".join(map(json.dumps, rows)))
+    paired.main([str(study), str(data)] + (["--legacy"] if legacy else []))
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert report["origin"] == origin
+    assert report["plan_id"] == rows[0].get("plan_id")
+    assert "private-marker" not in output

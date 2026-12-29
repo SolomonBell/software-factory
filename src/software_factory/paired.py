@@ -159,6 +159,17 @@ def _sign(wins, losses):
     return min(1.0, 2 * tail / (2**n))
 
 
+def _origin(spec):
+    """A plan can identify a simulation but cannot prove a live evaluation."""
+    if (
+        spec.get("simulated") is True
+        or spec["model"].strip().lower() == "fixture"
+        or spec["study"].strip().lower() in {"simulated", "synthetic"}
+    ):
+        return "simulated"
+    return "unverified"
+
+
 def compare(spec, rows, *, legacy=False):
     """Every task has equal weight, even when there are repeated attempts."""
     results = _collect(spec, rows, legacy=legacy)
@@ -172,6 +183,7 @@ def compare(spec, rows, *, legacy=False):
     losses = sum(v < 0 for v in gains.values())
     return {
         "study": spec["study"],
+        "origin": _origin(spec),
         "plan_id": next(iter(results.values())).get("plan_id"),
         "distinct_tasks": len(gains),
         "factory_wins": wins,
@@ -232,12 +244,7 @@ def main(argv=None):
         else:
             report = compare(spec, rows, legacy=args.legacy)
             if args.html:
-                simulated = (
-                    spec.get("simulated") is True
-                    or spec["model"].lower() == "fixture"
-                    or spec["study"].lower() in {"simulated", "synthetic"}
-                )
-                print(paired_html.page(report, simulated))
+                print(paired_html.page(report, report["origin"] == "simulated"))
             else:
                 print(json.dumps(report, indent=2))
     except (OSError, ValueError) as error:
