@@ -14,7 +14,11 @@ Below the Tasks table, expand **Explore task histories**. Press Tab to reach
 a disclosure control and Enter or Space to open it. Explore these cases.
 
 - **Needs attention** shows task 2 going back to the owner at planning.
-- **In progress** shows task 3 restarting under a second run.
+- **In progress** shows task 3 restarting under a second run. The first
+  supervised worker handled tasks 1 and 2, then disappeared during task 3’s
+  build at 09:32 UTC. With no heartbeat or stop, its claim expires 15 minutes
+  later. The replacement starts at 09:47 UTC and repeats the build. The queue
+  snapshot shows the replacement’s deadline after its check.
 - **Pull request recorded** shows task 1 going through review, a missed
   case, another build and a second review.
 
