@@ -104,3 +104,41 @@ def test_real_process_with_fake_cli_and_timeout(project, tmp_path_factory, monke
     command.write_text("#!/bin/sh\nsleep 30\n")
     with pytest.raises(FactoryError, match="timed out"):
         codex.run(project, "reviewer", "work", [], True, timeout=1)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"type":"turn.failed","type":"turn.completed"}',
+        b'{"type":"turn.started"}',
+        b'{"type":"thread.started"}',
+        b'{"type":"item.completed","item":{"type":"agent_message","text":""}}',
+        b'{"type":"item.completed","item":null}',
+        b'{"type":[]}',
+        b'{"private":"private-marker"}',
+        b'{"type":"error","message":"private-marker"}',
+        b'{"type":"private-marker"',
+        b"\xff",
+    ],
+)
+def test_corrupt_event_cannot_be_hidden_by_later_success(bad):
+    with pytest.raises(FactoryError) as caught:
+        codex.summary(OK + bad + b"\n" + OK + END)
+    assert "private-marker" not in str(caught.value)
+
+
+def test_single_turn_can_report_progress_before_final_answer():
+    start = b'{"type":"thread.started"}\n{"type":"turn.started"}\n'
+    data = start + OK.replace(b"done", b"working") + OK + END
+    assert codex.summary(data) == {"message": "done", "tokens": 11}
+    with pytest.raises(FactoryError):
+        codex.summary(start + start + OK + END)
+
+
+@pytest.mark.parametrize("count", [True, -1, "5", None])
+def test_partial_or_invalid_usage_is_unknown(count):
+    end = {
+        "type": "turn.completed",
+        "usage": {"input_tokens": count, "output_tokens": 2},
+    }
+    assert codex.summary(OK + json.dumps(end).encode())["tokens"] is None
