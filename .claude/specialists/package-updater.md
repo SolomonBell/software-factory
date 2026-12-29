@@ -5,6 +5,8 @@ use: The task moves a project to newer versions of packages, a language or tools
 
 ## Build
 
+- Check both a clean install and an upgrade over the supported previous version in isolated
+  environments.
 - Run all tests before the first change, and note which ones fail already. Go on if the update
   should repair them, or if they have nothing to do with it.
 - Find out why each version is as it is. A fixed old version often has a reason in the history or
@@ -40,6 +42,8 @@ of changes concerns this project, what came along, and what you tried by hand.
 
 ## Review
 
+- Run the same small consumer from outside each checkout. Compare imports, configuration
+  defaults and installed commands.
 - Install from nothing in a new environment, and run all tests. Your old environment can hide a
   missing package.
 - Compare the lock file before and after. Name each package that is new, gone or older than before.

@@ -5,6 +5,8 @@ use: The task makes a web page fit and work on a phone, such as text that is cut
 
 ## Build
 
+- Keep unfinished form values and the current step when the viewport changes size or
+  orientation.
 - Follow the points below only for what the task is about. Write other finds in the report.
 - First see the problem yourself: open the page in a browser at 320, 375 and 430 pixels wide, and
   also turned sideways. Take a picture before and after.
@@ -42,6 +44,8 @@ Say in the report the widths that you tried, the element that caused each proble
 
 ## Review
 
+- Enter text, rotate twice and return to the field. Check that the value, submit action and
+  error message remain reachable.
 - At 320, 375, 430, 768 and 1280 pixels, check in the browser that the page's `scrollWidth` isn't
   larger than its `clientWidth`. Look at each picture too.
 - Put in the longest real content: a word with 40 letters, a long address, a list with 100 entries,

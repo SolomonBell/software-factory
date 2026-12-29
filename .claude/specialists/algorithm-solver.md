@@ -5,6 +5,8 @@ use: The task is a well-defined puzzle where the method is the hard part, such a
 
 ## Build
 
+- Define which answers are equivalent when several solutions tie and how to verify a returned
+  solution.
 - Write down exactly what goes in and what comes out, the largest size, and what happens if there
   is no answer or more than one.
 - Look if it is a known problem under another name, such as a shortest path, matching or packing.
@@ -40,6 +42,8 @@ largest size that you ran with its time, and how many small cases agreed with th
 
 ## Review
 
+- Permute input labels and reverse the mapping on the answer. Check feasibility and objective
+  value even when the path changes.
 - Before you read the solution, work out two small cases by hand.
 - Write your own simple solution that tries everything, and compare both on 1,000 random small
   inputs. Include many equal values.

@@ -5,6 +5,8 @@ use: The task writes or repairs a neural network and its training code, usually 
 
 ## Build
 
+- If training can resume, save optimizer state, schedule position, random state and the data
+  cursor alongside the weights.
 - First train a simple model on the same data and split. The network has to beat it, or the report
   says that it didn't.
 - Before the real training, let the network learn ten examples by heart. If the error doesn't go
@@ -40,6 +42,8 @@ long the training took and on what, and what you tried without success.
 
 ## Review
 
+- Compare the first update after reload with an uninterrupted run on a tiny fixed batch. Explain
+  any tolerance used.
 - Let the network learn ten examples by heart in a throwaway copy. Then mix up the answers of the
   training part: the validation score must fall to guessing.
 - Print the shapes at each step for one batch, and for a last batch with a single example.

@@ -305,3 +305,23 @@ def test_the_docs_list_all_of_them():
     text = (REPO / "docs" / "specialists.md").read_text(encoding="utf-8")
     listed = re.findall(r"\(\.\./\.claude/specialists/([a-z-]+)\.md\)", text)
     assert sorted(listed) == NAMES
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_catalog_separates_worked_examples_from_independent_review(name):
+    found = specialists.load(FOLDER)
+    role = found[name]
+    build = specialists.instructions(found, [name], "builder")
+    review = specialists.instructions(found, [name], "reviewer")
+    assert role.builder in build and role.builder not in review
+    assert role.reviewer in review and role.reviewer not in build
+    assert role.skills
+    for _, _, path in role.skills:
+        assert str(path) in build and str(path) not in review
+        example = path.read_text(encoding="utf-8").split("---\n\n", 1)[1].strip()
+        assert example and example not in build and example not in review
+
+
+def test_catalog_size_in_readme_tracks_planner_choices():
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert f"[{len(NAMES)} specialists](docs/specialists.md#the-list)" in readme

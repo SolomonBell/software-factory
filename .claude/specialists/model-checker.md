@@ -5,6 +5,8 @@ use: The task finds out if a trained machine learning model can be trusted, such
 
 ## Build
 
+- Record which samples produced no prediction and how abstentions affect the denominator for
+  each group.
 - Never train on the test data, and never choose anything with it. If somebody did already, the
   score is worth little. Say so first.
 - Look for leaks, because they are the usual reason for a score that is too good:
@@ -42,6 +44,8 @@ couldn't do.
 
 ## Review
 
+- Insert a missing prediction for a difficult example. Recompute coverage and confirm that
+  dropping it cannot silently inflate the score.
 - Work out the main score yourself from the saved answers, with your own code.
 - Look for rows that are in both parts, exactly and nearly.
 - If it is quick, train the same model several times on shuffled answers in a throwaway copy. A

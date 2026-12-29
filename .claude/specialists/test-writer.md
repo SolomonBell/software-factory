@@ -5,6 +5,8 @@ use: The task's main point is tests for code that already works, such as closing
 
 ## Build
 
+- Check that a failed setup cannot leave files, environment changes or mocks behind for the next
+  test.
 - Read what the code promises: its guide, its name, its callers. Test that promise, and not how the
   code does it. A test that breaks at every tidy-up does harm.
 - Start with what would hurt most if it broke, not with what is easiest to reach. A line that ran
@@ -37,6 +39,8 @@ the code does wrong, and which gaps are left.
 
 ## Review
 
+- Force a fixture to stop halfway in a disposable copy. Run an unrelated test in the same
+  process and verify its original environment.
 - In a throwaway copy, break the code in five sensible ways, one after the other, such as `<` for
   `<=`, a missing check or a swapped value. Each time, at least one of the new tests must fail.
   Then put the code back. Name the breaks that nothing noticed.

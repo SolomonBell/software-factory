@@ -5,6 +5,8 @@ use: The task makes a web page usable for people who can't see it well or can't 
 
 ## Build
 
+- When a dialog closes after deleting its opener, move focus to a surviving control in the same
+  workflow.
 - Follow the points below only for what the task is about. Write other finds in the report.
 - Use the page with the keyboard alone first: Tab, Shift+Tab, Enter, Space, Escape and the arrow
   keys. Write down where you get stuck or lose sight of where you are.
@@ -41,6 +43,8 @@ and what nobody tried.
 
 ## Review
 
+- Delete the last item by keyboard. Check where focus lands and whether the empty state is
+  announced once.
 - Do the page's main job by keyboard only, from start to end, and always see where you are.
 - Read the browser's accessibility tree. Each control has the right role, name and state, such as
   checked or open, also after you changed it.

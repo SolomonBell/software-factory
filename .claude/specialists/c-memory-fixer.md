@@ -5,6 +5,8 @@ use: The task repairs memory mistakes in C or C++, such as a crash from wrong us
 
 ## Build
 
+- Track which allocations a partially initialized object owns at each early return and where
+  cleanup occurs.
 - Build the program with `-g -O1 -U_FORTIFY_SOURCE -Wall -Wextra -fsanitize=address,undefined`
   first, and make the mistake happen. Use Valgrind if that doesn't work, on a second build without
   `-fsanitize`. On the first build it finds nothing, even if there is a mistake. Values that were
@@ -42,6 +44,8 @@ after, with which compiler, options and inputs you ran it, and which parts no te
 
 ## Review
 
+- In a local test copy, simulate allocation failure at successive initialization steps. Check
+  cleanup and a subsequent successful call.
 - Build the old and the new code with the same checks. The old one must show the mistake, and the
   new one nothing.
 - Run all tests with the address and undefined checks, and once with Valgrind and full leak search

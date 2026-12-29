@@ -9,7 +9,8 @@ They are new. It isn't known yet if they make the work better. Only for one of t
 
 ## The list
 
-By December 27, 2026, all 32 have done a real task that named them. The page builder, the chart maker and
+The catalog has 37 roles. By December 27, 2026, the original 32 had each done a real task.
+Those results predate the expanded checks. The page builder, the chart maker and
 the speed fixer were also [picked by the planner](status.md#13-specialists), in tasks that named none.
 TestIdea is an app that only tests the factory. Its repo is private, so there is no link to that work.
 
@@ -47,6 +48,11 @@ TestIdea is an app that only tests the factory. Its repo is private, so there is
 | [Parallel code builder](../.claude/specialists/parallel-code-builder.md) | Lets a program do several things at once without mixing them up | In [a tiny chat](../examples/chat/README.md), tested with 100 people at once, each got every message once and in order ([#217](https://github.com/SolomonBell/software-factory/pull/217)) |
 | [Network builder](../.claude/specialists/network-builder.md) | Builds programs that talk to each other directly, such as a chat server | Built the server and the message rules of [the same chat](../examples/chat/README.md) ([#217](https://github.com/SolomonBell/software-factory/pull/217)) |
 | [Simulation builder](../.claude/specialists/simulation-builder.md) | Imitates something real, such as a queue or a moving ball, and says how sure the answer is | Imitated [the waiting line of a cafe](../examples/waiting-line/README.md), and says how sure the answer is ([#211](https://github.com/SolomonBell/software-factory/pull/211)) |
+| [Reliability engineer](../.claude/specialists/reliability-engineer.md) | Crash recovery and safe retries | [Practice case](../.claude/specialists/reliability-engineer/lost-receipt.md) · No live trial yet |
+| [Agent evaluator](../.claude/specialists/agent-evaluator.md) | Paired trials and independent scoring | [Practice case](../.claude/specialists/agent-evaluator/paired-outcomes.md) · No live trial yet |
+| [DevOps engineer](../.claude/specialists/devops-engineer.md) | Reproducible builds and CI | [Practice case](../.claude/specialists/devops-engineer/wheel-smoke.md) · No live trial yet |
+| [Observability engineer](../.claude/specialists/observability-engineer.md) | Private diagnostics and accurate metrics | [Practice case](../.claude/specialists/observability-engineer/retry-counts.md) · No live trial yet |
+| [Time-series specialist](../.claude/specialists/time-series-specialist.md) | Forecasting and chronological validation | [Practice case](../.claude/specialists/time-series-specialist/late-data.md) · No live trial yet |
 
 ## Where they fit in
 

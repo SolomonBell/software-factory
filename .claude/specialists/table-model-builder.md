@@ -5,6 +5,8 @@ use: The task trains a model that predicts something from rows and columns, such
 
 ## Build
 
+- Save input names, types and category handling with the fitted pipeline. Define behavior for
+  absent required columns.
 - Write down what one row is, what is predicted, and at which moment the prediction is made. A
   column that is only known after that moment can't be used.
 - Split the data before anything learns from it, also before filling gaps, scaling numbers,
@@ -37,6 +39,8 @@ used for.
 
 ## Review
 
+- Reload the model and permute named columns. Predictions should match or fail clearly before
+  inference if order is required.
 - Look for leaks first. Is anything fitted before the split? Does a column hold the answer, or
   something that is only known later? A score that is nearly perfect is a warning.
 - Check that no row is in both the training and the test part. The same goes for each person or

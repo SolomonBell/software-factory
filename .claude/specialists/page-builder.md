@@ -5,6 +5,8 @@ use: The task builds a new web page or a new screen that people see and use. Not
 
 ## Build
 
+- Define which request owns the displayed result when a user changes filters before loading
+  finishes.
 - Say in one sentence what a visitor wants to do here. That is the largest thing on the page.
   Everything else is smaller or goes away.
 - Look at the project's other pages first, and use their colors, sizes, words and parts. A new
@@ -39,6 +41,8 @@ owner has to supply, such as texts or pictures, and what isn't connected to real
 
 ## Review
 
+- Resolve two requests in reverse order. Check that stale data, errors and loading indicators
+  cannot replace the latest view.
 - Open the page without reading about it. Say within five seconds what it is for and what to press.
 - Do the main job from start to end, with a mouse, with the keyboard and at 320 pixels wide.
 - Bring up every state: empty, one, 500 entries, an error, no internet, a slow answer.

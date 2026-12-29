@@ -5,6 +5,8 @@ use: The task draws or repairs a chart, graph or plot of numbers, in a page, a r
 
 ## Build
 
+- Distinguish missing measurements from measured zero. Preserve gaps when a line would imply
+  continuous coverage.
 - Write down the one question that the chart answers, and make that its title or the sentence above
   it. If two numbers would answer it as well, still draw the chart that the task asks for, and say
   so in the report.
@@ -36,6 +38,8 @@ out, the three numbers that you compared by hand, and what the chart doesn't sho
 
 ## Review
 
+- Plot zero, missing and a nonzero value together. Compare marks, tooltip, legend and text
+  alternative with the source.
 - Work out three values from the raw data yourself, and compare them with the chart, also the
   largest and the smallest.
 - Measure two bars or points in the picture. Their lengths must fit their numbers.

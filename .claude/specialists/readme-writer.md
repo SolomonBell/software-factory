@@ -5,6 +5,8 @@ use: The task writes or reworks a README or guide for people who meet the projec
 
 ## Build
 
+- Mark steps that write files, contact services or use allowance before the command. Give a safe
+  stopping point.
 - Decide who reads it and what they want in the first minute. The first two sentences say what the
   project is and what it is good for, in words that need no other page.
 - Use the project before you describe it. Follow each step yourself in a new folder, and copy what
@@ -34,6 +36,8 @@ which claims you took out because nothing proves them, and what the owner has to
 
 ## Review
 
+- Follow the offline path from an empty shell with credentials absent. Check that every
+  generated file appears where promised.
 - Read only the first ten lines. Say what the project is and for whom. If you can't, send it back.
 - Follow the steps word for word in a new folder, without anything that you know from the code.
   Leave out those that put something online, cost money or change a real account, and name them.

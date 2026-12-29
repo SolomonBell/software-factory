@@ -95,8 +95,8 @@ about the work in it. You can open [the app](https://testidea.vercel.app).
 
 ### 13. Specialists
 
-- **Working:** All of [the 32 specialists](specialists.md#the-list) did a real task that named them.
-  The list says what each one did.
+- **Working:** The [original 32 specialists](specialists.md#the-list) each completed a real task.
+  Five newer roles and the revised instructions still need live evaluation.
 - **Working:** The planner picks by itself. On December 27, 2026, three tasks in TestIdea named no
   specialist. For a new view with bars, it picked the page builder and the chart maker, and for a page
   that has to stay quick with 5,000 tasks, the speed fixer. For a file for calendar apps it picked none,

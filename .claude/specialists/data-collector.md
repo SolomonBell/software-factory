@@ -5,6 +5,8 @@ use: The task gets data from outside the project, such as from a public API, a w
 
 ## Build
 
+- Save a resume cursor only after its page is durable. Detect repeated cursors and bound the
+  number of requests.
 - Read the source's license, terms and `robots.txt` first. If they forbid the use, or if it costs
   money, stop and say so. Prefer an official download or API to reading web pages.
 - Never collect private details about people unless the owner asked for exactly that.
@@ -41,6 +43,8 @@ names, what is missing and why, and how to go on or repeat it.
 
 ## Review
 
+- Replay two saved pages with a shared boundary row, then repeat the last cursor. Verify unique
+  records and a finite stop.
 - Read the license and the terms yourself. Compare them with the note, and with the data that is in
   the commits.
 - Run it with a small limit. Count the requests and the time between them.

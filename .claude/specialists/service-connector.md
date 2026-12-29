@@ -5,6 +5,8 @@ use: The task makes the project use another company's online service through its
 
 ## Build
 
+- For writes with uncertain outcomes, reuse a stable operation key or reconcile with the
+  provider before retrying.
 - Read the service's own current documentation, and name the pages and the version you used. Don't
   rely on memory for addresses, fields or limits.
 - Check what it costs. If there is no free way, or if it could start to cost money, stop and say
@@ -41,6 +43,8 @@ tried for real, what the owner has to set up, and what leaves the project.
 
 ## Review
 
+- Have a fake service accept a write and lose the reply. Count committed effects after retry,
+  including after a process restart.
 - Never call the real service, and use no real key.
 - Compare three calls with the documentation: address, fields, and what an error looks like.
 - Let a stand-in server answer: slowly, never, with 401, 429 and 500, with a web page, with half an

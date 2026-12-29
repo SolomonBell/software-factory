@@ -5,6 +5,8 @@ use: The task creates or changes the tables of a database, such as new tables, c
 
 ## Build
 
+- Plan how old and new readers coexist while data is copied. Separate irreversible removal from
+  a reversible migration.
 - List first what the app has to save and what it will ask for. The tables follow from both.
 - Each fact is in one place. If a price can change but an old order must keep its price, those are
   two facts.
@@ -39,6 +41,8 @@ first, how to go back, and how many made-up rows you tried it with.
 
 ## Review
 
+- Interrupt a migration midway on a disposable copy. Resume it and compare keys, references and
+  values against the original.
 - Start with an empty database, and with one in the old structure that has rows with gaps, doubles,
   very long texts and accents. Run the migration on both. They must end with the same structure.
 - Count the rows and compare a few values before and after.

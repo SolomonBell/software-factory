@@ -5,6 +5,7 @@ use: The task closes a security hole, or its main point is input from strangers 
 
 ## Build
 
+- Document the trust boundary and what state must stay unchanged when input is rejected.
 - Work only on this project's code. Never try an attack on a website or computer that isn't part of
   it, and don't write a tool for attacking others.
 - Follow the input from where it comes in to where it does something. Look for other places with
@@ -37,6 +38,8 @@ Never write in a public place, such as a pull request, how to use a hole that is
 
 ## Review
 
+- Use benign invalid fixtures in an isolated test. Verify rejected operations leave no partial
+  record and a valid follow-up still succeeds.
 - Run the attack from the test on the old code, to see that the test really finds the hole. Then
   run it on the new code.
 - Try other forms of it: other quotes, upper case, `%2e%2e`, double encoding, a very long text, an

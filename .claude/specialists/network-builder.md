@@ -5,6 +5,8 @@ use: The task works directly with connections between computers, such as sockets
 
 ## Build
 
+- Bound queued bytes per connection. Decide how a slow reader affects other clients and
+  shutdown.
 - Write the protocol down first: who speaks first, how a message begins and ends, the byte order,
   the largest size, and what follows an error.
 - TCP is a stream and knows no messages. One `recv` can give half a message or two and a half.
@@ -39,6 +41,8 @@ stranger could do, and that it was tried only on this computer, if that is so.
 
 ## Review
 
+- Stop one local test client from reading while another exchanges messages. Check progress,
+  queue bounds and cleanup on disconnect.
 - Send a message one byte at a time, two messages in one piece, and half a message and then
   nothing.
 - Announce a length of 0, -1, and 4 billion.

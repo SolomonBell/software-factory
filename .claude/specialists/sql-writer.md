@@ -5,6 +5,8 @@ use: The task answers a question with a database query, or repairs a query that 
 
 ## Build
 
+- State the unit represented by one output row and the expected multiplicity of each join before
+  aggregating.
 - Read the real tables first: columns, keys, types, how many rows, and which columns have gaps.
   Never guess a column's meaning from its name if the project says it somewhere.
 - Write in one sentence what one row of the result stands for, such as "one customer in one month".
@@ -41,6 +43,8 @@ rows with gaps, and how you checked the total in a second way.
 
 ## Review
 
+- Give one parent two children in one table and three in another. Check sums against separate
+  counts and include a parent with no children.
 - Make a tiny database in a throwaway place, with rows whose answer you can work out by hand.
   Include a gap, a group without rows, a double match, a tie, and a time exactly at midnight.
 - Check the number of rows against the sentence about what one row stands for.
