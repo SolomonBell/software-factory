@@ -437,6 +437,47 @@ def test_the_final_test_needs_the_models(project, trained, capsys):
     assert "not on this computer" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("change", ["edit", "remove", "add", "rename"])
+def test_final_checks_saved_files_before_freezing_selection(project, trained, change):
+    path = next(project.glob("height/models/*/model.txt"))
+    if change == "edit":
+        path.write_bytes(b"y" * path.stat().st_size)
+    elif change == "remove":
+        path.unlink()
+    elif change == "add":
+        (path.parent / "extra").touch()
+    else:
+        path.rename(path.with_suffix(".old"))
+
+    before = results(project)
+    assert factory(project, "final") == 1
+    assert results(project) == before
+    assert factory(project, "run") == 0
+    after = results(project)
+    assert len(after) == len(before) + 1
+    assert path.parent.name == f"{after[-1]['id']}-{after[-1]['seed']}"
+    assert factory(project, "final") == 0
+
+
+def test_final_retry_checks_pending_files_without_retraining(project, trained):
+    commit(project, "test.py", "raise SystemExit(1)")
+    assert factory(project, "final") == 0
+    before = results(project)
+    next(project.glob("height/models/*/model.txt")).write_text("changed")
+    assert factory(project, "final") == 1
+    assert factory(project, "run") == 1
+    assert results(project) == before
+
+
+def test_legacy_training_markers_still_allow_final(project, trained):
+    folder = project / "height"
+    for record in experiment.load_results(folder):
+        marker = training._maker(folder, record)
+        if marker.exists():
+            marker.write_text(training._identity(record))
+    assert factory(project, "final") == 0
+
+
 def delete_the_models(project):
     for path in project.glob("height/models/*/model.txt"):
         path.unlink()

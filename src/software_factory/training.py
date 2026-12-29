@@ -114,7 +114,10 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
             result = _train(root, folder, plan, one, seed, source, left)
             _save_checked(root, folder, plan, stamp, result)
             if result.status == DONE:
-                _maker(folder, result).write_text(_identity(result))
+                try:
+                    _maker(folder, result).write_text(_model_marker(folder, result))
+                except OSError as error:
+                    raise ExperimentError("could not verify the saved model") from error
             results.append(result)
             trained.add((one.id, seed))
             _delete_worse_models(folder, plan, tries, results, data)
@@ -227,7 +230,9 @@ def _refuse_missing(
             "factory experiment run trains them again if the plan has hours left"
         )
     names = ", ".join(gone)
-    raise ExperimentError(f"the models of {names} are not on this computer. {what}")
+    raise ExperimentError(
+        f"the models of {names} are not on this computer or have changed. {what}"
+    )
 
 
 def _tests(results: list[Result], kept: str) -> list[Result]:
@@ -575,7 +580,36 @@ def _has(folder: Path, result: Result | None) -> bool:
     if not result or not _model(folder, result).is_dir():
         return False
     maker = _maker(folder, result)
-    return maker.is_file() and maker.read_text() == _identity(result)
+    if not maker.is_file():
+        return False
+    try:
+        marker = maker.read_bytes()
+        # Older markers recorded only which training produced the folder.
+        if marker == _identity(result).encode():
+            return True
+        return marker == _model_marker(folder, result).encode()
+    except (ExperimentError, OSError):
+        return False
+
+
+def _model_marker(folder: Path, result: Result) -> str:
+    """Bind the training record to a local snapshot without logging filenames."""
+    model = _model(folder, result)
+    files = []
+    pending = [model]
+    while pending:
+        directory = pending.pop()
+        for path in sorted(directory.iterdir()):
+            if path.is_file():
+                with path.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                files.append((path.relative_to(model).as_posix(), digest))
+            elif path.is_dir() and not path.is_symlink():
+                pending.append(path)
+            else:
+                raise ExperimentError("save regular model files in the model folder")
+    fingerprint = hashlib.sha256(json.dumps(files).encode()).hexdigest()
+    return f"v2:{_identity(result)}:{fingerprint}"
 
 
 def _maker(folder: Path, result: Result) -> Path:
