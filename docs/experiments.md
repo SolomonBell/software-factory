@@ -125,11 +125,16 @@ immutable data snapshot.
 Keep saved model files unchanged. New trainings store a local fingerprint of
 file names and contents beside each model. Use regular files and directories
 inside the model folder. Before selecting models for testing and on each retry,
-the factory checks the pending models. Before testing starts, use `run` to
+the factory checks the pending models. It also reads each model again before
+and after its test. Allow time for these reads on large models. A changed
+model stops the batch. If the test changed its own model, its score is
+discarded. Earlier completed scores stay saved.
+
+Before testing starts, use `run` to
 rebuild changed or missing finalists. Afterward, restore the original files
 and their markers from backup before retrying. Older markers identify the
 training record only and cannot detect file changes. These checks do not
-protect against edits during testing or deliberate marker replacement.
+detect edits undone between checks or deliberate marker replacement.
 
 Before the first final test, the factory saves the entire selection in one
 replacement of `results.jsonl`. Keep that file free of symbolic and hard links

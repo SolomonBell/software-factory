@@ -2019,3 +2019,42 @@ def test_change_between_final_commands_stops_before_next_test(project, trained):
     with pytest.raises(experiment.ExperimentError, match="data changed"):
         next(steps)
     assert depths_in_the_final_test(project) == [3]
+
+
+@pytest.mark.parametrize("target", ["current", "sibling"])
+def test_model_change_during_final_stops_the_batch_and_allows_restore(
+    project, trained, target, capsys
+):
+    originals = {
+        path: path.read_bytes() for path in project.glob("height/models/*/model.txt")
+    }
+    command = (
+        TEST
+        + """
+current = Path(os.environ["FACTORY_MODEL"])
+for path in current.parent.glob("*/model.txt"):
+    if (path.parent == current) == CHANGE_CURRENT:
+        path.write_bytes(b"y" * path.stat().st_size)
+"""
+    )
+    commit(
+        project, "test.py", command.replace("CHANGE_CURRENT", str(target == "current"))
+    )
+    assert factory(project, "final") == 1
+    assert "model" in capsys.readouterr().err
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+    if target == "current":
+        last = results(project)[-1]
+        assert last["status"] == "failed" and last["score"] is None
+        assert not depths_in_the_final_test(project)
+    else:
+        assert depths_in_the_final_test(project) == [3]
+        assert len([r for r in results(project) if r["kind"] == "test"]) == 4
+
+    assert factory(project, "run") == 1
+    for path, content in originals.items():
+        path.write_bytes(content)
+    commit(project, "test.py", TEST)
+    assert factory(project, "final") == 0
+    assert depths_in_the_final_test(project, "started") == [3, 2, 1]
+    assert depths_in_the_final_test(project) == [3, 2, 1]

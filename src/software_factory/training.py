@@ -160,7 +160,8 @@ def final(folder: Path) -> Iterator[str]:
         done = {(one.id, one.seed) for one in tests if one.status == DONE}
         waiting = {(one.id, one.seed): one for one in chosen}
         waiting = [one for key, one in waiting.items() if key not in done]
-        _refuse_missing(folder, waiting, experiment.trained(results, data), bool(tests))
+        trained = experiment.trained(results, data)
+        _refuse_missing(folder, waiting, trained, bool(tests))
         source = _source(root, folder, plan, data, kept)
         if not tests:
             # On retry any test record fixes the entire selection.
@@ -174,9 +175,11 @@ def final(folder: Path) -> Iterator[str]:
         for one in waiting:
             model = _model(folder, one)
             _check_data(root, plan, stamp)
+            # An earlier command could have overwritten a sibling model.
+            _refuse_missing(folder, [one], trained, started=True)
             outcome = _do(root, plan.test, one.settings, one.seed, model, limit)
             result = _record(TEST, folder, one, one.seed, source, outcome)
-            _save_checked(root, folder, plan, stamp, result)
+            _save_checked(root, folder, plan, stamp, result, trained[one.id, one.seed])
             failed += result.status != DONE
             yield _line(plan, result)
         if failed:
@@ -312,16 +315,27 @@ def _check_data(root: Path, plan: Plan, stamp: list) -> None:
 
 
 def _save_checked(
-    root: Path, folder: Path, plan: Plan, stamp: list, result: Result
+    root: Path,
+    folder: Path,
+    plan: Plan,
+    stamp: list,
+    result: Result,
+    model_record: Result | None = None,
 ) -> None:
     """Charge elapsed time without crediting an unverified score."""
+    reason = "data changed or became unavailable"
     try:
         _check_data(root, plan, stamp)
+        if model_record is not None and not _has(folder, model_record):
+            reason = "model changed or became unavailable during the final test"
+            raise ExperimentError(
+                f"{reason}. Restore the original model and retry final"
+            )
     except ExperimentError:
         failed = replace(
             result,
             status=FAILED,
-            why="data changed or became unavailable",
+            why=reason,
             score=None,
             details={},
             mistakes=(),
