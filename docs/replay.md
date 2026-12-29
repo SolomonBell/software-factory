@@ -25,3 +25,13 @@ The first review label is inferred from subsequent events and can be
 ambiguous. A pull request event does not establish a merge.
 
 Keep real dashboards private. Use this synthetic command for demonstrations.
+
+## Read the queue snapshot
+
+The demo freezes time at the last synthetic event. A real dashboard reports the
+shared queue at generation time, even when the task list covers one project.
+An active claim reserves work. A heartbeat shows the supervisor renewed it,
+without proving the worker made progress. An expired claim lets another run
+take eligible work under the [recovery rules](recovery.md). A recorded stop
+releases the claim immediately. An unfinished task stays in progress in the
+history until it has a result. Regenerate the page for a fresh snapshot.

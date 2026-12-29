@@ -7,11 +7,11 @@ table of all tasks scrolls sideways.
 
 from collections import Counter
 from collections.abc import Sequence
-from datetime import date, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from itertools import dropwhile
 
 from software_factory import dashboard_html as html
-from software_factory import lessons, report, runlog
+from software_factory import lessons, queue, report, runlog
 from software_factory.projects import Project
 from software_factory.pulls import Pull
 from software_factory.runlog import Entry
@@ -27,8 +27,10 @@ def page(
     timezone: tzinfo,
     scores: Scores = NO_SCORES,
     *,
+    full_log: list[Entry] | None = None,
     pulls: list[Pull] | None = None,
     first_tries: Sequence[Version] = (),
+    now: datetime | None = None,
 ) -> str:
     """The whole HTML file. The log's days and times are in the time zone.
 
@@ -44,7 +46,10 @@ def page(
         # The weeks depend on the time zone, so say which one it is.
         zone = [times] if any(pull.merged_at for pull in pulls or []) else []
         log = [*zone, "<p>The run log is empty.</p>", *section]
-    return "\n".join([html.HEAD, *log, *_factory(scores, first_tries), html.FOOT])
+    status = _claim(entries if full_log is None else full_log, timezone, now)
+    return "\n".join(
+        [html.HEAD, status, *log, *_factory(scores, first_tries), html.FOOT]
+    )
 
 
 def page_of_all(
@@ -55,6 +60,7 @@ def page_of_all(
     *,
     pulls: dict[str, list[Pull]] | None = None,
     first_tries: Sequence[Version] = (),
+    now: datetime | None = None,
 ) -> str:
     """The whole HTML file about every project in the list, in its order.
 
@@ -73,7 +79,15 @@ def page_of_all(
     overview = ["<h2>Overview</h2>", html.numbers(cards)]
     shared = _factory(scores, first_tries)
     return "\n".join(
-        [html.HEAD_OF_ALL, _times(timezone), *overview, *parts, *shared, html.FOOT]
+        [
+            html.HEAD_OF_ALL,
+            _claim(log, timezone, now),
+            _times(timezone),
+            *overview,
+            *parts,
+            *shared,
+            html.FOOT,
+        ]
     )
 
 
@@ -135,6 +149,33 @@ def _part(
     heading = f'<h2 id="{name}">{html.safe(project.name)}</h2>'
     start = f'<section aria-labelledby="{name}">'
     return "\n".join([start, heading, *content, "</section>"])
+
+
+def _claim(log: list[Entry], zone: tzinfo, now: datetime | None) -> str:
+    """A snapshot of the shared queue, independent of the selected project."""
+    if not log:
+        return ""
+    last = log[-1]
+    managed = last.run.startswith(queue.MANAGED)
+    mode = "Supervised" if managed else "Standard"
+    activity = "Last heartbeat" if last.event == "heartbeat" else "Last activity"
+
+    def stamp(at: datetime) -> str:
+        return at.astimezone(zone).isoformat(timespec="seconds", sep=" ")
+
+    if last.event == runlog.STOP:
+        status = "Stopped. The run released its claim."
+    else:
+        deadline = last.at.astimezone(UTC) + (queue.LEASE if managed else queue.SILENCE)
+        if queue.expired(last, now or datetime.now(UTC)):
+            status = f"Claim expired at {stamp(deadline)}. Eligible work can resume."
+        else:
+            status = f"Claim active until {stamp(deadline)} unless renewed or released."
+    return (
+        f"<p><strong>Queue snapshot · {mode}</strong><br>"
+        f"{activity} at {stamp(last.at)}. {status} "
+        "Schedule and pause rules still apply. Regenerate to refresh.</p>"
+    )
 
 
 def _times(timezone: tzinfo) -> str:

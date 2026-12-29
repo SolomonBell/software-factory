@@ -24,7 +24,7 @@ def sample() -> str:
             why = ("missed-case: empty input",) if event == "changes" else ()
             at = start + timedelta(minutes=2 * len(events))
             events.append(Entry(at, str(index), event, task, why=why))
-    return dashboard.page(events, UTC).replace(
+    return dashboard.page(events, UTC, now=events[-1].at).replace(
         "<main>", "<main><p><strong>Simulated tasks · offline demo</strong></p>", 1
     )
 

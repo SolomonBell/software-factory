@@ -487,11 +487,12 @@ def run_dashboard(args) -> list[str]:
 
 def _page(args) -> str:
     found = None if args.pulls is None else pulls.load(args.pulls)
-    entries, timezone = _entries(args), _timezone(args.root)
+    entries, log = _entries_and_log(args)
     return dashboard.page(
         entries,
-        timezone,
+        _timezone(args.root),
         scores.load(args.root),
+        full_log=log,
         pulls=found,
         first_tries=scores.first_tries(args.root),
     )
