@@ -185,7 +185,10 @@ negative. Restore damaged records from a verified copy before resuming.
 
 The program checks that every try stays inside the plan, that training stops when its hours are used, and
 that each result names the commit, the settings and the data that made it. Kept-aside data can't also be
-training data, and has only one final test in each experiment folder.
+training data, and has only one final test in each experiment folder. Before
+training, final testing or comparison, the factory checks for shared files
+even through symbolic links and hard links. Separate copies of the same
+observations still need a human check for overlap.
 
 No program checks if:
 

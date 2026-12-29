@@ -1877,3 +1877,33 @@ def test_final_refuses_to_split_linked_histories(project, trained, tmp_path_fact
     original = path.read_bytes()
     assert factory(project, "final") == 1
     assert path.samefile(alias) and path.read_bytes() == original
+
+
+@pytest.mark.parametrize("part", ["run", "final", "compare"])
+def test_shared_inode_in_nested_data_stops_evaluation(project, capsys, part):
+    nested = project / "data/subfolder"
+    nested.mkdir()
+    (nested / "copy.csv").hardlink_to(project / "kept/test.csv")
+    assert factory(project, part) == 1
+    assert "isn't kept aside" in capsys.readouterr().err
+    assert not (project / "height/results.jsonl").exists()
+
+
+def test_explicit_files_cannot_be_hard_links_across_sets(project, capsys):
+    change(project, "height/plan.toml", '["data"]', '["data/one.csv"]')
+    data = project / "data/one.csv"
+    data.unlink()
+    data.hardlink_to(project / "kept/test.csv")
+    assert factory(project, "plan") == 1
+    assert "isn't kept aside" in capsys.readouterr().err
+
+
+def test_equal_contents_in_separate_files_preserve_fingerprints(project):
+    data = project / "data/one.csv"
+    kept = project / "kept/test.csv"
+    data.write_bytes(kept.read_bytes())
+    plan = experiment.load_plan(project / "height")
+    before = training.fingerprints(project, plan)
+    data.unlink()
+    data.write_bytes(kept.read_bytes())
+    assert training.fingerprints(project, plan) == before
