@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
@@ -1054,3 +1055,83 @@ def test_the_docs_describe_the_time_and_the_mistakes():
     item = guide_part("dashboard")
     assert TIME_HEADING in item
     assert MISTAKES_HEADING in item
+
+
+@pytest.mark.parametrize("alias", ["direct", "hard", "symbolic", "linked-input"])
+def test_output_cannot_replace_pull_evidence(command, tmp_path, alias):
+    data = tmp_path / "pulls.json"
+    data.write_text("[]")
+    out = tmp_path / "alias"
+    if alias == "hard":
+        out.hardlink_to(data)
+    elif alias == "direct":
+        out = data
+    else:
+        out.symlink_to(data)
+        if alias == "linked-input":
+            data, out = out, data
+    code, message, error = command(MIXED, out, ["--pulls", str(data)])
+    assert code == 1 and not message and "output" in error
+    assert data.read_text() == out.read_text() == "[]"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "factory.toml",
+        "projects.toml",
+        "schedule.toml",
+        "benchmark/results.jsonl",
+        "benchmark/first-builds.jsonl",
+        "benchmark/tasks.toml",
+    ],
+)
+def test_dashboard_cannot_create_or_replace_project_inputs(command, tmp_path, name):
+    out = tmp_path / "project" / name
+    out.parent.mkdir(exist_ok=True)
+    assert command(MIXED, out)[0] == 1
+    assert not out.exists()
+
+
+def test_dashboard_replacement_is_private(command, tmp_path):
+    out = tmp_path / "page.html"
+    out.write_text("previous")
+    out.chmod(0o644)
+    assert command(MIXED, out)[0] == 0
+    assert not out.stat().st_mode & 0o077
+
+
+def test_dashboard_replace_failure_leaves_previous_page(command, tmp_path, monkeypatch):
+    out = tmp_path / "page.html"
+    out.write_text("previous")
+
+    def fail(source, dest):
+        assert source.parent == dest.parent == tmp_path
+        assert source.read_text().startswith("<!doctype html>")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "replace", fail)
+    assert command(MIXED, out)[0] == 1
+    assert out.read_text() == "previous"
+    assert set(tmp_path.iterdir()) == {out, tmp_path / "project"}
+
+
+def test_dashboard_refuses_a_dangling_symlink(command, tmp_path):
+    out = tmp_path / "link"
+    target = tmp_path / "unexpected"
+    out.symlink_to(target)
+    assert command(MIXED, out)[0] == 1
+    assert out.is_symlink() and not target.exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="requires POSIX")
+def test_dashboard_refuses_a_pipe(command, tmp_path):
+    out = tmp_path / "pipe"
+    os.mkfifo(out)
+    # A reader prevents a regression from hanging on open.
+    reader = os.open(out, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        assert command([], out)[0] == 1
+        assert out.is_fifo()
+    finally:
+        os.close(reader)
