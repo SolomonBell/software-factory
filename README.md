@@ -1,134 +1,37 @@
-# Software factory
+# Software Factory
 
-You describe a task on GitHub. A team of Claude agents plans it, builds it, tests it and reviews it,
-and hands you the finished work with an explanation. It runs by itself on a schedule. The aim is to use
-the part of a Claude subscription that would otherwise be left over.
+Software Factory turns a GitHub issue into a tested pull request. A planner proposes the
+change, a builder works on a branch, and a separate reviewer checks the result against
+the original request. Python coordinates claims, checks and reporting. The owner decides
+what can merge.
 
-**The goal:** write an idea in a doc, and get a finished app with little help.
+**Python 3.11+ · Git · GitHub Actions · Claude Code · optional Codex CLI**
 
-**Built with** Python (standard library only), Claude Code agents and skills, and GitHub Actions. New to
-GitHub? [These words](docs/using-it.md#words-to-know) help.
-
-<img src="docs/images/testidea.png" width="560" alt="TestIdea on a phone: a list of tasks in groups next to a month view with a number on each day that has tasks">
-
-*[TestIdea](https://testidea.vercel.app), a planner that the factory built from a written idea. It is
-online, but only to test the factory, so nobody should rely on it. Claude made up the idea too, and the
-code is in a private repo.*
-
-[Private release checklist and project evidence](docs/release-review.md) explains how
-to check a local build and reconcile the recorded task counts.
-
-## Who did what
-
-- **Solomon Bell** had the idea, set the goal and decides what the factory may do. That includes the
-  many narrow specialists, the hours, the rule to never spend money, and what needs a person's yes.
-- **Claude** wrote most of the code and the guides. About half of the changes in this repo were built by
-  the factory itself, the others by Claude in a direct conversation.
-- **Merging** is the owner's choice. For now, the owner lets Claude merge planned work that the tests and
-  the reviewer passed, so no person reads each change first.
-
-## What it has done
-
-By December 27, 2026, three days after the first line of code:
-
-- **80 small tasks** for this repo, each as a pull request with tests and a review. The reviewer sent
-  about [one in four](docs/status.md#the-numbers-so-far) back at least once.
-- **One app, built twice:** first small, in 7 steps, and then full-size, in 10 more. Each time, it
-  passed [12 hidden tests](docs/status.md#the-two-apps-from-an-idea) that the builder wasn't given.
-- **At least one task for each of its 32 specialists,** many of them practice. [Fourteen
-  examples](examples/README.md) show most of it, from a small database to a known memory mistake in an
-  old C library.
-- **It also failed.** It wrote itself a new rule, tested it, and threw it away because it didn't help.
-  Two good changes broke TestIdea's tests together. [Decisions and failures](docs/decisions.md) tells these
-  stories, and why the factory is built this way.
-
-**Start here:** [one real task, step by step](docs/status.md#one-real-task-step-by-step), from the issue
-to the merge. It takes two minutes to read.
-
-## How it works
-
-```mermaid
-flowchart TD
-    issue["<b>1. Task list</b><br/>you write what you want"] --> planner["<b>2. Planner</b><br/>writes a short plan"]
-    planner --> builder["<b>3. Builder</b><br/>writes the code and its tests"]
-    planner -. picks up to two .-> specialists["<b>Specialists</b><br/>know-how for one kind of work"]
-    specialists -. how to build it .-> builder
-    specialists -. what to check .-> reviewer
-    builder --> tests["<b>4. Automatic checks</b><br/>tests, passwords, protected files"]
-    tests -- fail --> builder
-    tests -- pass --> reviewer["<b>5. Reviewer</b><br/>tries it with fresh eyes"]
-    reviewer -- changes needed --> builder
-    reviewer -- looks good --> pull["<b>6. Pull request</b><br/>the finished work, explained"]
-    pull --> merge["<b>7. Merge</b><br/>you decide"]
-```
-
-- **Three agents, three conversations.** The reviewer gets the task and a copy of the work, but not the
-  builder's explanation. An explanation can make a mistake sound right.
-- **Code decides what matters most.** Ordinary Python checks the tests, looks for passwords and refuses
-  changes to protected files, because an agent can misread an instruction.
-- **Specialists add know-how.** The planner can pick up to two of [32 pages](docs/specialists.md), each
-  for one narrow kind of work, such as cleaning a table. The builder gets the typical mistakes, and the
-  reviewer gets the checks. You can [change them or add your own](docs/your-specialists.md).
-- **It works in parallel.** Up to three builders work at once, each in its own copy.
-- **For a whole app,** you write an idea instead of a task. It becomes a plan with steps, and at the end
-  a tester uses the app like a visitor would.
-
-The dotted lines are newer. On December 27, 2026, the planner got three tasks that named no specialist. It
-picked fitting ones for two of them, and none for the third, because none fits.
-
-[How it works](docs/how-it-works.md) follows one task through all the parts, and shows where to start
-in the [code](src/software_factory). The program needs only Python and git, and no other packages.
-
-## What keeps it safe
-
-- **A run never merges its own work.** That is a separate step afterwards.
-- **Agents can't quietly change their own rules.** A check fails if a task touches the agents'
-  instructions, the schedule or the checks that GitHub runs.
-- **It never spends money.** It uses a Claude subscription and otherwise only free things.
-- **Nothing goes online without a yes** to an app's first launch.
-- **It stops instead of guessing.** If something is unclear, or the reviewer isn't happy after two
-  rounds of repairs, the task goes back to the owner.
-
-Code checks some of these, and others are only instructions to an agent. [This
-list](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked) says which.
+[Try the offline demo](#try-the-offline-demo) · [Follow a real task](docs/status.md#one-real-task-step-by-step) · [Recover interrupted work](docs/recovery.md) · [Inspect the evidence](docs/release-review.md)
 
 ## What works today
 
-The project was planned in 13 phases. **Works** means it has done its job for real. **Not yet** is not
-built, or built and tested but without a real job so far. [What exists, in detail](docs/status.md) has the evidence for each line.
+On this repository, **77 distinct logged tasks led to merged pull requests** across
+13 runs that completed work. The median recorded working time was **21 minutes per task**.
+These are the December 27, 2026 results for mostly small, clearly specified issues.
+Three earlier tasks predate the log. Parallel tasks can overlap, and working time
+excludes some waits. These figures measure activity on this project.
 
-| Phase | Works | Not yet |
-| --- | --- | --- |
-| 1. Foundation | Task form, tests, check for passwords | GitHub's own block for unchecked merges, which is only free for public repos |
-| 2. One task at a time | Planner, builder, reviewer | |
-| 3. Runs by itself | Schedule, task list, pausing, going on after Claude's usage limit | Taking over from a run that was cut off for good, and the normal night hours |
-| 4. Idea to app | A small app from a written idea | |
-| 5. Get it online | Launch with Vercel | Undoing a bad change |
-| 6. Measure | Report, dashboard, benchmark | |
-| 7. Improve itself | Testing a rule that it wrote for itself, and rejecting it | A rule that makes it better, and lessons from its reviews |
-| 8. Parallel builders | Up to three at once | |
-| 9. Many projects | Two projects in one run | |
-| 10. Checking agents | Suggestions for security, docs, tests and packages | |
-| 11. Setup for others | A copy in another repo that built a task by itself, and an update of that copy | Somebody else installing it, taking it out of a real project for good, and a license for others |
-| 12. Full-size app | A planner for a whole semester | |
-| 13. Specialists | [All 32](docs/specialists.md#the-list), each in at least one real task, picks by the planner itself, and a project's own rules for them | Machine learning on a real project |
+| Question | Evidence |
+| --- | --- |
+| Did the first review pass? | The event sequence suggests 57 of 77 did. A publish event can also mean a comment, so this is an estimate. |
+| Can the factory solve unfamiliar work? | It solved 5 of 6 harder historical tasks. A comparison on fresh human-written tasks remains open. |
+| Can it build an app? | Two Claude-generated ideas produced two versions of [TestIdea](https://testidea.vercel.app), a demonstration semester planner. |
+| Can a worker recover after interruption? | Local tests cover process death, a lost log entry after PR creation, stale workers and concurrent takeover. Live supervised recovery still needs a field trial. |
 
-## What it can't do
+[Full results and limitations](docs/status.md) · [Benchmark design](docs/benchmark.md) · [Engineering decisions and failures](docs/decisions.md)
 
-- **Guarantee good work.** The reviewer is a Claude agent too, and can miss a mistake.
-- **Judge if an idea is good.** Claude wrote most of the tasks and both ideas for TestIdea, so it isn't
-  proven how well it works with someone's own idea.
-- **See how much Claude usage is left.** It works until it is cut off, and goes on after the reset.
-- **Improve itself, as far as is known.** No change that it made to its own instructions has raised its
-  score yet.
-- **Try an app on a real phone.** It uses a browser on a computer, set to a phone's size.
-- **Work for a team.** It takes tasks only from the one owner of the repo.
+## Try the offline demo
 
-## Run it (with permission)
-
-The [license](LICENSE) lets you read everything here. To run, copy or change it, you need written
-permission from Solomon Bell. Then you need Python 3.11 or newer and git, on a Mac or Linux. [Windows](docs/using-it.md#working-on-the-factory-itself)
-has its own lines.
+With permission to use the project, start in a trusted clone on macOS or Linux.
+The core Python package uses only the standard library. The development install adds
+pytest and Ruff. See [setup instructions](docs/using-it.md#working-on-the-factory-itself)
+for other environments.
 
 ```sh
 git clone https://github.com/SolomonBell/software-factory
@@ -136,21 +39,108 @@ cd software-factory
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-factory report    # what the factory built, from its log on GitHub
-pytest            # over 3,000 tests, about 4 minutes
+python -m software_factory.replay > demo.html
 ```
 
-`factory report` prints a table with one line for each task, and compares tasks with and without a
-specialist. `pytest` ends with a line that says `passed`.
+Open `demo.html` in a browser. Expand **Explore task histories** below the Tasks table.
+Follow task 1 through a failed review and repair, task 2 back to its owner, and task 3
+across a restart. The demo uses synthetic events and needs no account, network connection
+or model after installation.
 
-## Guides
+<img src="docs/images/dashboard.png" width="740" alt="Historical dashboard showing task counts, first-review estimates, daily activity and time by stage">
 
-- **Use it:** [daily use](docs/using-it.md), [from an idea to an app](docs/ideas.md), [putting an app
-  online](docs/launch.md), [all commands](docs/commands.md)
-- **Understand it:** [how it works](docs/how-it-works.md), [decisions and failures](docs/decisions.md),
-  [the benchmark](docs/benchmark.md), [what exists, in detail](docs/status.md)
-- **Specialists:** [the list](docs/specialists.md), [change or add one](docs/your-specialists.md),
-  [examples of their work](examples/README.md), [searching for the best machine learning
-  model](docs/experiments.md)
-- **Set it up:** [install it in another repo](docs/install.md), [several projects](docs/projects.md),
-  [the schedule](docs/schedule.md), [merge rules](docs/merge-rules.md)
+*Historical project dashboard. The [offline replay](docs/replay.md) uses three simulated tasks.*
+
+## How a task moves through the factory
+
+```mermaid
+flowchart TD
+    issue["Owner marks an issue ready"] --> claim["Queue claims the task"]
+    claim --> plan["Planner defines the change"]
+    plan --> build["Builder works in an isolated checkout"]
+    build --> check["Tests and repository checks"]
+    check --> review["Reviewer checks a separate copy"]
+    review -->|Repair| build
+    review -->|Approved| pr["Open a pull request"]
+    plan -->|Unclear scope| owner["Return to the owner"]
+    review -->|Repair limit| owner
+```
+
+1. **Claim.** The queue checks owner labels, pauses, project priorities, hours and nightly
+   limits. The shared Git log records who owns a task.
+2. **Plan.** The planner identifies files and acceptance criteria. It may select up to two
+   of the [32 specialists](docs/specialists.md#the-list). Each gives the builder instructions and
+   the reviewer separate checks.
+3. **Build.** Up to three compatible tasks can run in separate worktrees. The coordinator
+   checks the actual changed files, runs project tests and checks protected paths and secrets.
+4. **Review.** A reviewer sees the issue and a copy of the change. The coordinator checks
+   that the reviewed commit still matches the branch. A task that needs more than two
+   rounds of repairs goes back to the owner.
+5. **Deliver.** The coordinator opens a PR. GitHub runs CI. Merging and deployment are
+   separate decisions. See [merge rules](docs/merge-rules.md) and [owner controls](docs/using-it.md#what-still-needs-the-owners-yes).
+
+For a larger request, [idea mode](docs/ideas.md) splits a plan into steps. A separate
+tester evaluates user stories withheld from the builder. See the [example projects](examples/README.md).
+
+## Recovery after a crash
+
+A later queue invocation reads the Git log and checks GitHub for the issue, branch
+and PR. It can continue from pushed work and reconcile a PR whose final log entry
+was lost. Work confined to a discarded machine may have to be rebuilt.
+
+The optional **local supervisor** restarts a foreground queue command after a crash.
+It renews a claim every three minutes and allows another invocation to take over
+after 15 minutes without activity. Unsupervised hosted runs retain the two-hour
+fallback. A scheduled invocation is still needed if the entire host goes offline.
+
+Read [the recovery guide](docs/recovery.md) before enabling the supervisor. It covers
+retry limits, usage interruptions, the separate hosted workflow and a local crash test.
+
+## Claude and Codex
+
+| Entry point | Purpose | Requirements |
+| --- | --- | --- |
+| `/run-task 12` | Work on one approved GitHub issue | Claude Code and configured repository access |
+| `/run-queue` | Select and process eligible tasks | Claude Code, GitHub access and [scheduling](docs/schedule.md) |
+| `python -m software_factory.codex planner` | Preview one role with a task on stdin | Local factory project with Git and factory.toml |
+| `python -m software_factory.paired` | Plan and score a matched comparison | A study specification and observations for scoring |
+
+The [Codex adapter](docs/codex.md) supports planner, builder and reviewer roles.
+It previews by default. Live execution requires `--execute` and an authenticated
+CLI. It leaves commits to the owner. It does not replace the Claude queue or
+automatically switch providers when one reaches its usage limit.
+
+## Verify and operate
+
+```sh
+factory check
+ruff check .
+pytest
+```
+
+These commands check configuration, lint the project and run its tests.
+With GitHub access, `factory report` reads the run log. Keep real reports private.
+The [paired evaluation guide](docs/paired.md) shows how to compare systems on the
+same tasks and account for failed attempts. The example uses simulated data.
+
+| Goal | Guide |
+| --- | --- |
+| Set up a project | [Installation](docs/install.md) · [Multiple projects](docs/projects.md) |
+| Run or pause work | [Daily use](docs/using-it.md) · [Commands](docs/commands.md) · [Schedule](docs/schedule.md) |
+| Understand the implementation | [Architecture](docs/how-it-works.md) · [Source](src/software_factory) |
+| Customize the factory | [Specialist instructions](docs/your-specialists.md) · [ML experiments](docs/experiments.md) |
+| Prepare a release | [Private release checklist](docs/release-review.md) · [App launch](docs/launch.md) |
+
+## Ownership and limits
+
+Solomon Bell conceived the project, chose its goals and defined the operating
+policies and approval boundaries. Claude wrote most of the original implementation
+and guides. Codex contributed follow-up changes to recovery, evaluation, packaging,
+the role adapter, the dashboard and documentation.
+
+Agents can miss errors. The [control inventory](docs/how-it-works.md#what-is-enforced-and-what-is-only-asked)
+distinguishes enforced checks from instructions. Live model runs can consume account
+allowance. Keep paid overages disabled and check your provider settings before scheduling work.
+
+This project is proprietary. See the [license](LICENSE) for restrictions on use,
+modification and distribution.

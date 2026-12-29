@@ -40,6 +40,21 @@ but not a pause or another run.
 4. **Finish.** Reply with the reason it stopped, the output of `factory report`,
    and a link to each pull request that waits for the owner.
 
+## Recover after an interruption
+
+Always fetch fresh issues, pauses and open pull requests for each attempt.
+A restart is a new invocation, without an old `--run`. A supervisor supplies
+its own ID through the environment. Preserve it for all factory commands.
+On a retry, inspect the task branch before creating a worktree. If a directory
+is occupied, use a fresh path. Never remove or reset someone else's work.
+
+When waiting for a long build, check for progress at least every 30 minutes if
+the host allows it. Only after confirming real progress in an unsupervised
+run, from the home repo, run `python -I -m software_factory.recovery --pulse RUN`.
+If renewal fails, stop. Never renew an abandoned task on a timer. A supervised
+run already has a watchdog. If the service cuts off this session, the next
+scheduled invocation uses the last pushed branch and the run log.
+
 ## Several projects
 
 This repo is the home of the factory. `projects.toml` lists every project it works on.

@@ -93,3 +93,9 @@ as [after an update](install.md#update-the-files). Only change the commit messag
 The **Run now** button starts a run at once, but it follows the schedule unless
 you enter the text `now`. The switch at the top of the task turns the schedule
 off completely.
+
+## Recover an interrupted run
+
+A new scheduled invocation uses the run log and the pushed branch to resume work.
+For local foreground coordinators, the optional [recovery supervisor](recovery.md)
+can detect a crashed process and retry before the next scheduled invocation.

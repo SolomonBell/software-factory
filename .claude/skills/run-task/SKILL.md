@@ -61,6 +61,13 @@ fails for another reason, try once more, then stop.
 2. **Check for earlier work.** If the branch `claude/factory-N` is on GitHub,
    continue from it. If it has an open pull request, start at step 5.
    If you posted a plan on the issue before, use it and skip step 3's planner.
+   On a retry, fetch the remote task branch and start from its current tip in
+   a clean worktree. Never reset or force-push it. If the patch is already
+   present, recheck it at step 5 and repeat independent review. Otherwise
+   give the builder just the remaining requirements. A logged step means it
+   started, not that it passed. Recheck for an existing matching issue comment,
+   label or pull request immediately before retrying any publication. Reuse an
+   existing result instead of posting a duplicate. Stop if the outcome is unclear.
 3. **Plan.** Update the main branch, run `factory check`, then run the project's
    `setup` command in its own virtual environment, and its `test` command. If the
    tests already fail, main is broken and no task can start. Follow `/undo-change`
@@ -71,7 +78,7 @@ fails for another reason, try once more, then stop.
    fails here or later, go on without it.
    - `PLAN`: post it as a comment on the issue.
    - `QUESTIONS`: stop as described below.
-4. **Build.** Create the branch `claude/factory-N`. Give the `builder` the task
+4. **Build.** Create the branch `claude/factory-N` only if it is missing. Give the `builder` the task
    and the plan. If the plan names specialists, also give it the output of
    `factory specialists NAME --for builder --root PROJECT_FOLDER`, with one or two names. Choose its model as described below. If it is stuck, stop as
    described below, unless it can still move to the stronger model.
