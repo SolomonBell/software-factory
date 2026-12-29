@@ -301,7 +301,7 @@ def run_next(args) -> list[str]:
         return ["--project needs --projects and --beside, to name that task's project"]
     if args.projects and args.beside is not None and not args.project:
         return ["--beside needs --project too, with the project of that task"]
-    items = json.load(sys.stdin)
+    items = queue_snapshot.read(sys.stdin)
     if not isinstance(items, dict if args.projects else list):
         wanted = "an object with a list for each project" if args.projects else "a list"
         return [f"the input must be {wanted}"]

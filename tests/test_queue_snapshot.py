@@ -1,11 +1,15 @@
 """Use a real disposable log and synthetic GitHub snapshots at the CLI boundary."""
 
+import io
+import json
+
 import pytest
 from test_recovery import interrupted, opened
 from test_runlog import claim, listed
 from test_task import issue
 
 from software_factory import runlog
+from software_factory.cli import main
 
 
 def start(root, monkeypatch, home, game):
@@ -75,3 +79,58 @@ def test_same_number_in_two_projects_and_a_concurrent_receipt(online, monkeypatc
     assert start(online, monkeypatch, [], [opened()]) == 0
     receipts = [e for e in runlog.read(online) if e.event == "pull-request"]
     assert [(e.project, e.task) for e in receipts] == [("me/game", 7)]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"me/factory": [], "me/factory": []}',
+        '[{"labels":[{"name":"pause"}],"labels":[]}]',
+        '[{"labels":[{"name":"pause","name":"other"}]}]',
+        '[{"private-marker":',
+    ],
+)
+def test_bad_json_never_reaches_log(online, monkeypatch, capsys, raw):
+    interrupted(online)
+    listed(online)
+    before = runlog.read(online)
+    monkeypatch.setattr("sys.stdin", io.StringIO(raw))
+    options = ["--projects"] if raw.startswith("{") else []
+    assert main(["next", str(online), "--now", *options]) == 1
+    error = capsys.readouterr().err
+    assert "refresh GitHub lists" in error and "private-marker" not in error
+    assert runlog.read(online) == before
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"labels": None},
+        {"labels": {}},
+        {"labels": ["pause"]},
+        {"labels": [{"name": None}]},
+        {"author_association": None},
+        {"body": 1},
+        {"number": True},
+    ],
+)
+def test_invalid_issue_blocks_other_project_repair(online, monkeypatch, capsys, change):
+    interrupted(online, "me/game")
+    before = runlog.read(online)
+    pause = issue(number=99, labels=[{"name": "pause"}]) | change
+    assert start(online, monkeypatch, [pause], [opened()]) == 1
+    assert "refresh GitHub lists" in capsys.readouterr().err
+    assert runlog.read(online) == before
+
+
+def test_duplicate_labels_cannot_hide_home_pause(online, monkeypatch):
+    interrupted(online, "me/game")
+    listed(online)
+    before = runlog.read(online)
+    pause = issue(number=99, labels=[{"name": "pause"}])
+    raw = json.dumps({"me/factory": [pause], "me/game": [opened()]})
+    ambiguous = raw.replace('"pause"}]', '"pause"}], "labels": []')
+    assert json.loads(ambiguous)["me/factory"][0]["labels"] == []
+    monkeypatch.setattr("sys.stdin", io.StringIO(ambiguous))
+    assert main(["next", str(online), "--projects", "--now"]) == 1
+    assert runlog.read(online) == before
