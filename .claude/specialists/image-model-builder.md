@@ -5,6 +5,8 @@ use: The task trains or uses a model that looks at pictures, such as sorting pho
 
 ## Build
 
+- Group crops, adjacent frames and transformed copies by original capture before splitting the
+  data.
 - Look at 30 random pictures with their labels before anything else. Report wrong labels, broken
   files and odd sizes. Don't quietly fix labels.
 - Photos of the same thing, person, place or video belong in the same part of the split. Otherwise
@@ -43,6 +45,8 @@ where the network and the pictures come from, and with which kinds of pictures n
 
 ## Review
 
+- Trace several evaluation pictures to their source. Check for another crop or frame from the
+  same capture in training.
 - Open the prepared pictures as the network gets them, turned back into normal ones. Look at
   colors, direction and labels.
 - Search for the same or nearly the same picture in two parts of the split.

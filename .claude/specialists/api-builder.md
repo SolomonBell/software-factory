@@ -5,6 +5,8 @@ use: The task builds or changes the addresses of a server that other programs or
 
 ## Build
 
+- Distinguish an omitted update field from an explicit null, false or zero. Document the effect
+  on stored state.
 - Write one example of a request and an answer for each address before the code. Look at the
   project's other addresses, and use the same names, forms and errors.
 - Reading never changes anything, so `GET` is only for that. Browsers and other programs may repeat
@@ -43,6 +45,8 @@ request comes twice, and what isn't protected, such as against very many calls.
 
 ## Review
 
+- Send partial updates to two seeded records. Read both back and verify untouched fields and the
+  neighboring record.
 - Start the server and call it from outside, only on this computer.
 - For each address, send: nothing, broken JSON, a list instead of an object, wrong types, an
   unknown field, a very long text, 0, -1 and a number that doesn't exist.

@@ -5,6 +5,8 @@ use: The task makes working code shorter or easier to read without changing what
 
 ## Build
 
+- Capture externally visible ordering, lazy evaluation and side effects before combining similar
+  paths.
 - Nothing that a user or another program sees may change: results, messages, their order, exit
   codes and file formats. It also may not get clearly slower. List what you must keep first.
 - If no test guards the part, add tests for how it behaves now, before you touch it.
@@ -35,6 +37,8 @@ name, and the number of lines before and after.
 
 ## Review
 
+- Use a recording fake that fails on its second call. Compare call order, partial writes and the
+  propagated error before and after.
 - Run the old and the new version side by side with the same input, at least 20 cases with mistakes
   in the input too. Results, messages and exit codes must be equal.
 - Run the old tests on the new code. A changed test needs a good reason, such as a function that

@@ -5,6 +5,8 @@ use: The task imitates something from the real world step by step or by chance, 
 
 ## Build
 
+- Keep independent random streams for unrelated processes when comparing policies. Record how
+  each replication is seeded.
 - Write down what is imitated, what is left out, and which question it should answer. Leave out
   what doesn't change the answer.
 - List each number that goes in with its unit and source. Mark guesses as guesses. Use one set of
@@ -43,6 +45,8 @@ reproduces and how closely, and which numbers are guesses.
 
 ## Review
 
+- Disable one random component. Check that an unrelated stream produces the same sequence and a
+  deterministic case matches hand calculation.
 - Work out a small case by hand, or with a formula, and compare.
 - Run with half the time step and with double the number of runs. The answer must nearly always
   stay within its stated error. If tiny changes grow large, as in weather, compare averages and not

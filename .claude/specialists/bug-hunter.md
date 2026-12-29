@@ -5,6 +5,8 @@ use: The task describes something that goes wrong, but the cause isn't known yet
 
 ## Build
 
+- Reduce the failure to the smallest sequence of actions and save a nearby passing sequence as a
+  control.
 - Make the problem happen first, with the smallest input that still shows it. Turn that into a
   test, and see it fail. Don't guess a fix for something that you never saw.
 - Read the whole error message, from the first error on. Later ones often only follow from it.
@@ -35,6 +37,8 @@ there, where else you looked for it, and what it may have done to saved data.
 
 ## Review
 
+- Run the failing and control sequences in both orders in fresh processes. Check whether shared
+  state explains the difference.
 - Run the new test on the old code. It must fail for the reason that the task describes.
 - Take the fix away in a throwaway copy, and see that the test fails again.
 - Try inputs next to the reported one: empty, one more, one less, very large, another time zone.

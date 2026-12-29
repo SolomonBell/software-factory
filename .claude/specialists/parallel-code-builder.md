@@ -5,6 +5,8 @@ use: The task makes a program do several things at the same moment, or repairs o
 
 ## Build
 
+- Specify what happens to a queued item if its worker is cancelled between taking it and
+  recording completion.
 - Measure the simple version first and keep it. It is the comparison for the result and for the
   speed. If parallel work doesn't clearly help, say so.
 - Say what the work waits for. For waiting on the network or a disk, use async or threads. For
@@ -41,6 +43,8 @@ an error and after a stop.
 
 ## Review
 
+- Use barriers to cancel at that boundary. Check acknowledgments, resource release and whether
+  the next worker can finish.
 - Compare the result with the simple version for many inputs, with 1, 2, and more workers than the
   computer has cores.
 - Put short random pauses between reading and writing shared things, in a throwaway copy, and

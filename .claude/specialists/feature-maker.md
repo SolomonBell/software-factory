@@ -5,6 +5,8 @@ use: The task makes new columns from the columns of a table, so that a model can
 
 ## Build
 
+- Write down the earliest time each derived column can be computed and the fallback for an
+  unseen group.
 - For each new column, write one sentence that says why it could help. Try ideas from the subject
   first, and blind combinations last.
 - A column may use only what is known at the moment of the prediction. For "the last 30 days", the
@@ -39,6 +41,8 @@ and its spread, and which ideas didn't help.
 
 ## Review
 
+- Change one held-out target and recompute. No training feature or fitted encoding should
+  change.
 - Choose the three strongest new columns. For each, ask what is known at that moment, and look for
   the answer hidden in it.
 - Change the test rows in a throwaway copy. No value of a training row may change.

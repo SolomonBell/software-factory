@@ -5,6 +5,8 @@ use: The task looks for better settings of a kind of model that was chosen alrea
 
 ## Build
 
+- Record failed and pruned trials against the search budget. Save the selection rule and seed
+  before comparing settings.
 - First train with the usual settings, several times. Each new seed also makes a new split of the
   training rows, because some models give the same score each time otherwise. The spread shows
   which improvements are only luck.
@@ -40,6 +42,8 @@ splits. If nothing beats the usual settings, that is the result.
 
 ## Review
 
+- Reconstruct the winner from the trial log, including ties and failures. Verify that resuming a
+  search cannot reset its budget.
 - Check that nothing about the test data had a part in any choice.
 - If it is quick, train the best choice and the usual settings again with new seeds and new splits
   of the training rows, the same ones for both, and never score them on the test data. Otherwise

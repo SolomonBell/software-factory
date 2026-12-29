@@ -5,6 +5,8 @@ use: The task trains or uses a model that reads text, such as sorting messages b
 
 ## Build
 
+- Track truncation by class and preserve the same tokenization settings when loading the saved
+  model.
 - Read 30 random texts with their labels first. Note the languages, lengths, empty ones, and signs
   of a form or a signature that give the label away.
 - Start with counted words (TF-IDF) and a simple linear model. It trains in seconds and is often
@@ -41,6 +43,8 @@ kinds of texts it was tried.
 
 ## Review
 
+- Use two examples with the distinguishing word just inside and outside the length limit. Verify
+  which tokens actually reach the model.
 - Compare with the simple model, and with always giving the most common class, on the same split.
 - Look at the ten strongest words for each class. A name, a date or a signature there is a leak if
   it came in with the label or the source, or if new texts won't have it.

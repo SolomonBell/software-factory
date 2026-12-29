@@ -5,6 +5,8 @@ use: The task makes something faster or lets it use less memory, such as a slow 
 
 ## Build
 
+- Separate cold startup from steady work. Alternate old and new runs on the same input and
+  record the raw timings.
 - Measure before you change anything: the same work, at least five times, with data of a real size.
   Write down the middle value and the spread.
 - Let a profiler say where the time goes, such as `cProfile` for Python or the browser's own tool.
@@ -35,6 +37,8 @@ much data, what the profiler showed, and what you tried without success.
 
 ## Review
 
+- Reverse the timing order and compare output checksums. Report whether the improvement survives
+  cold caches and normal variation.
 - Measure old and new yourself, in turns, at least five times each on the same computer. The gain
   must be clearly larger than the spread.
 - Compare the results of old and new on many inputs, also odd ones.

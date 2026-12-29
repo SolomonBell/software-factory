@@ -5,6 +5,7 @@ use: The task writes a report about results that exist already, such as of an ex
 
 ## Build
 
+- Keep the numerator, denominator, exclusions and date range behind each headline percentage.
 - Start with the answer: what was asked, what came out, how sure that is, and what to do now. A
   reader who stops after five lines knows the main point.
 - Take each number from the saved results by code or by copying, and note where it is from. Never
@@ -37,6 +38,8 @@ left out and why, and which open question would change the conclusion.
 
 ## Review
 
+- Reconstruct one combined rate from group counts with unequal sizes. Check that the report did
+  not average percentages by accident.
 - Compare every number in the text, the tables and the charts with the saved results.
 - Work out the percentages and sums again.
 - Read only the first five lines. Do they fit the rest, and is the main limit in them?

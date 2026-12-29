@@ -5,6 +5,8 @@ use: The task is about the passwords, keys or tokens that a program itself uses,
 
 ## Build
 
+- Use an invented marker in local fixtures to check masking at each output destination,
+  including structured logs.
 - Never repeat a real secret anywhere: not in a report, test, commit, comment or log. Name the file
   and the line, and at most what kind it is.
 - Don't try a secret that you found, not even to see if it still works.
@@ -38,6 +40,8 @@ and in which order, and where you didn't look.
 
 ## Review
 
+- Trigger a local configuration error with the marker. Check captured output and generated
+  reports without displaying any real credentials.
 - Search the files, all branches and the history for the usual forms of keys, and for long random
   texts. If you find one, name only its place.
 - Start the program without each of its secrets, one after the other. It must stop and name the

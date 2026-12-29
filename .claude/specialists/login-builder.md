@@ -5,6 +5,8 @@ use: The task builds or changes how people sign up, sign in, stay signed in, res
 
 ## Build
 
+- Define which sessions must end on account changes and how already open tabs learn that access
+  ended.
 - Use what the project's framework offers, or a widely used free library. Never invent how
   passwords, tokens or signatures work.
 - Save passwords only with a slow method made for them, such as Argon2id, scrypt or bcrypt, with
@@ -44,6 +46,8 @@ Say in the report too which of the attacks under "Review" you tried yourself.
 
 ## Review
 
+- Use two disposable sessions. After revocation, verify the next protected operation follows
+  policy and leaves stored data unchanged.
 - Make two made-up people. Sign in as one and try to read, change and delete the other's things, by
   changing numbers in addresses and in what is sent.
 - Compare the answers for a wrong password and an unknown address: text, status and time.

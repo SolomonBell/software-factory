@@ -69,7 +69,7 @@ flowchart TD
 1. **Claim.** The queue checks owner labels, pauses, project priorities, hours and nightly
    limits. The shared Git log records who owns a task.
 2. **Plan.** The planner identifies files and acceptance criteria. It may select up to two
-   of the [32 specialists](docs/specialists.md#the-list). Each gives the builder instructions and
+   of the [37 specialists](docs/specialists.md#the-list). Each gives the builder instructions and
    the reviewer separate checks.
 3. **Build.** Up to three compatible tasks can run in separate worktrees. The coordinator
    checks the actual changed files, runs project tests and checks protected paths and secrets.

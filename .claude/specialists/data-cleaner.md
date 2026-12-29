@@ -5,6 +5,8 @@ use: The task repairs a data file or table, such as missing values, duplicate ro
 
 ## Build
 
+- Preserve source row identifiers through splits and merges. Account for quarantined records in
+  the reconciliation.
 Rules:
 
 - Never change the raw file. Read it, and write the clean data to a new file.
@@ -44,6 +46,8 @@ Hand over a short report, written by the program itself:
 
 ## Review
 
+- Clean the output again. Compare values, types and rejected rows, including a literal missing-
+  value marker that is valid text.
 - Count for yourself: rows before, rows after, and gaps in each column. Compare that with
   the report.
 - Take ten rows that were changed or removed, and check each against the raw file.
