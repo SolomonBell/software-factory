@@ -22,7 +22,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from software_factory import experiment, git
@@ -85,8 +85,9 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
     root = _root(folder)
     with _only_one(folder):
         _refuse_unsaved(root, folder, plan)
-        data, kept = fingerprints(root, plan)
         stamp = _stamp(root, plan)
+        data, kept = fingerprints(root, plan)
+        _check_data(root, plan, stamp)
         results = experiment.load_results(folder)
         if _tests(results, kept):
             raise ExperimentError(
@@ -106,13 +107,12 @@ def run(folder: Path, again: bool = False) -> Iterator[str]:
                     f"{len(waiting)} trainings"
                 )
                 return
-            if _stamp(root, plan) != stamp:
-                raise ExperimentError("the data changed during the run")
             _refuse_unsaved(root, folder, plan, new_files=False)
             one, seed = waiting.pop(0)
             source = _source(root, folder, plan, data, kept)
+            _check_data(root, plan, stamp)
             result = _train(root, folder, plan, one, seed, source, left)
-            experiment.save(folder, result)
+            _save_checked(root, folder, plan, stamp, result)
             if result.status == DONE:
                 _maker(folder, result).write_text(_identity(result))
             results.append(result)
@@ -135,7 +135,9 @@ def final(folder: Path) -> Iterator[str]:
     root = _root(folder)
     with _only_one(folder):
         _refuse_unsaved(root, folder, plan)
+        stamp = _stamp(root, plan)
         data, kept = fingerprints(root, plan)
+        _check_data(root, plan, stamp)
         results = experiment.load_results(folder)
         tests = _tests(results, kept)
         if any(one.data != data for one in tests):
@@ -168,9 +170,10 @@ def final(folder: Path) -> Iterator[str]:
         failed = 0
         for one in waiting:
             model = _model(folder, one)
+            _check_data(root, plan, stamp)
             outcome = _do(root, plan.test, one.settings, one.seed, model, limit)
             result = _record(TEST, folder, one, one.seed, source, outcome)
-            experiment.save(folder, result)
+            _save_checked(root, folder, plan, stamp, result)
             failed += result.status != DONE
             yield _line(plan, result)
         if failed:
@@ -279,9 +282,48 @@ def _hash(lines: list) -> str:
 
 
 def _stamp(root: Path, plan: Plan) -> list:
-    """Much faster than a fingerprint, to look before each training."""
+    """Check file metadata around each command without rehashing all inputs."""
     files = ((name, path.stat()) for name, path in _data_files(root, plan))
-    return [(name, stat.st_size, stat.st_mtime_ns) for name, stat in files]
+    return [
+        (
+            name,
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        )
+        for name, stat in files
+    ]
+
+
+def _check_data(root: Path, plan: Plan, stamp: list) -> None:
+    try:
+        if _stamp(root, plan) == stamp:
+            return
+    except (ExperimentError, OSError):
+        pass
+    raise ExperimentError("the data changed during the run or became unavailable")
+
+
+def _save_checked(
+    root: Path, folder: Path, plan: Plan, stamp: list, result: Result
+) -> None:
+    """Charge elapsed time without crediting an unverified score."""
+    try:
+        _check_data(root, plan, stamp)
+    except ExperimentError:
+        failed = replace(
+            result,
+            status=FAILED,
+            why="data changed or became unavailable",
+            score=None,
+            details={},
+            mistakes=(),
+        )
+        experiment.save(folder, failed)
+        raise
+    experiment.save(folder, result)
 
 
 def _data_files(root: Path, plan: Plan) -> list[tuple[str, Path]]:
