@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Software Factory • Local demo</title>
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url(data:font/woff2;base64,FONTDATA);
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --bg: #0c0d11;
+      --panel: #131419;
+      --bd: #282931;
+      --muted: #9a9ba9;
+      --soft: #b6a3ff;
+      --green: #6adbb4;
+      --amber: #f1ba76;
+      background: var(--bg);
+      color: #f2f2f6;
+      font:
+        14px Inter,
+        Arial,
+        sans-serif;
+      margin: 0;
+      color-scheme: dark;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      text-align: left;
+      transition:
+        background 0.15s,
+        color 0.15s;
+    }
+    button:hover {
+      color: #fff;
+      background: #ffffff08;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus,
+    textarea:focus {
+      outline: 2px solid var(--soft);
+    }
+    svg.i {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    .flex,
+    .spread,
+    .btn,
+    nav button,
+    header,
+    footer,
+    .brand,
+    .status,
+    .line,
+    .event,
+    .stage,
+    .metric {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .spread {
+      justify-content: space-between;
+    }
+    .muted,
+    small,
+    time {
+      color: var(--muted);
+    }
+    small,
+    time {
+      font-size: 12px;
+    }
+    b,
+    h2,
+    h3 {
+      font-weight: 590;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1.05px;
+      font-weight: 620;
+    }
+    h2 {
+      font-size: 16px;
+      letter-spacing: -0.38px;
+    }
+    h3 {
+      font-size: 14px;
+    }
+    p {
+      line-height: 1.55;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    aside {
+      background: #101116;
+      border-right: 1px solid var(--bd);
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 226px;
+      display: flex;
+      flex-direction: column;
+      padding: 0 14px;
+      z-index: 5;
+      overflow: auto;
+    }
+    .brand {
+      height: 68px;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.65px;
+      padding-left: 7px;
+      flex-shrink: 0;
+    }
+    .brand svg {
+      width: 29px;
+    }
+    .repo {
+      border: 1px solid #32333c;
+      border-radius: 9px;
+      padding: 12px 10px;
+      margin: 13px 0 28px;
+      font-size: 13px;
+      background: #191a21;
+    }
+    .repo small {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 11px;
+    }
+    .cap {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #818291;
+      letter-spacing: 1.25px;
+      margin: 0 10px 10px;
+    }
+    nav button,
+    .sidebtn {
+      color: #b6b7c4;
+      padding: 11px 12px;
+      font-size: 13.5px;
+      width: 100%;
+      border-radius: 7px;
+      margin: 3px 0;
+      gap: 12px;
+    }
+    nav button.active {
+      background: #28223e;
+      color: #c4b3ff;
+      font-weight: 550;
+    }
+    .count {
+      margin-left: auto;
+      background: #ffffff0c;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .gold {
+      color: var(--amber);
+      background: #efad5b17;
+    }
+    .green {
+      color: var(--green);
+    }
+    .purple {
+      color: var(--soft);
+    }
+    .gap {
+      height: 27px;
+    }
+    footer {
+      margin-top: 14px;
+      border-top: 1px solid var(--bd);
+      padding: 19px 6px;
+      font-size: 13px;
+    }
+    .avatar {
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      background: #352b53;
+      color: #d2c7fd;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    footer small {
+      display: block;
+      margin-top: 4px;
+    }
+    main {
+      margin-left: 226px;
+    }
+    header {
+      height: 60px;
+      border-bottom: 1px solid var(--bd);
+      padding: 0 34px;
+      font-size: 13px;
+      gap: 13px;
+    }
+    header .i {
+      color: var(--muted);
+    }
+    .demo {
+      margin-left: auto;
+      font-size: 12px;
+      color: #b6b8c6;
+      gap: 7px;
+    }
+    .demo svg.i {
+      width: 15px;
+    }
+    .wrap {
+      max-width: 1480px;
+      margin: auto;
+      padding: 30px 36px 46px;
+    }
+    .btn {
+      border-radius: 8px;
+      border: 1px solid #343540;
+      background: #1d1e26;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 520;
+      gap: 7px;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #292a33;
+    }
+    .primary {
+      background: #8562ed;
+      border-color: #a389f7;
+      color: white;
+      box-shadow:
+        inset 0 1px #ffffff25,
+        0 2px 8px #0003;
+    }
+    .primary:hover {
+      background: #9678f5;
+    }
+    .btn .i {
+      width: 15px;
+      height: 15px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .head {
+      padding: 18px 20px;
+    }
+    .hero {
+      margin-bottom: 24px;
+    }
+    .hero p {
+      margin-top: 7px;
+    }
+    .pipeline {
+      background:
+        radial-gradient(ellipse at 47% 55%, #211d32, transparent 65%), #131419;
+    }
+    .pipeline .head {
+      padding-bottom: 12px;
+    }
+    .status {
+      font-size: 11.5px;
+      gap: 6px;
+      color: var(--c, var(--green));
+      border-radius: 20px;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+      padding: 4px 9px;
+      width: fit-content;
+      white-space: nowrap;
+    }
+    .dot {
+      border-radius: 50%;
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+      display: inline-block;
+      flex: none;
+    }
+    .flow {
+      display: flex;
+      align-items: center;
+      padding: 12px 5.8% 25px;
+      background-image: radial-gradient(#ffffff0e 0.8px, transparent 1px);
+      background-size: 13px 13px;
+    }
+    .stage {
+      flex-direction: column;
+      gap: 9px;
+      width: 96px;
+      flex: none;
+      padding: 5px 0;
+      border-radius: 12px;
+    }
+    .stage strong {
+      font-size: 13px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+    .stage small {
+      font-size: 12px;
+      margin-top: -4px;
+    }
+    .node {
+      display: grid;
+      place-items: center;
+      color: var(--c);
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, currentColor 16%, #171820),
+        #181920
+      );
+      box-shadow:
+        0 0 22px color-mix(in srgb, currentColor 8%, transparent),
+        inset 0 1px #ffffff12;
+    }
+    .node .i {
+      width: 23px;
+      height: 23px;
+    }
+    .wire {
+      flex: 1;
+      height: 2px;
+      position: relative;
+      color: #8974d1;
+      background: linear-gradient(to right, #49445d, #8771c5, #49445d);
+      margin: -51px -12px 0;
+    }
+    .wire:before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 45%;
+      width: 6px;
+      height: 6px;
+      background: #cebfff;
+      box-shadow: 0 0 10px 2px #9261ff;
+      border-radius: 50%;
+    }
+    .wire:after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: -3px;
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      border: solid #8378a1;
+      border-width: 2px 2px 0 0;
+    }
+    .stats {
+      border-top: 1px solid var(--bd);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 15px 0;
+      background: #10111666;
+    }
+    .metric {
+      justify-content: center;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .metric + .metric {
+      border-left: 1px solid var(--bd);
+    }
+    .metric b {
+      color: #eaeaf3;
+      font-size: 14px;
+    }
+    .boards {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(304px, 1fr);
+      gap: 19px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    .link {
+      font-size: 12px;
+      color: var(--soft);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .link .i {
+      width: 14px;
+    }
+    .filters {
+      display: flex;
+      gap: 16px;
+      padding: 0 20px;
+      overflow: auto;
+    }
+    .filters button {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 2px 0 11px;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .filters .selected {
+      color: #c5b4ff;
+      border-color: #ae92ff;
+    }
+    .line {
+      border-top: 1px solid var(--bd);
+      width: 100%;
+      padding: 16px 19px;
+      gap: 12px;
+      min-height: 68px;
+    }
+    .line .info {
+      flex: 1;
+      min-width: 0;
+    }
+    .line b {
+      overflow-wrap: anywhere;
+      font-size: 13.5px;
+      line-height: 1.4;
+      display: block;
+    }
+    .line small {
+      display: block;
+      margin-top: 5px;
+      font-size: 11.5px;
+    }
+    .line > .i:last-child {
+      color: #747684;
+      width: 14px;
+    }
+    .line .status {
+      font-size: 11px;
+    }
+    .call {
+      border-top: 1px solid var(--bd);
+      padding: 16px 19px;
+      width: 100%;
+      display: block;
+    }
+    .call h3 {
+      font-size: 13px;
+      margin: 9px 0 5px;
+      line-height: 1.45;
+    }
+    .call small {
+      font-size: 11.5px;
+    }
+    .call .i {
+      width: 15px;
+    }
+    .event {
+      align-items: flex-start;
+      font-size: 12.5px;
+      padding: 12px 19px;
+      line-height: 1.55;
+    }
+    .event > div {
+      flex: 1;
+    }
+    .event time {
+      font-size: 11px;
+    }
+    .event svg {
+      margin-top: 2px;
+    }
+    .activity {
+      margin-top: 19px;
+      padding-bottom: 12px;
+    }
+    .activity .head {
+      padding-bottom: 9px;
+    }
+    .empty {
+      padding: 26px 20px;
+      color: var(--muted);
+      border-top: 1px solid var(--bd);
+    }
+    .field,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #353640;
+      border-radius: 7px;
+      background: #101116;
+      padding: 11px;
+      font-size: 14px;
+    }
+    select {
+      width: auto;
+    }
+    dialog {
+      color: inherit;
+      background: #16171e;
+      border: 1px solid #393a46;
+      border-radius: 16px;
+      width: min(490px, 94vw);
+      padding: 24px;
+      box-shadow: 0 24px 100px #000a;
+    }
+    dialog::backdrop {
+      background: #05060ab8;
+      backdrop-filter: blur(4px);
+    }
+    dialog h2 {
+      font-size: 20px;
+      line-height: 1.35;
+      margin: 18px 0 10px;
+    }
+    dialog h3,
+    label {
+      display: block;
+      margin: 22px 0 9px;
+      font-size: 13px;
+    }
+    dialog .actions {
+      margin-top: 24px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    textarea {
+      resize: vertical;
+    }
+    .search {
+      padding: 0 20px 18px;
+    }
+    .policy {
+      border-top: 1px solid var(--bd);
+      padding: 20px;
+    }
+    .policy p {
+      margin-top: 7px;
+      max-width: 640px;
+    }
+    .mobile {
+      display: none;
+    }
+    #shade {
+      position: fixed;
+      inset: 0;
+      background: #0009;
+      z-index: 4;
+    }
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #292638;
+      padding: 12px 20px;
+      border: 1px solid #594a79;
+      border-radius: 8px;
+      z-index: 10;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .x {
+      padding: 5px;
+      border-radius: 5px;
+    }
+    .rowend {
+      padding: 13px 20px;
+      border-top: 1px solid var(--bd);
+      display: flex;
+      justify-content: center;
+    }
+    @media (max-width: 1180px) {
+      .wrap {
+        padding: 25px 22px;
+      }
+      .boards {
+        grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+        gap: 14px;
+      }
+      .flow {
+        padding-inline: 3%;
+      }
+      .line {
+        padding-inline: 14px;
+        gap: 8px;
+      }
+      .line > .i:last-child {
+        display: none;
+      }
+    }
+    @media (max-width: 1040px) {
+      aside {
+        display: none;
+      }
+      aside.open {
+        display: flex;
+      }
+      .mobile {
+        display: block;
+      }
+      main {
+        margin-left: 0;
+      }
+      header {
+        padding: 0 20px;
+      }
+    }
+    @media (max-width: 790px) {
+      .boards {
+        grid-template-columns: 1fr;
+      }
+      .stage {
+        width: 76px;
+      }
+      .stage strong {
+        font-size: 11px;
+      }
+      .wire {
+        margin-inline: -5px;
+      }
+      .metric {
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .metric > .i {
+        display: none;
+      }
+      .metric b {
+        font-size: 13px;
+      }
+      .hero p {
+        max-width: 320px;
+      }
+    }
+    @media (max-width: 570px) {
+      .wrap {
+        padding: 20px 12px;
+      }
+      .hero {
+        margin: 0 3px 17px;
+      }
+      .hero p,
+      header .crumb,
+      .metric .i {
+        display: none;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      .flow {
+        padding: 10px 3px 16px;
+      }
+      .stage {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
+      .node {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+      }
+      .node .i {
+        width: 18px;
+      }
+      .stage strong,
+      .stage small {
+        font-size: 10px;
+      }
+      .wire {
+        flex: 0 0 10px;
+        margin: -46px -6px 0;
+      }
+      .wire:before {
+        display: none;
+      }
+      .metric {
+        flex-direction: column-reverse;
+        font-size: 10px;
+        text-align: center;
+      }
+      .head,
+      .pipeline .head {
+        padding: 15px 12px;
+      }
+      .head h2 {
+        font-size: 14px;
+      }
+      .line {
+        padding: 13px 10px;
+        gap: 8px;
+      }
+      .line b {
+        font-size: 12px;
+      }
+      .line small {
+        font-size: 10px;
+      }
+      .line .status {
+        font-size: 10px;
+        padding: 4px 6px;
+      }
+      .filters {
+        gap: 14px;
+        padding-inline: 12px;
+      }
+      .btn {
+        font-size: 12px;
+        padding: 8px 10px;
+      }
+      .stats {
+        padding: 11px 0;
+      }
+      .demo {
+        font-size: 11px;
+      }
+      .boards {
+        margin-top: 13px;
+      }
+      .brand {
+        height: 60px;
+      }
+      header {
+        height: 52px;
+        padding: 0 14px;
+      }
+      .status {
+        font-size: 10px;
+      }
+      .search {
+        padding-inline: 12px;
+      }
+    }
+    .mark {
+      display: block;
+      width: 31px;
+      height: 29px;
+      border-radius: 7px;
+      background: white;
+      overflow: hidden;
+      position: relative;
+      flex: none;
+    }
+    .mark img {
+      position: absolute;
+      top: -2px;
+      left: 3px;
+      width: 25px;
+      height: 31px;
+      clip-path: inset(10% 0 0);
+    }
+    .mobilemark {
+      display: none;
+    }
+    .repo div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    a.btn {
+      text-decoration: none;
+    }
+    .info b,
+    .call h3 {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 1040px) {
+      .mobilemark {
+        display: block;
+      }
+    }
+    @media (max-width: 570px) {
+      .mobilemark {
+        display: none;
+      }
+      .repo div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      header {
+        gap: 6px;
+      }
+      .demo {
+        gap: 4px;
+      }
+      header .demo .i {
+        display: none;
+      }
+    }
+  </style>
+  <body>
+    <div id="shade" hidden onclick="menu(false)"></div>
+    <aside id="side"></aside>
+    <main>
+      <header id="bar"></header>
+      <div class="wrap" id="app"></div>
+    </main>
+    <dialog id="dialog"></dialog>
+    <div id="toast" hidden role="status"></div>
+    <script>
+      const icons = ICONSJSON,
+        i = (n) =>
+          '<svg class="i" aria-hidden="true" viewBox="0 0 24 24">' +
+          icons[n] +
+          "</svg>",
+        $ = (s) => document.getElementById(s),
+        esc = (s) =>
+          String(s)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+      const labels = [
+          "Queued",
+          "Planning",
+          "Building",
+          "Review",
+          "PR open",
+          "Blocked",
+          "Merged",
+          "Draft",
+        ],
+        stages = ["Queue", "Plan", "Build", "Review", "Pull request"],
+        sym = [
+          "layers",
+          "clipboard-list",
+          "code-xml",
+          "scan-eye",
+          "git-pull-request",
+          "circle-alert",
+          "git-merge",
+          "clipboard-list",
+        ],
+        colors = [
+          "#b0b5c6",
+          "#77baff",
+          "#b39aff",
+          "#efbd7f",
+          "#64dab0",
+          "#f1ad66",
+          "#69d8af",
+          "#b0b5c6",
+        ],
+        pages = [
+          "Overview",
+          "Task queue",
+          "Approvals",
+          "Run history",
+          "Guardrails",
+        ],
+        navIcons = [
+          "layout-dashboard",
+          "list-checks",
+          "inbox",
+          "history",
+          "shield-check",
+        ];
+      const source = JSON.parse(atob("SNAPSHOT"));
+      const live = source && location.hash !== "#demo";
+      const root = source ? "https://github.com/" + source.repo : "";
+      const markTime = (iso) =>
+        new Date(iso).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+      const seed = [
+        [
+          284,
+          "Retry failed webhook deliveries",
+          2,
+          "Builder · 12 min",
+          "Retry temporary failures up to three times. Skip retries for invalid requests.",
+          "Worker 1 stopped responding. Worker 2 reclaimed the expired task and restarted the build.",
+        ],
+        [
+          283,
+          "Add CSV export to run history",
+          3,
+          "Reviewer · 8 min",
+          "Export the filtered history with one row per run.",
+          "The first review flagged empty exports. The builder added a regression test and requested another review.",
+        ],
+        [
+          282,
+          "Set a retention policy for logs",
+          5,
+          "Needs scope · 16 min",
+          "Choose how long to keep local logs before archiving.",
+          "The planner needs a retention period before it can continue.",
+        ],
+        [
+          281,
+          "Show queue health in the CLI",
+          4,
+          "PR #96 · 23 min",
+          "Show active claims and their last heartbeat in the status output.",
+          "The reviewer approved the updated output. Tests and protected file checks passed.",
+        ],
+        [
+          280,
+          "Validate project configuration",
+          1,
+          "Planner · 3 min",
+          "Flag missing repository settings before claiming a task.",
+          "Planner is identifying affected files and test cases.",
+        ],
+        [
+          279,
+          "Document the recovery command",
+          0,
+          "Documentation",
+          "Add a walkthrough for resuming interrupted work.",
+          "Waiting for the next available slot.",
+        ],
+        [
+          278,
+          "Improve offline replay output",
+          0,
+          "Dashboard",
+          "Include a restart marker in task history.",
+          "Waiting for the next available slot.",
+        ],
+        [
+          277,
+          "Check duplicate task claims",
+          0,
+          "Queue",
+          "Add a test for concurrent claims.",
+          "Waiting for the next available slot.",
+        ],
+        [
+          276,
+          "Add filters to the task list",
+          0,
+          "Dashboard",
+          "Filter by issue number, status and title.",
+          "Waiting for the next available slot.",
+        ],
+        [
+          275,
+          "Handle missing review events",
+          6,
+          "PR #94 · 35 min",
+          "Handle incomplete runs in reports.",
+          "Merged after review.",
+        ],
+      ];
+      let tasks = structuredClone(live ? source.tasks : seed),
+        page = 0,
+        filter = -1,
+        paused = live ? source.pauses.length > 0 : false,
+        recent = [],
+        timer;
+      const initial = [
+        ["git-pull-request", "Pull request opened for #281", "23m"],
+        ["rotate-ccw", "Build resumed for #284", "12m"],
+        ["scan-eye", "Review started for #283", "8m"],
+        ["clipboard-list", "Planning started for #280", "3m"],
+      ];
+      const log = () =>
+        live
+          ? source.activity.map(([event, id, at]) => [
+              {
+                build: "code-xml",
+                review: "scan-eye",
+                plan: "clipboard-list",
+                "pull-request": "git-pull-request",
+              }[event] || "history",
+              "#" + id + " · " + event,
+              markTime(at),
+            ])
+          : [...recent, ...initial.slice().reverse()];
+      function switchMode() {
+        location.hash = live ? "demo" : "";
+        location.reload();
+      }
+      function repoLink(path, text) {
+        return (
+          '<a class="btn primary" href="' +
+          esc(root + path) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          esc(text) +
+          i("arrow-up-right") +
+          "</a>"
+        );
+      }
+      function dataHelp() {
+        modal(
+          "Repository data",
+          "<p>Home repository only. Queue eligibility comes from issue labels and factory checks. Open PRs include all repository branches. Merged history includes factory branches with a verified merge date. Run history comes from the shared log. Counts are a snapshot, not a worker heartbeat.</p><h3>Updated " +
+            markTime(source.updated) +
+            '</h3><p>GitHub handles final submissions. No background writes.</p><div class=actions><button class=btn onclick="switchMode()">Try demo</button></div>',
+          "Software Factory",
+        );
+      }
+      function queueAction() {
+        const ids = source.pauses;
+        modal(
+          paused ? "Resume the queue" : "Pause the queue",
+          paused
+            ? "<p>Close each active pause issue in GitHub to remove this hold. Other scheduling rules still apply.</p><div class=actions>" +
+                ids
+                  .map((n) => repoLink("/issues/" + n, "Issue #" + n))
+                  .join("") +
+                "</div>"
+            : "<p>Submit the pause form as the repository owner. The pause label prevents new claims. Current work can continue.</p><div class=actions>" +
+                repoLink("/issues/new?template=pause.yml", "Open pause form") +
+                "</div>",
+          "Queue controls",
+        );
+      }
+      function actualDetail(t) {
+        const [key, title, status, sub, body, note, num, kind] = t;
+        let issue =
+          kind === "issues" ? num : Number(sub.match(/^Issue #(\d+)/)?.[1]);
+        let events = source.activity.filter((a) => a[1] === issue);
+        let details =
+          badge(status) + "<h3>" + esc(sub) + "</h3><p>" + esc(note) + "</p>";
+        if (body)
+          details +=
+            '<h3>Issue description</h3><p style="white-space:pre-wrap">' +
+            esc(body) +
+            "</p>";
+        if (events.length)
+          details +=
+            "<h3>Task history</h3>" +
+            events
+              .map(
+                ([e, n, at]) =>
+                  '<div class="event spread">' +
+                  esc(e) +
+                  "<time>" +
+                  markTime(at) +
+                  "</time></div>",
+              )
+              .join("");
+        details +=
+          "<div class=actions>" +
+          (issue && kind === "pull"
+            ? repoLink("/issues/" + issue, "Issue #" + issue)
+            : "") +
+          repoLink(
+            "/" + kind + "/" + num,
+            kind === "pull" ? "Open PR #" + num : "Open issue #" + num,
+          ) +
+          "</div>";
+        modal(title, details, "GitHub · #" + num);
+      }
+
+      const badge = (s) =>
+        '<span class="status" style="--c:' +
+        colors[s] +
+        '"><span class=dot></span>' +
+        labels[s] +
+        "</span>";
+      function menu(v) {
+        $("side").classList.toggle("open", v);
+        $("shade").hidden = !v;
+      }
+      function go(n, f = -1) {
+        page = n;
+        filter = f;
+        menu(false);
+        draw();
+        scrollTo(0, 0);
+      }
+      function toast(t) {
+        $("toast").textContent = t;
+        $("toast").hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => ($("toast").hidden = true), 2800);
+      }
+      function draw() {
+        let needs = tasks.filter((t) => [4, 5].includes(t[2])),
+          count = (s) => tasks.filter((t) => t[2] === s).length,
+          active = tasks.filter((t) => [1, 2, 3].includes(t[2])).length;
+        $("side").innerHTML =
+          `<div class=brand><span class=mark><img src="data:image/jpeg;base64,LOGODATA" alt=""></span>Software Factory</div><div class="repo flex">${i("git-branch")}<div><small>${live ? esc(source.repo.split("/")[0]) : "SolomonBell"}</small><b>${live ? esc(source.repo.split("/")[1]) : "software-factory"}</b></div></div><nav><div class=cap>Workspace</div>${pages.map((p, j) => (j === 4 ? "<div class=gap></div><div class=cap>Configuration</div>" : "") + `<button class="${j === page ? "active" : ""}" onclick="go(${j})">${i(navIcons[j])}${p}${j === 2 ? '<span class="count gold">' + needs.length + "</span>" : j === 1 ? "<span class=count>" + tasks.filter((t) => t[2] !== 6).length + "</span>" : ""}</button>`).join("")}</nav><div style="flex:1"></div>${source && !live ? '<button class="sidebtn flex" onclick="resetDemo()">' + i("rotate-ccw") + "Reset demo</button>" : ""}<button class="sidebtn flex" onclick="${source ? "switchMode()" : "resetDemo()"}">${i("rotate-ccw")}${source ? (live ? "Try demo" : "Back to repository") : "Reset demo"}</button><footer><div class=avatar>SB</div><div>Solomon Bell<small>Workspace owner</small></div></footer>`;
+        $("bar").innerHTML =
+          `<button class="mobile x" aria-label="Menu" onclick="menu(true)">${i("menu")}</button><span class="mark mobilemark"><img src="data:image/jpeg;base64,LOGODATA" alt=""></span><span class="crumb muted">Workspace</span><span class=crumb>${i("chevron-right")}</span>${pages[page]}<button class="demo flex" onclick="about()">${i(live ? "git-branch" : "flask-conical")} ${live ? "Snapshot" : "Demo mode"} ${i("circle-help")}</button>${live && location.protocol === "http:" ? '<button class="btn" onclick="location.reload()">Refresh</button>' : ""}`;
+        let hero = `<div class="hero spread"><div><h1>${pages[page]}</h1><p>${[(live ? "Updated " + markTime(source.updated) + " · " : "") + active + " in progress · " + needs.length + " awaiting your input", "Inspect work across every stage.", "Resolve planning questions and review pull requests.", "Recent events from simulated workers.", "How the factory checks changes and limits access."][page]}</p></div>${page < 2 ? '<button class="btn primary" onclick="newTask()">' + i("plus") + " New task</button>" : ""}</div>`;
+        let flow = `<section class="panel pipeline"><div class="head spread"><div class=flex><h2>Task pipeline</h2><span class=status style="--c:${paused ? "var(--amber)" : "var(--green)"}"><span class=dot></span>${paused ? "Paused" : live ? (active ? "Active" : "Idle") : "Running"}</span></div><button class=btn onclick="pauseQ()">${i(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"} queue</button></div><div class=flow>${stages.map((s, j) => `<button class=stage style="--c:${colors[j]}" onclick="go(1,${j})"><span class=node>${i(sym[j])}</span><strong>${s}</strong><small>${count(j)} ${j === 4 ? "open" : count(j) === 1 ? "task" : "tasks"}</small></button>`).join("<div class=wire></div>")}</div><div class=stats><div class=metric>${i("cpu")}Active slots <b>${active} / ${live ? source.slots : 3}</b></div><div class=metric>${i("git-merge")}${live ? "Factory merges" : "Merged today"} <b>${count(6)}</b></div><div class=metric>${i("clock-3")}${live ? "Log events" : "Last merge"} <b>${live ? source.activity.length : count(6) > 1 ? "Just now" : "35m ago"}</b></div></div></section>`;
+        let prompts = `<section class=panel><div class="head spread"><h2>Needs attention</h2><span class="count gold">${needs.length}</span></div>${needs.map((t) => `<button class=call onclick="detail(${t[0]})"><div class=spread><small class="flex ${t[2] === 5 ? "gold" : "green"}" style="background:none;gap:6px">${i(sym[t[2]])}${t[2] === 5 ? (live ? "Owner input" : "Scope required") : live ? "PR open" : "Ready to merge"}</small><small>#${live ? t[6] : t[0]}</small></div><h3>${esc(t[1])}</h3><span class=link>${live ? (t[2] === 5 ? "View issue" : "Review PR") : t[2] === 5 ? "Clarify scope" : "Review PR #" + t[3].match(/#(\d+)/)[1]} ${i("arrow-right")}</span></button>`).join("") || "<p class=empty>All caught up.</p>"}</section>`;
+        let activity = `<section class="panel ${!page ? "activity" : ""}"><div class="head spread"><h2>Recent activity</h2>${page ? "" : '<button class=link onclick="go(3)">View all ' + i("arrow-up-right") + "</button>"}</div>${log()
+          .slice(0, page ? undefined : 4)
+          .map(
+            ([icon, msg, time]) =>
+              `<div class=event><span class=purple>${i(icon)}</span><div>${esc(msg)}</div><time>${time}</time></div>`,
+          )
+          .join("")}</section>`;
+        let queue = `<section class=panel><div class="head spread"><h2>${live && !page && tasks.length && tasks.every((t) => t[2] === 6) ? "Recently merged" : page ? "All tasks" : "Task queue"}</h2>${page ? '<select aria-label="Status filter" onchange="go(1,+this.value)">' + ["All stages", ...labels, "In progress"].map((s, n) => '<option value="' + (n - 1) + '" ' + (filter === n - 1 ? "selected" : "") + ">" + s + "</option>").join("") + "</select>" : '<button class=link onclick="go(1)">View all ' + i("arrow-up-right") + "</button>"}</div>${
+          page
+            ? '<div class=search><input id=search class=field placeholder="Search by title or issue number" aria-label="Search tasks" oninput="rows()"></div>'
+            : live && tasks.every(t=>t[2]===6) ? "" : "<div class=filters>" +
+              [
+                [-1, "All tasks"],
+                [8, "In progress"],
+                [0, "Queued"],
+                [5, "Blocked"],
+              ]
+                .map(
+                  ([n, l]) =>
+                    '<button class="' +
+                    (filter === n ? "selected" : "") +
+                    '" onclick="filter=' +
+                    n +
+                    ';draw()">' +
+                    l +
+                    "</button>",
+                )
+                .join("") +
+              "</div>"
+        }<div id=rows></div></section>`;
+        $("app").innerHTML =
+          hero +
+          [
+            flow +
+              "<div class=boards>" +
+              queue +
+              "<div>" +
+              prompts +
+              activity +
+              "</div></div>",
+            queue,
+            prompts,
+            activity,
+            policies(),
+          ][page];
+        if (page < 2) rows();
+      }
+      function rows() {
+        let q = ($("search")?.value || "").trim().toLowerCase(),
+          list = tasks.filter(
+            ([id, title, s, sub, body, note, num]) =>
+              (page || s !== 6 || (live && tasks.every((t) => t[2] === 6))) &&
+              (filter === -1 ||
+                (filter === 8 ? [1, 2, 3].includes(s) : filter === s)) &&
+              ("#" + (live ? num : id) + " " + title + " " + sub)
+                .toLowerCase()
+                .includes(q),
+          );
+        $("rows").innerHTML =
+          list
+            .slice(0, page ? list.length : 6)
+            .map(
+              ([id, title, s, by, body, note, num]) =>
+                `<button class=line onclick="detail(${id})"><span style="color:${colors[s]}">${i(sym[s])}</span><div class=info><b>${esc(title)}</b><small>#${live ? num : id} &nbsp;·&nbsp; ${esc(by)}</small></div>${badge(s)}${i("chevron-right")}</button>`,
+            )
+            .join("") || "<div class=empty>No matching tasks.</div>";
+        if (!page && list.length > 6)
+          $("rows").innerHTML +=
+            '<div class=rowend><button class=link onclick="go(1,' +
+            filter +
+            ')">Show all ' +
+            list.length +
+            " tasks " +
+            i("arrow-right") +
+            "</button></div>";
+      }
+      function policies() {
+        return (
+          '<section class=panel><div class="head flex">' +
+          i("shield-check") +
+          "<h2>Repository controls</h2></div>" +
+          [
+            [
+              "Task eligibility",
+              "Queue check",
+              "The issue must be written by the owner and labeled ready. Pausing the queue stops new claims.",
+            ],
+            [
+              "Protected paths and secrets",
+              "CI check",
+              "GitHub checks protected paths and common secret formats on pull requests. Scanning cannot catch every secret.",
+            ],
+            [
+              "Review integrity",
+              "Local check",
+              "The coordinator compares the reviewed commit with the current branch before handoff.",
+            ],
+            [
+              "Repair limit",
+              "Logged runs",
+              "After three consecutive requests for changes, the queue returns the task to the owner.",
+            ],
+            [
+              "Merge authority",
+              "Agent instruction",
+              "Agents are told to leave merging to the owner. A check on main can flag a bypass after the fact. Blocking it requires repository rules.",
+            ],
+          ]
+            .map(
+              ([a, b, c]) =>
+                `<div class=policy><div class=spread><b>${a}</b><small class=purple>${b}</small></div><p>${c}</p></div>`,
+            )
+            .join("") +
+          "</section>"
+        );
+      }
+      const dlg = $("dialog");
+      function modal(title, body, tag = "Local demo") {
+        dlg.innerHTML = `<div class=spread><small class=purple>${tag}</small><button class=x aria-label="Close" onclick="dialog.close()">${i("x")}</button></div><h2>${esc(title)}</h2>${body}`;
+        dlg.showModal();
+      }
+      function about() {
+        if (live) return dataHelp();
+        modal(
+          "Explore Software Factory",
+          "<p>This is an offline design preview. All tasks, times, checks and pull requests are simulated. Try creating a task, clarifying scope or reviewing a pull request. Actions change only this tab. Reload to reset.</p>",
+        );
+      }
+      function change(icon, msg) {
+        recent.unshift([icon, msg, "Now"]);
+        dlg.close();
+        draw();
+        toast(msg);
+      }
+      function pauseQ() {
+        if (live) return queueAction();
+        paused = !paused;
+        change(
+          paused ? "pause" : "play",
+          paused ? "Queue paused · active tasks continue" : "Queue resumed",
+        );
+      }
+      function resetDemo() {
+        tasks = structuredClone(seed);
+        paused = false;
+        recent = [];
+        go(0);
+        toast("Demo reset");
+      }
+      function newTask() {
+        if (live)
+          return modal(
+            "New task",
+            "<p>Use the factory task form to define the goal, acceptance criteria and any protected scope. After submitting, add the ready label when work may start.</p><div class=actions>" +
+              repoLink("/issues/new?template=task.yml", "Open task form") +
+              "</div>",
+            "GitHub issue",
+          );
+        modal(
+          "New task",
+          `<form onsubmit="add(event)"><label for=title>Task title</label><input class=field id=title required maxlength=96 placeholder="Add a retry limit to failed builds"><label for=notes>Acceptance criteria</label><textarea rows=4 id=notes maxlength=1200 placeholder="What should pass before review?"></textarea><p>Creates a simulated queue entry in this tab only.</p><div class=actions><button class=btn type=button onclick="dialog.close()">Cancel</button><button class="btn primary">Add to queue</button></div></form>`,
+        );
+        $("title").focus();
+      }
+      function add(e) {
+        e.preventDefault();
+        let id = tasks[0][0] + 1,
+          t = $("title").value.trim();
+        if (!t) return $("title").focus();
+        tasks.unshift([
+          id,
+          t,
+          0,
+          "Just added",
+          $("notes").value.trim() || "No acceptance criteria provided.",
+          "Waiting for an available slot.",
+        ]);
+        filter = -1;
+        change("plus", "Added #" + id + " to the queue");
+      }
+      function detail(id) {
+        if (live) return actualDetail(tasks.find((t) => t[0] === id));
+        let t = tasks.find((a) => a[0] === id),
+          s = t[2],
+          extra = "";
+        if (s === 5)
+          extra = `<form onsubmit="resolveTask(event,${id})"><label for=answer>Instructions for the planner</label><textarea required id=answer rows=3 maxlength=500 placeholder="Archive logs after 30 days."></textarea><div class=actions><button class="btn primary">Return to queue</button></div></form>`;
+        if (s === 4)
+          extra = `<h3>PR ${t[3].split(" ·")[0].slice(3)} · 2 files changed</h3><p>queue_snapshot.py &nbsp; +24 / −3<br>test_queue_snapshot.py &nbsp; +36 / −0</p><h3>Checks</h3>${["Tests passed", "No protected paths changed", "No matching secrets found", "Reviewed commit unchanged"].map((a) => '<p class="flex green">' + i("check") + a + "</p>").join("")}<div class=actions><button class=btn onclick="decide(${id},false)">Request changes</button><button class="btn primary" onclick="decide(${id},true)">Simulate merge</button></div>`;
+        modal(
+          t[1],
+          badge(s) +
+            '<h3>Scope</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+            esc(t[4]) +
+            "</p><h3>Latest update</h3><p>" +
+            esc(t[5]) +
+            "</p>" +
+            extra,
+          "Demo issue #" + id,
+        );
+        dlg.style.overflowWrap = "anywhere";
+      }
+      function resolveTask(e, id) {
+        e.preventDefault();
+        let t = tasks.find((a) => a[0] === id),
+          v = $("answer").value.trim();
+        if (!v) return $("answer").focus();
+        t[4] += " " + v;
+        t[2] = 0;
+        t[3] = "Scope clarified";
+        t[5] = "Ready for planning.";
+        change("list-checks", "Returned #" + id + " to the queue");
+      }
+      function decide(id, yes) {
+        let t = tasks.find((a) => a[0] === id);
+        t[2] = yes ? 6 : 0;
+        t[3] = yes ? "PR #96 · Just now" : "Repair requested";
+        t[5] = yes ? "Demo PR merged by owner." : "Waiting for a repair pass.";
+        change(
+          yes ? "git-merge" : "rotate-ccw",
+          yes ? "Simulated merge of PR #96" : "Changes requested for #" + id,
+        );
+      }
+      draw();
+    </script>
+  </body>
+</html>

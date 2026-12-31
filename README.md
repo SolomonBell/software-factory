@@ -26,6 +26,19 @@ excludes some waits. These figures measure activity on this project.
 
 [Full results and limitations](docs/status.md) · [Benchmark design](docs/benchmark.md) · [Engineering decisions and failures](docs/decisions.md)
 
+## Open the local console
+
+From the repository root, run the following with Python 3.11 or newer.
+
+```sh
+python3 tools/console/dashboard.py
+```
+
+The console opens on localhost. Inspect the queue, trace a task through review,
+and open the corresponding GitHub issue or pull request for any changes.
+Use `--demo` to try the controls offline with simulated data.
+See [console instructions](tools/console/README.md) for setup and data sources.
+
 ## Try the offline demo
 
 With permission to use the project, start in a trusted clone on macOS or Linux.
